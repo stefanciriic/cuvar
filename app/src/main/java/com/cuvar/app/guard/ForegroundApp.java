@@ -12,8 +12,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Koja je aplikacija napred, onako kako je beleži sam Android (dozvola „Pristup korišćenju“).
- * Ovo ne dira druge aplikacije, pa Čuvar kroz Pristupačnost prati samo aplikacije sa pravilom i pregledače.
+ * Which app is in front, as Android itself records it ("Usage access" permission).
+ * This doesn't touch other apps, so Čuvar follows only apps with a rule and browsers via Accessibility.
  */
 public final class ForegroundApp {
 
@@ -32,12 +32,12 @@ public final class ForegroundApp {
         usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
     }
 
-    /** Gasi pozadinsku nit kad se servis ugasi; posle toga se ništa više ne javlja. */
+    /** Stops the background thread when the service stops; nothing is reported after that. */
     public void close() {
         worker.shutdownNow();
     }
 
-    /** Da li je korisnik dozvolio Čuvaru pristup korišćenju. */
+    /** Whether the user granted Čuvar usage access. */
     public static boolean granted(Context c) {
         try {
             AppOpsManager ops = (AppOpsManager) c.getSystemService(Context.APP_OPS_SERVICE);
@@ -50,12 +50,12 @@ public final class ForegroundApp {
         }
     }
 
-    /** Kada je aplikacija iz current() došla napred (System.currentTimeMillis), ili 0. */
+    /** When the app from current() came to the front (System.currentTimeMillis), or 0. */
     public long since() {
         return lastAt;
     }
 
-    /** Poslednja aplikacija koja je došla napred, ili null ako nije poznata. */
+    /** The last app that came to the front, or null if unknown. */
     public String current() {
         return last;
     }
@@ -66,7 +66,7 @@ public final class ForegroundApp {
         try {
             worker.execute(() -> query(onUpdated));
         } catch (RuntimeException rejected) {
-            // Nit je ugašena (servis se gasi): sledeći poziv ne sme da čeka zauvek.
+            // The thread is stopped (service shutting down): the next call must not wait forever.
             queryPending.set(false);
         }
     }
@@ -75,7 +75,7 @@ public final class ForegroundApp {
         String old;
         synchronized (this) { old = last; }
         try {
-            // Sat telefona je ovde potreban: UsageStats beleži događaje po njemu (ne odlučuje o pravilima).
+            // The phone clock is needed here: UsageStats records events by it (doesn't decide about rules).
             long now = System.currentTimeMillis();
             long from = lastQuery == 0 ? now - 10 * 60000L : Math.min(lastQuery - 2000L, now - 1000L);
             UsageEvents events = usm.queryEvents(from, now);
@@ -95,7 +95,7 @@ public final class ForegroundApp {
                 lastQuery = now;
             }
         } catch (Throwable error) {
-            // Ostaje poslednja poznata aplikacija; prolazna greška UsageStats-a ne sme da zaustavi pravila.
+            // The last known app stays; a passing UsageStats error must not stop the rules.
             GuardDiagnostics.report("usageEvents", error);
         } finally {
             queryPending.set(false);

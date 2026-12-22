@@ -13,7 +13,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Zapis o tome kada Čuvar nije radio (ugašen servis, restart telefona). */
+/** Record of when Čuvar was not running (service off, phone restart). */
 public final class GuardLog {
     private final Store store;
 
@@ -23,7 +23,7 @@ public final class GuardLog {
 
     long beatSaved;
 
-    /** Servis radi; čuva se najviše jednom u minutu, ili odmah kad force. */
+    /** The service is running; saved at most once a minute, or at once when force. */
     public void guardBeat(boolean force) {
         synchronized (store) {
             long el = SystemClock.elapsedRealtime();
@@ -32,7 +32,7 @@ public final class GuardLog {
         }
     }
 
-    /** Servis je ugašen (isključen u Pristupačnosti ili zaustavljen). */
+    /** The service was stopped (turned off in Accessibility or halted). */
     public void guardStopped() {
         synchronized (store) {
             saveBeat(true);
@@ -49,14 +49,14 @@ public final class GuardLog {
             o.put("stopped", stopped);
             store.sp.edit().putString("beat", o.toString()).apply();
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+            // put with a valid key and value does not throw; the data stays as it was
         }
         beatSaved = el;
     }
 
     /**
-     * Pri pokretanju servisa: ako je posle poslednjeg znaka života prošlo vreme u kome Čuvar nije radio,
-     * to se zapisuje. Safe Mode se vidi po tome što je telefon u međuvremenu paljen više puta.
+     * When the service starts: if since the last sign of life there was time in which Čuvar was not running,
+     * it is recorded. Safe Mode shows in the phone having been booted more than once in the meantime.
      */
     public void guardStarted() {
         synchronized (store) {
@@ -95,13 +95,13 @@ public final class GuardLog {
         try {
             a.put(new JSONObject().put("from", from).put("to", to).put("what", what));
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+            // put with a valid key and value does not throw; the data stays as it was
         }
         while (a.length() > 20) a.remove(0);
         store.sp.edit().putString("gaps", a.toString()).apply();
     }
 
-    /** Zapisi iz poslednjih n dana, najnoviji prvi, npr. "pet 9.10. 14:05–14:40: isključen u Pristupačnosti". */
+    /** Records from last n days, newest first, e.g. "pet 9.10. 14:05–14:40: isključen u Pristupačnosti". */
     public List<String> guardGaps(int days) {
         synchronized (store) {
             List<String> out = new ArrayList<>();

@@ -1,5 +1,5 @@
-# Prevod na engleski: srpski tekst iz koda <TAB> engleski. Isti zapis kao u Java kodu (\n za novi red).
-# Deo rečenice se prevodi kao deo: "Danas si na " + sajt + " proveo " -> dva reda. Novi tekst u aplikaciji = novi red ovde.
+# English translation: Serbian text from the code <TAB> English. Written as in the Java code (\n for a new line).
+# Part of a sentence is translated as a part: "Danas si na " + sajt + " proveo " -> two lines. New text in the app = new line here.
 Bez ograničenja	No limits
 Aplikacije	Apps
 Tapni aplikaciju da je zaključaš, postaviš dnevni limit, broj otvaranja ili najduže u komadu. Popuštanje važi tek sutra od 06:00.	Tap an app to lock it or set a daily limit, number of opens or longest session. Loosening applies only from 06:00 tomorrow.

@@ -8,7 +8,7 @@ import com.cuvar.app.rules.ItemKey;
 
 import java.util.List;
 
-/** Pravila za BlockRules iz Store-a i vrste aplikacije, kako ih servis sada vidi. */
+/** Rules for BlockRules from Store and app kinds, as the service sees them now. */
 public final class GuardFacts implements BlockRules.Facts {
     private final GuardService svc;
 

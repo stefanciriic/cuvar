@@ -15,19 +15,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Koja blokada važi za aplikaciju napred i za druge prozore, i kojim redom. */
+/** Which block applies to the app in front and to other windows, and in what order. */
 public final class BlockRulesTest {
     private static int checks;
 
-    /** Izmišljeno stanje pravila. */
+    /** Made-up rule state. */
     static final class Fake implements BlockRules.Facts {
         Set<String> exempt = new HashSet<>(Collections.singletonList("com.dialer"));
         Set<String> guarded = new HashSet<>();
         boolean dayReached, night, focus, hasSiteRules, hardSite;
         Set<String> nightFree = new HashSet<>();
         Set<String> dayFree = new HashSet<>();
-        Set<String> modeOnly = new HashSet<>();   // aplikacije samo u režimu (bez sopstvenog pravila)
-        Set<String> modeSites = new HashSet<>();  // sajtovi samo u režimu (nisu na listi)
+        Set<String> modeOnly = new HashSet<>();   // apps only in a mode (no rule of their own)
+        Set<String> modeSites = new HashSet<>();  // sites only in a mode (not on the list)
         Set<String> focusApps = new HashSet<>();
         Set<String> focusSites = new HashSet<>();
         Set<String> onBreak = new HashSet<>();
@@ -36,7 +36,7 @@ public final class BlockRulesTest {
         Set<String> cloners = new HashSet<>();
         Map<String, Integer> appLimits = new HashMap<>();
         Map<String, Long> usedApps = new HashMap<>();
-        Map<String, Integer> siteLimits = new HashMap<>(); // domen -> 0 (uvek) ili minuti
+        Map<String, Integer> siteLimits = new HashMap<>(); // domain -> 0 (always) or minutes
         Map<String, Long> usedSites = new HashMap<>();
         List<DailySchedule.Rule> activeRules = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
@@ -104,7 +104,7 @@ public final class BlockRulesTest {
         focus();
         windows();
         picking();
-        System.out.println("BlockRulesTest: " + checks + " provera prošlo.");
+        System.out.println("BlockRulesTest: " + checks + " checks passed.");
     }
 
     private static BlockRules.Front app(String pkg) {
@@ -124,7 +124,7 @@ public final class BlockRulesTest {
         check(f.warnings.isEmpty(), "Bez upozorenja");
     }
 
-    /** Telefon se nikad ne blokira dnevnim limitom, noću ni fokusom. */
+    /** The phone is never blocked by the daily limit, at night or by focus. */
     private static void exemptNeverBlocked() {
         Fake f = new Fake();
         f.guarded.add("com.dialer");
@@ -137,7 +137,7 @@ public final class BlockRulesTest {
                 "Telefon bez fokus blokade u drugom prozoru");
     }
 
-    /** Redosled: dnevni limit, noć, fokus, otvaranja, pauza, režim, pa zaključavanje. */
+    /** Order: daily limit, night, focus, opens, pause, mode, then lock. */
     private static void priority() {
         Fake f = new Fake();
         f.guarded.add("com.game");
@@ -165,7 +165,7 @@ public final class BlockRulesTest {
         check(!k.contains(BlockKind.DAY) && !k.contains(BlockKind.NIGHT), "Dnevni limit i noć samo za aplikacije pod pravilima");
     }
 
-    /** Aplikacija van ukupnog dnevnog limita; sajt sa pravilom u njoj i dalje ga poštuje. */
+    /** An app outside the total daily limit; a site with a rule in it still respects the limit. */
     private static void dayFree() {
         Fake f = new Fake();
         f.dayReached = true;
@@ -188,7 +188,7 @@ public final class BlockRulesTest {
         check(kinds(BlockRules.front(f, app("com.whatsapp"))).contains(BlockKind.NIGHT), "Noć i dalje važi za izuzetu aplikaciju");
     }
 
-    /** Ukupni limit drži samo stavke sa sopstvenim pravilom; ono što je samo u režimu drži režim (i noć). */
+    /** Total limit holds only items with own rule; mode-only items are held by the mode (and night). */
     private static void modeOnly() {
         Fake f = new Fake();
         f.dayReached = true;
@@ -233,7 +233,7 @@ public final class BlockRulesTest {
         check(kinds(BlockRules.windows(s, Collections.singletonList(new BlockRules.Window("com.android.chrome", "youtube.com", false, false)),
                 k -> false)).contains(BlockKind.DAY), "Sajt sa liste u drugom prozoru ima DAY");
 
-        // Bivši režim sa šifrom je posle migracije zaključavanje: pod ukupnim limitom (tvrdo, šifra ne otvara).
+        // A former mode with code is a lock after migration: under total limit (hard, code won't open it).
         Fake c = new Fake();
         c.dayReached = true;
         c.guarded.add("com.chat");
@@ -272,7 +272,7 @@ public final class BlockRulesTest {
         check(only(BlockRules.front(k, app("com.clone")), BlockKind.CLONER, "app:com.clone", true), "Aplikacija za kloniranje");
     }
 
-    /** Aktivan režim zamenjuje zaključavanje i limit aplikacije (i ne upozorava). */
+    /** An active mode replaces the app's lock and limit (and gives no warning). */
     private static void schedules() {
         Fake f = new Fake();
         f.locked.add("com.game");
@@ -384,7 +384,7 @@ public final class BlockRulesTest {
         check(s.warnings.isEmpty(), "Drugi prozori ne upozoravaju");
     }
 
-    /** Otključan pregledač ne otvara blokiran sajt; tvrda blokada ne zavisi od otključavanja. */
+    /** An unlocked browser doesn't open a blocked site; a hard block doesn't depend on unlocking. */
     private static void picking() {
         Fake f = new Fake();
         f.unknownBrowsers.add("org.unknown");

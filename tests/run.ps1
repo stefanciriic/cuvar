@@ -8,13 +8,13 @@ $sources = @(Get-Content (Join-Path $PSScriptRoot 'sources.txt') |
     Where-Object { $_.Trim() -and -not $_.StartsWith('#') } |
     ForEach-Object { Join-Path $projectRoot $_.Trim() })
 $tests = @(Get-ChildItem (Join-Path $PSScriptRoot 'com/cuvar/app') -Filter '*Test.java' | Sort-Object Name)
-if ($tests.Count -eq 0) { throw 'Nema testova.' }
+if ($tests.Count -eq 0) { throw 'No tests found.' }
 $sources += @($tests | ForEach-Object { $_.FullName })
 & javac --release 11 -encoding UTF-8 -d $OutputDirectory @sources
-if ($LASTEXITCODE -ne 0) { throw 'Kompilacija testova nije uspela.' }
+if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
 foreach ($test in $tests) {
     Write-Output $test.BaseName
     & java '-Dfile.encoding=UTF-8' -cp $OutputDirectory "com.cuvar.app.$($test.BaseName)"
-    if ($LASTEXITCODE -ne 0) { throw "Test $($test.BaseName) nije prošao." }
+    if ($LASTEXITCODE -ne 0) { throw "Test $($test.BaseName) failed." }
 }
-Write-Output "Prošlo je svih $($tests.Count) test grupa."
+Write-Output "All $($tests.Count) test groups passed."

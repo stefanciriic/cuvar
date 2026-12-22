@@ -6,26 +6,26 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-# Jedan build u isto vreme, pa izdanja izlaze redom.
+# One build at a time, so releases come out in order.
 concurrency:
   group: apk
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-24.04 # zaključano, da prelazak ubuntu-latest na Ubuntu 26 ne promeni build bez provere
+    runs-on: ubuntu-24.04 # pinned, so ubuntu-latest moving to Ubuntu 26 does not change the build unchecked
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
-      - name: Preuzmi kod
+      - name: Check out code
         run: |
           git clone "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" .
-          git checkout -q "${GITHUB_SHA}" # tačno onaj commit koji je pokrenuo build
+          git checkout -q "${GITHUB_SHA}" # exactly the commit that triggered the build
           if [ -n "${JAVA_HOME_17_X64:-}" ]; then echo "JAVA_HOME=${JAVA_HOME_17_X64}" >> "$GITHUB_ENV"; fi
           echo "RUN_NO=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
 
-      # Gradle zavisnosti i build keš između build-ova (brži build, isti rezultat).
-      - name: Gradle keš
+      # Gradle dependencies and build cache between builds (faster build, same result).
+      - name: Gradle cache
         uses: actions/cache@v6
         with:
           path: |
@@ -34,7 +34,7 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Proveri pravila, vreme i pitanja
+      - name: Test rules, time and quiz
         run: |
           out="$RUNNER_TEMP/core-tests"
           javac --release 11 -encoding UTF-8 -d "$out" $(grep -v '^#' tests/sources.txt) tests/com/cuvar/app/*Test.java
@@ -42,29 +42,29 @@ jobs:
             java -Dfile.encoding=UTF-8 -cp "$out" "com.cuvar.app.$(basename "$t" .java)"
           done
 
-      - name: Napravi unsigned APK
+      - name: Build unsigned APK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null 2>&1 || true
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release-unsigned.apk cuvar-unsigned.apk
 
-      # Obećanja iz CLAUDE.md koja ne smeju da procure u izdanje (pre potpisa i objave).
-      - name: Proveri privatnost i bezbednost
+      # Promises from CLAUDE.md that must not slip into a release (before signing and publishing).
+      - name: Check privacy and safety
         run: |
           fail=0
           if "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump permissions cuvar-unsigned.apk | grep -q "android.permission.INTERNET"; then
-            echo "::error::APK traži dozvolu za internet."; fail=1
+            echo "::error::The APK requests the internet permission."; fail=1
           fi
           if grep -rnE "VpnService|BIND_VPN_SERVICE" app/src/main; then
-            echo "::error::VPN je uklonjen posle incidenta 10.10.2026; ne vraća se bez dogovora."; fail=1
+            echo "::error::VPN was removed after the 10.10.2026 incident; do not bring it back without agreement."; fail=1
           fi
           exit $fail
 
-      # Rotacija ključa: stari (javni) ključ potpisuje novi tajni, pa se nova verzija
-      # instalira preko stare bez brisanja podataka. Na Androidu 9+ telefon posle toga
-      # prihvata samo novi ključ, pa APK potpisan samo javnim ključem ne može preko Čuvara.
-      - name: Potpiši APK novim ključem
+      # Key rotation: the old (public) key signs the new secret one, so the new version installs
+      # over the old one without losing data. On Android 9+ the phone then accepts only the new
+      # key, so an APK signed with just the public key cannot be installed over Čuvar.
+      - name: Sign APK with the new key
         id: sign
         env:
           RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
@@ -77,7 +77,7 @@ jobs:
           LEGACY_KEY_ALIAS: ${{ secrets.LEGACY_KEY_ALIAS }}
         run: |
           if [ -z "$RELEASE_KEYSTORE_B64" ] || [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_PASSWORD" ] || [ -z "$LEGACY_KEYSTORE_B64" ] || [ -z "$LEGACY_STORE_PASSWORD" ] || [ -z "$LEGACY_KEY_PASSWORD" ]; then
-            echo "::warning::Nedostaju signing secrets; unsigned APK će biti sačuvan kao artifact, a release neće biti objavljen."
+            echo "::warning::Signing secrets are missing; the unsigned APK is kept as an artifact and no release is published."
             echo "signed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -99,7 +99,7 @@ jobs:
           "$bt/apksigner" lineage --in cuvar.apk --print-certs
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Sačuvaj build artifact
+      - name: Upload build artifact
         if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -109,8 +109,8 @@ jobs:
             cuvar.apk
           if-no-files-found: warn
 
-      # Opis izdanja = commit-i od prethodnog izdanja (ili samo poslednji, ako tag nije nađen).
-      - name: Objavi potpisani release
+      # Release notes = commits since the previous release (or just the last one if no tag is found).
+      - name: Publish signed release
         if: steps.sign.outputs.signed == 'true'
         run: |
           notes="$RUNNER_TEMP/notes.md"
@@ -119,6 +119,6 @@ jobs:
             git log --no-merges --format='- %s' "$prev..HEAD" | head -n 30 > "$notes"
           fi
           [ -s "$notes" ] || git log -1 --format='- %s' HEAD > "$notes"
-          printf '\nTelefon: preuzmi cuvar.apk.\n' >> "$notes"
+          printf '\nPhone: download cuvar.apk.\n' >> "$notes"
           gh release delete "v$RUN_NO" --repo "$REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
           gh release create "v$RUN_NO" cuvar.apk --repo "$REPO" --target "$GITHUB_SHA" --title "Cuvar v$RUN_NO" --notes-file "$notes"

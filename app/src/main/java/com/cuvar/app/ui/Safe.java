@@ -6,8 +6,8 @@ import android.view.View;
 import com.cuvar.app.guard.GuardDiagnostics;
 
 /**
- * Klik i zakazan posao koji ne smeju da obore proces: greška se prijavi u dnevnik, a Čuvar radi dalje.
- * Ekran blokade radi u procesu servisa, pa bi pad u pitalici ili PIN-u ugasio i zaštitu.
+ * Clicks and scheduled work that must not crash the process: the error is logged and Čuvar carries on.
+ * The block screen runs in the service process, so a crash in a quiz or PIN would kill the protection too.
  */
 public final class Safe {
     private Safe() {
@@ -23,7 +23,7 @@ public final class Safe {
         };
     }
 
-    /** Klik sa rezervom: ako posao pukne, izvrši se fallback (npr. izlaz na početni ekran). */
+    /** Click with a backup: if the work fails, run fallback (e.g. exit to the home screen). */
     public static View.OnClickListener click(String where, View.OnClickListener click, Runnable fallback) {
         return v -> {
             try {
@@ -35,7 +35,7 @@ public final class Safe {
         };
     }
 
-    /** Izvrši posao odmah; greška se prijavi. */
+    /** Run the work right away; the error is reported. */
     public static void run(String where, Runnable work) {
         try {
             if (work != null) work.run();
@@ -45,8 +45,8 @@ public final class Safe {
     }
 
     /**
-     * Crtanje ekrana: ekrani rade u istom procesu kao zaštita, pa bi pad ovde ugasio i nju.
-     * Kod greške se ekran zatvori uz kratku poruku, a greška se upiše u dnevnik.
+     * Screen drawing: screens run in the same process as the protection, so a crash here would kill it too.
+     * On an error the screen is closed with a short message, and the error is logged.
      */
     public static void screen(Activity a, String where, Runnable build) {
         try {
@@ -58,7 +58,7 @@ public final class Safe {
         }
     }
 
-    /** Posao za Handler (postDelayed): isto kao run, ali kao Runnable. */
+    /** Work for a Handler (postDelayed): same as run, but as a Runnable. */
     public static Runnable task(String where, Runnable work) {
         return () -> run(where, work);
     }

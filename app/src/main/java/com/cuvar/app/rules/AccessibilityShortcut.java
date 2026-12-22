@@ -1,10 +1,10 @@
 package com.cuvar.app.rules;
 
-/** Da li je Čuvar dodeljen prečici Pristupačnosti (vrednost Settings.Secure ključa, komponente odvojene sa ':'). */
+/** Whether Čuvar is assigned to an Accessibility shortcut (Settings.Secure value, ':'-separated). */
 public final class AccessibilityShortcut {
     private AccessibilityShortcut() {}
 
-    /** Tačno poređenje komponenti: `com.cuvar.app` se ne poklapa sa `com.cuvar.app.debug` i obrnuto. */
+    /** Exact component comparison: `com.cuvar.app` doesn't match `com.cuvar.app.debug` or vice versa. */
     public static boolean contains(String value, String pkg, String serviceClass) {
         if (value == null || pkg == null || serviceClass == null) return false;
         for (String part : value.split(":")) {
@@ -13,7 +13,7 @@ public final class AccessibilityShortcut {
             if (slash <= 0 || slash == c.length() - 1) continue;
             String p = c.substring(0, slash);
             String cls = c.substring(slash + 1);
-            if (cls.startsWith(".")) cls = p + cls; // kratka forma: com.cuvar.app/.GuardService
+            if (cls.startsWith(".")) cls = p + cls; // short form: com.cuvar.app/.GuardService
             if (p.equalsIgnoreCase(pkg) && cls.equalsIgnoreCase(serviceClass)) return true;
         }
         return false;

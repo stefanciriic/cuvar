@@ -31,7 +31,7 @@ import java.util.Random;
 /** Builds the guarded app and site lock screen and its unlock interactions. */
 public final class BlockOverlayContent {
     private static final Random RANDOM = new Random();
-    /** Prošli izbor izazova, da nasumičan izbor ne ponovi isto (posle restarta procesa može). */
+    /** Last challenge choice, so a random pick does not repeat it (after a process restart it can). */
     private static String lastPick;
     private final GuardService host;
 
@@ -166,7 +166,7 @@ public final class BlockOverlayContent {
         j.setTypeface(Typeface.create("sans-serif", Typeface.ITALIC));
         box.addView(j, Ui.fill(c, 16));
 
-        // Najveće dugme na ekranu je izlaz: najlakši izbor je da odustaneš.
+        // The biggest button on screen is the exit: the easiest choice is to give up.
         TextView close = overlayButton(c, host.screen.splitExit ? "Izađi iz podeljenog ekrana" : "Zatvori");
         close.setTextSize(17);
         close.setBackground(Ui.pressable(Ui.ACCENT, Ui.ACCENT_DOWN, Ui.dp(c, 14)));
@@ -175,7 +175,7 @@ public final class BlockOverlayContent {
         box.addView(close, Ui.fill(c, 20));
 
         if (cooling) {
-            // Pauza posle otključavanja: nema dugmeta ni PIN-a, samo odbrojavanje.
+            // Pause after unlocking: no button and no PIN, just a countdown.
             host.screen.cooldownLabel = Ui.text(c, BlockScreen.cooldownText(host.store.unlock.cooldownLeft(key)), 15, 0xFFFFFFFF, true);
             host.screen.cooldownLabel.setGravity(Gravity.CENTER);
             box.addView(host.screen.cooldownLabel, Ui.fill(c, 22));
@@ -190,13 +190,13 @@ public final class BlockOverlayContent {
                 urgent.addView(ask);
             }
         } else if (code && !GuardService.hard(kind) && !host.store.unlock.dailyCodeVisible()) {
-            // Šifra van 17–22 ne radi, pa nema smisla igrati igricu ili odgovarati na pitanja.
+            // The code does not work outside 17–22, so there is no point playing a game or answering questions.
             TextView later = Ui.text(c, "Otključavanje je moguće samo od " + DailyCode.CHANGE_HOUR + ":00 do "
                     + DailyCode.LOCK_HOUR + ":00, uz igricu ili pitanja i dnevnu šifru.", 14, Ui.NIGHT_MUTED, false);
             later.setGravity(Gravity.CENTER);
             box.addView(later, Ui.fill(c, 22));
         } else if (code && !GuardService.hard(kind) && UnlockCost.next(host.store.unlock.unlocksToday()) == null) {
-            // Svako otključavanje u danu je skuplje, a posle poslednjeg nema više do sutra.
+            // Each unlock in a day costs more, and after the last one there are none until tomorrow.
             TextView spent = Ui.text(c, "Danas si već otključao " + UnlockCost.MAX
                     + " puta. Sledeće otključavanje je moguće sutra od " + DailyCode.CHANGE_HOUR + ":00.", 14, Ui.NIGHT_MUTED, false);
             spent.setGravity(Gravity.CENTER);
@@ -205,7 +205,7 @@ public final class BlockOverlayContent {
             final LinearLayout unlock = Ui.column(c);
             unlock.setGravity(Gravity.CENTER_HORIZONTAL);
             box.addView(unlock, Ui.fill(c, 22));
-            // Zaključana aplikacija odmah traži odgovor pa PIN; kod isteklog vremena i blokiranog sajta prvo pitamo.
+            // A locked app asks for an answer then the PIN at once; for used-up time or a blocked site we ask first.
             if (kind == GuardService.KIND_LOCK || kind == GuardService.KIND_BROWSER || kind == GuardService.KIND_CLONER) {
                 showChallenge(unlock, () -> showPinPad(unlock, key, code), null);
             } else {
@@ -219,7 +219,7 @@ public final class BlockOverlayContent {
 
         LinearLayout actions = Ui.row(c);
         actions.setGravity(Gravity.CENTER);
-        // Blokiran sajt u pregledaču je već vraćen nazad (BlockScreen), pa ima samo „Zatvori“.
+        // A blocked site in the browser has already been sent back (BlockScreen), so it only has „Zatvori“.
         if ((isSite || kind == GuardService.KIND_INAPP || kind == GuardService.KIND_ADDRESS
                 || kind == GuardService.KIND_UNSEEN_SITE) && !host.screen.sitePage(key, kind)) {
             TextView back = overlayButton(c, "Nazad");
@@ -242,7 +242,7 @@ public final class BlockOverlayContent {
         return scroll;
     }
 
-    /** Šaljivo „Jesi li siguran?“ pre unosa PIN-a. */
+    /** A playful „Jesi li siguran?“ before entering the PIN. */
     private void showAreYouSure(final LinearLayout area, final String key, final int kind, final boolean code) {
         final Context c = host;
         area.removeAllViews();
@@ -264,7 +264,7 @@ public final class BlockOverlayContent {
         area.addView(yes, Ui.fill(c, 10));
     }
 
-    /** Posle odgovora: dovoljno tačnih zaredom vodi dalje, inače novo pitanje (greška traži jedan tačan više, najviše 3). */
+    /** After an answer: enough correct in a row moves on, else a new question (a mistake adds one, max 3). */
     private void answer(LinearLayout area, Runnable onPass, boolean ok) {
         if (ok) {
             if (Quiz.LADDER.correct()) {
@@ -280,8 +280,8 @@ public final class BlockOverlayContent {
     }
 
     /**
-     * Novi pokušaj (otvaranje ekrana ili poraz u igrici): bira izazov preko ChallengePick, kod nasumičnog
-     * različit od prošlog. Pitalice na novom pokušaju kreću od lestvice za današnje otključavanje.
+     * A new attempt (opening the screen or losing a game): picks a challenge via ChallengePick, when random
+     * a different one from last time. Quizzes on a new attempt start from the ladder for today's unlock.
      */
     private void showChallenge(final LinearLayout area, final Runnable onPass, String notice) {
         int done = host.store.unlock.unlocksToday();
@@ -289,7 +289,7 @@ public final class BlockOverlayContent {
         String ch = Ui.unlockChallenge(host);
         String pick = ChallengePick.pick(ch, Ui.GAMES, lastPick, RANDOM);
         lastPick = pick;
-        // Kod nasumičnog izbora poraz u igrici daje novi izazov; izabrana igrica počinje ispočetka.
+        // With random choice, losing a game gives a new challenge; a chosen game starts over.
         final boolean random = Ui.CHALLENGE_GAMES.equals(ch) || Ui.CHALLENGE_MIX.equals(ch);
         NumberGameView.Lost lost = !random ? null : late -> showChallenge(area, onPass,
                 late ? "Vreme je isteklo. Probaj nešto drugo." : "Pogrešno. Probaj nešto drugo.");
@@ -301,7 +301,7 @@ public final class BlockOverlayContent {
         }
         QuickGame.Kind quick = QuickGameView.kind(pick);
         if (quick != null) {
-            // Nivo prati broj otključavanja danas (cost.answers je 1, 2 ili 3).
+            // The level follows the number of unlocks today (cost.answers is 1, 2 or 3).
             int level = cost.answers - 1;
             String price = done == 0 ? null : (done + 1) + ". otključavanje danas: "
                     + Ui.count(QuickGame.rounds(quick, level), "zadatak", "zadatka", "zadataka")
@@ -313,7 +313,7 @@ public final class BlockOverlayContent {
         showQuiz(area, onPass, notice);
     }
 
-    /** Pitanje pre šifre. Tačan odgovor vodi dalje, a pogrešan traži više tačnih zaredom. */
+    /** A question before the code. A correct answer moves on, a wrong one requires more correct in a row. */
     private void showQuiz(final LinearLayout area, final Runnable onPass, String notice) {
         final Context c = host;
         area.removeAllViews();
@@ -352,7 +352,7 @@ public final class BlockOverlayContent {
         }
     }
 
-    /** Tastatura za dnevnu šifru. */
+    /** Keypad for the daily code. */
     private void showPinPad(final LinearLayout area, final String key, final boolean code) {
         area.removeAllViews();
         if (code) area.addView(codeNote(host), Ui.fill(host, 0));
@@ -360,14 +360,14 @@ public final class BlockOverlayContent {
         final PinPad pad = new PinPad(host, true);
         pad.setListener(pin -> {
             if (host.store.unlock.cooldownLeft(key) > 0) {
-                host.safeCheck(); // pauza je počela dok je tastatura bila otvorena
+                host.safeCheck(); // the pause started while the keypad was open
                 return;
             }
             String err = host.store.unlock.tryCode(pin);
             if (err == null) {
                 host.store.unlock.startUnlock(key);
-                // Skini ekran odmah: provera ispod može da izađe ranije (prozor se trenutno ne čita),
-                // pa bi ekran ostao iako je šifra prihvaćena. Ako i dalje važi neko drugo pravilo, provera ga vraća.
+                // Remove the screen at once: the check below may return early (the window is not being read right now),
+                // so the screen would stay though the code was accepted. If another rule still applies, the check restores it.
                 host.screen.hideIfShowing(key);
                 host.safeCheck();
             } else {
@@ -378,7 +378,7 @@ public final class BlockOverlayContent {
         area.addView(pad, Ui.fill(host, 12));
     }
 
-    /** Hitno otključavanje mimo pauze: posle pitanja upozorenje pa PIN. */
+    /** Emergency unlock bypassing the pause: after the questions, a warning then the PIN. */
     private void showEmergencyPad(final LinearLayout area, final String key, final boolean code) {
         final Context c = host;
         area.removeAllViews();
@@ -419,7 +419,7 @@ public final class BlockOverlayContent {
         return t;
     }
 
-    /** Upozorenje pre otključavanja: koliko traje i šta sledi posle. */
+    /** Warning before unlocking: how long it lasts and what follows. */
     private static TextView rulesNote(Context c) {
         TextView t = Ui.text(c, "Otključano je " + Unlocks.UNLOCK_USE_MS / 60000L
                 + " min, a posle toga " + Unlocks.UNLOCK_COOLDOWN_MS / 60000L

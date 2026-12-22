@@ -2,12 +2,12 @@ package com.cuvar.app.unlock;
 
 import java.util.Random;
 
-/** Šaljive poruke na ekranu za blokadu i pri pokušaju otključavanja. */
+/** Humorous messages on the block screen and on an unlock attempt. */
 public final class Jokes {
 
     private static final Random RANDOM = new Random();
 
-    /** Istekao dnevni limit aplikacije ili sajta. */
+    /** The daily limit of an app or site has run out. */
     public static final String[] TIME_UP = {
             "Telefon kaže: dosta je bilo. A telefon je pametan.",
             "Ovo nije kraj sveta. Samo kraj skrolovanja za danas.",
@@ -19,7 +19,7 @@ public final class Jokes {
             "Ako ti je dosadno, to je odlično. Tako su nastale sve dobre ideje.",
     };
 
-    /** Sajt koji je uvek blokiran. */
+    /** A site that is always blocked. */
     public static final String[] SITE = {
             "Ništa lično, samo si ga ti stavio na listu.",
             "Ovde nema ničega za tebe. Bukvalno, blokirali smo ga.",
@@ -27,14 +27,14 @@ public final class Jokes {
             "Ovaj sajt je trenutno na odmoru. Od tebe.",
     };
 
-    /** Aplikacija zaključana PIN-om. */
+    /** An app locked with the PIN. */
     public static final String[] LOCK = {
             "Kuc, kuc. Ko je? Šifra, ali tek u pet.",
             "Ova aplikacija je pod ključem. Ti imaš ključ. Valjda.",
             "Samo da proverimo da si to stvarno ti.",
     };
 
-    /** Aktivan vremenski režim. */
+    /** An active time mode. */
     public static final String[] SCHEDULE = {
             "Prošli ti je rekao da je ovo loša ideja u ovo doba.",
             "Režim radi tačno ono što si mu rekao. Ne ljuti se na njega.",
@@ -42,7 +42,7 @@ public final class Jokes {
             "Telefon ima radno vreme. Sad je pauza.",
     };
 
-    /** Pitanje pre unosa PIN-a na ekranu za blokadu. */
+    /** The question before entering the PIN on the block screen. */
     public static final String[] ARE_YOU_SURE = {
             "Malopre si bio odlučan da ovo blokiraš. Šta se promenilo?",
             "Ovo je trenutak kad ćeš sutra reći: zašto sam otključao?",

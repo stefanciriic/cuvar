@@ -9,20 +9,20 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Dnevna šifra od 4 cifre. Računa se iz tajnog ključa (nasumičnog, samo na ovom telefonu) i dana,
- * bez interneta. Nova šifra kreće svakog dana u 17:00 i važi do 17:00 sledećeg dana.
+ * The 4-digit daily code. Computed from a secret key (random, only on this phone) and the day,
+ * without internet. A new code starts every day at 17:00 and is valid until 17:00 the next day.
  */
 public final class DailyCode {
     public static final int CHANGE_HOUR = 17;
-    /** Od ovog sata šifra više ne važi i počinje noćna blokada. */
+    /** From this hour the code is no longer valid and the night block begins. */
     public static final int LOCK_HOUR = 22;
-    /** Noćna blokada traje do ovog sata ujutru. */
+    /** The night block lasts until this hour in the morning. */
     public static final int NIGHT_END_HOUR = 6;
 
     private DailyCode() {
     }
 
-    /** Dan šifre ("yyyyMMdd"): pre 17:00 još važi jučerašnja. */
+    /** The code's day ("yyyyMMdd"): before 17:00 yesterday's still applies. */
     public static String dayKey(long millis, TimeZone zone) {
         Calendar c = Calendar.getInstance(zone, Locale.US);
         c.setTimeInMillis(millis);
@@ -34,7 +34,7 @@ public final class DailyCode {
         return code(key, dayKey, 0);
     }
 
-    /** Šifra za n-to korišćenje tog dana; n == 0 daje istu šifru kao pre uvođenja jednokratnih šifri. */
+    /** The code for the n-th use that day; n == 0 gives the same code as before single-use codes. */
     public static String code(byte[] key, String dayKey, int n) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -48,7 +48,7 @@ public final class DailyCode {
         }
     }
 
-    /** Najmanje m > n čija se šifra razlikuje od šifre za n (nova nikad ne liči na upravo iskorišćenu). */
+    /** The smallest m > n whose code differs from the code for n (a new one never looks like the just used). */
     public static int nextUse(byte[] key, String dayKey, int n) {
         String used = code(key, dayKey, n);
         int m = n + 1;

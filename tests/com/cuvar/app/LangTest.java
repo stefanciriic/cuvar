@@ -9,7 +9,7 @@ import java.nio.file.Paths;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Engleski prevod: assets/en.tsv se učitava i sklopljene rečenice se prevode deo po deo. */
+/** English translation: assets/en.tsv is loaded and built sentences are translated part by part. */
 public final class LangTest {
     private static int checks;
 
@@ -28,8 +28,8 @@ public final class LangTest {
                 "Longest session in minutes, then a break of 15 min (0 = none)");
         eq("WhatsApp", "WhatsApp");
 
-        // Tekst u kodu bez prevoda ruši test. Ne proverava se: komentar, poruka izuzetka i red označen sa
-        // "// bez prevoda" (tekst koji se ne prikazuje, npr. reči za prepoznavanje sistemskih ekrana).
+        // Untranslated text in code fails the test. Skipped: comments, exception messages and lines marked
+        // "// no translation" (text that isn't shown, e.g. words for recognizing system screens).
         Pattern lit = Pattern.compile("\"((?:[^\"\\\\\\n]|\\\\.)*)\"");
         int missing = 0, bypass = 0;
         for (java.nio.file.Path p : (Iterable<java.nio.file.Path>) Files.walk(Paths.get("app/src/main/java/com/cuvar/app")).filter(f -> f.toString().endsWith(".java"))::iterator) {
@@ -37,16 +37,16 @@ public final class LangTest {
             if (name.equals("QuizBank.java") || name.equals("Translit.java") || name.equals("Lang.java")) continue;
             for (String line : Files.readAllLines(p, StandardCharsets.UTF_8)) {
                 String t = line.trim();
-                // Prevod traži tekst kako je u kodu: velika slova pre Label-a ("SADA") ga promaše, a
-                // setError/setContentDescription ne idu kroz Label, pa im treba Ui.cyr.
+                // Translation needs text as in code: uppercasing before the Label ("SADA") misses it, and
+                // setError/setContentDescription don't go through Label, so they need Ui.cyr.
                 if (!t.startsWith("//") && !t.startsWith("*") && ((t.contains("text(") && t.contains(".toUpperCase("))
                         || ((t.contains("setError(") || t.contains("setContentDescription(")) && !t.contains("cyr(") && !t.contains("(null)")))) {
                     bypass++;
-                    System.out.println("Tekst mimo prevoda (" + name + "): " + t);
+                    System.out.println("Text bypasses translation (" + name + "): " + t);
                 }
                 if (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") || t.contains("GuardDiagnostics")
-                        || t.contains("Pattern.") || t.contains("// bez prevoda") || t.contains("Exception(\"")) continue;
-                String code = line.replaceAll("\\s//\\s.*$", ""); // komentar na kraju reda
+                        || t.contains("Pattern.") || t.contains("// no translation") || t.contains("Exception(\"")) continue;
+                String code = line.replaceAll("\\s//\\s.*$", ""); // comment at the end of a line
                 Matcher m = lit.matcher(code);
                 while (m.find()) {
                     String s = Lang.unescape(m.group(1));
@@ -54,12 +54,12 @@ public final class LangTest {
                     if (s.matches(".*\\b(EEE|HH|yyyy)\\b.*")) continue;
                     if (Lang.translate(s).equals(s) && !Lang.known(s) && !s.equalsIgnoreCase("Čuvar")) {
                         missing++;
-                        System.out.println("Bez engleskog prevoda (" + name + "): " + s);
+                        System.out.println("Missing English translation (" + name + "): " + s);
                     }
                 }
             }
         }
-        System.out.println("LangTest: " + checks + " provera prošlo, bez prevoda: " + missing);
+        System.out.println("LangTest: " + checks + " checks passed, missing translations: " + missing);
         if (missing > 0) throw new AssertionError(missing + " tekstova nema red u app/src/main/assets/en.tsv (skill novi-tekst)");
         if (bypass > 0) throw new AssertionError(bypass + " tekstova ide na ekran mimo prevoda (Ui.caps, Ui.cyr)");
     }

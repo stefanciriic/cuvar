@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Vrsta aplikacije koja je napred: bez pravila, kopija, pregledač u aplikaciji, WebAPK, izuzeta, podešavanja. */
+/** Kind of the front app: no rules, clone, in-app browser, WebAPK, exempt, settings. */
 public final class AppKinds {
     private final GuardService svc;
 
@@ -33,21 +33,21 @@ public final class AppKinds {
 
     public final Map<String, String> webApkHosts = new HashMap<>();
 
-    /** Navigacija: Čuvar je nikad ne prati, ne čita i ne blokira, osim ako sama ima pravilo. */
+    /** Navigation: Čuvar never tracks, reads or blocks it, unless it has its own rule. */
     public static final Set<String> HANDS_OFF = new HashSet<>(java.util.Arrays.asList(
             "com.google.android.apps.maps", "com.google.android.apps.mapslite", "com.waze"));
 
     public Set<String> launcherApps;
     private long launcherAppsAt;
-    public Set<String> exempt;      // aplikacije koje ne troše ukupni limit i ne blokiraju se zbog njega, ni uz pravilo
+    public Set<String> exempt;      // apps that do not use the total limit and are not blocked because of it, even with a rule
 
-    /** Aplikacije koje otvaraju linkove u svom pregledaču. */
+    /** Apps that open links in their own browser. */
     public static final String[] IN_APP_APPS = {"com.instagram.android", "com.instagram.lite", "com.facebook.katana",
             "com.facebook.lite", "com.facebook.orca", "com.facebook.mlite", "com.zhiliaoapp.musically", "com.ss.android.ugc.trill",
             "com.twitter.android", "com.snapchat.android", "com.linkedin.android", "com.reddit.frontpage",
             "com.google.android.googlequicksearchbox", "com.google.android.gm", "org.telegram.messenger", "com.pinterest"};
 
-    /** Sistemski ekrani koje zaštita od isključivanja mora da vidi (uz Digital Wellbeing iz SystemScreens). */
+    /** System screens that turn-off protection must see (plus Digital Wellbeing from SystemScreens). */
     public static final String[] SETTINGS_APPS = withWellbeing("com.android.settings", "com.google.android.packageinstaller",
             "com.android.packageinstaller", "com.google.android.permissioncontroller", "com.android.permissioncontroller",
             "com.android.vending", "com.miui.securitycenter", "com.samsung.android.lool", "com.samsung.accessibility",
@@ -64,19 +64,19 @@ public final class AppKinds {
     private long clonesAt;
     private long exemptAt;
 
-    /** Aplikacija sa pravilom, ili pregledač koji Čuvar ne prati dok postoje pravila za sajtove. */
+    /** An app with a rule, or a browser Čuvar does not track while there are site rules. */
     public boolean guarded(String p) {
         return svc.store.appGuarded(p) || unknownBrowser(p) || cloner(p);
     }
 
-    /** Aplikacija koju troši i zaključava ukupni dnevni limit; samo u režimu nije (vidi DayLimit.coversApp). */
+    /** An app that the total daily limit counts and locks; not one only in a mode (see DayLimit.coversApp). */
     public boolean dayGuarded(String p) {
         return DayLimit.coversApp(svc.store.dayLimitApp(p), unknownBrowser(p) || cloner(p), svc.store.dayLimitFree(p));
     }
 
     /**
-     * Sajt „instaliran kao aplikacija“ iz pregledača (WebAPK, npr. YouTube na početnom ekranu iz Chrome-a):
-     * host njegove početne adrese, "" kad se adresa ne zna, null kad nije takva aplikacija.
+     * A site "installed as an app" from the browser (WebAPK, e.g. YouTube on the home screen from Chrome):
+     * the host of its start address, "" when the address is unknown, null when it is not such an app.
      */
     public String webApkHost(String p) {
         if (p == null || p.equals(svc.getPackageName()) || BrowserMonitor.isBrowser(p)) return null;
@@ -94,21 +94,22 @@ public final class AppKinds {
                 }
             }
         } catch (Throwable ignored) {
-            // nema podataka o aplikaciji: nije WebAPK
+            // no data about the app: not a WebAPK
         }
         if (host == null && (p.startsWith("org.chromium.webapk.") || p.contains(".webapk."))) host = "";
         webApkHosts.put(p, host);
         return host;
     }
 
-    /** Aplikacija za kloniranje drugih aplikacija; zaključana dok postoje pravila za aplikacije. */
+    /** An app for cloning other apps; locked while there are app rules. */
     public boolean cloner(String p) {
         return Clones.isCloner(p) && !svc.store.guardedApps().isEmpty();
     }
 
     /**
-     * Kopija aplikacije sa drugim imenom paketa (npr. com.instagram.android2 ili „Instagram 2“ iz App Cloner-a)
-     * vodi se kao original, da se pravila ne zaobiđu kloniranjem. Vraća paket originala ili isti paket.
+     * A copy of an app with another package name (e.g. com.instagram.android2 or „Instagram 2“ from
+     * App Cloner) counts as the original, so rules are not bypassed by cloning.
+     * Returns the original's package or the same one.
      */
     public String cloneOf(String p) {
         long now = SystemClock.elapsedRealtime();
@@ -122,7 +123,7 @@ public final class AppKinds {
         Set<String> guarded = svc.store.guardedApps();
         if (!guarded.contains(p) && !exempt().contains(p)) {
             if (BrowserMonitor.isBrowser(p)) {
-                // pregledač bez pravila deli pravila sa pregledačem koji ih ima
+                // a browser without a rule shares the rules with a browser that has them
                 String b = Browsers.ruledBrowserFor(p, guarded);
                 if (b != null) out = b;
             } else {
@@ -143,7 +144,7 @@ public final class AppKinds {
         return out;
     }
 
-    /** Da li je napred pregledač unutar aplikacije (link otvoren iz Instagrama, Facebooka, Messengera...). */
+    /** Whether an in-app browser is in front (a link opened from Instagram, Facebook, Messenger...). */
     public boolean inAppBrowser(String p) {
         if (BrowserMonitor.isBrowser(p) || p.equals(svc.getPackageName())) return false;
         String a = svc.activityOf.get(p);
@@ -151,24 +152,24 @@ public final class AppKinds {
     }
 
     /**
-     * Pregledač u kome Čuvar ne može da pročita adresu (npr. Opera, DuckDuckGo). Dok postoje pravila za sajtove,
-     * on je zaključan kao aplikacija, inače bi se blokirani sajtovi samo otvorili u njemu.
+     * A browser in which Čuvar cannot read the address (e.g. Opera, DuckDuckGo). While there are site rules,
+     * it is locked like an app, otherwise blocked sites would simply open in it.
      */
     public boolean unknownBrowser(String p) {
         return svc.browserMonitor.isUnknownBrowser(p, svc.store.hasSiteRules() || knownBrowserRuled());
     }
 
-    /** Da li neki poznati pregledač ima pravilo aplikacije. */
+    /** Whether any known browser has an app rule. */
     private boolean knownBrowserRuled() {
         Set<String> guarded = svc.store.guardedApps();
         for (String b : Browsers.BROWSER_PACKAGES) if (guarded.contains(b)) return true;
         return false;
     }
 
-    /** Promene sadržaja trebaju za adresu u pregledaču i, dok je zaštita uključena, za ekrane podešavanja. */
+    /** Content changes are needed for the browser address and, with protection on, settings screens. */
     /**
-     * Aplikacija na koju se ne odnosi nijedno pravilo ni provera: nije pregledač, nema pravilo, nije kopija ni
-     * aplikacija za kloniranje, nije ekran podešavanja pod zaštitom i ne traje fokus.
+     * An app to which no rule or check applies: not a browser, has no rule, is not a clone or a
+     * cloning app, is not a protected settings screen and no focus is running.
      */
     public boolean quiet(String raw) {
         if (handsOff(raw)) return true;
@@ -184,7 +185,7 @@ public final class AppKinds {
         return p != null && HANDS_OFF.contains(p) && (svc.store == null || !svc.store.appGuarded(p));
     }
 
-    /** Sve aplikacije sa ikonom, za praćenje bez „Pristupa korišćenju“; osvežava se na 5 minuta. */
+    /** All apps with an icon, for tracking without „Pristup korišćenju“; refreshed every 5 minutes. */
     public Set<String> launcherApps() {
         long now = SystemClock.elapsedRealtime();
         if (launcherApps == null || now - launcherAppsAt > 5 * 60000L) {
@@ -207,11 +208,11 @@ public final class AppKinds {
         return SystemScreens.settingsLike(p);
     }
 
-    /** Da li sistemski ekran prikazuje Čuvara (podaci o aplikaciji, Pristupačnost, brisanje, Digital Wellbeing). */
+    /** Whether a system screen shows Čuvar (app info, Accessibility, uninstall, Digital Wellbeing). */
     public boolean guardsSelf(AccessibilityNodeInfo root, String p) {
         if (p.equals(svc.getPackageName()) || exempt().contains(p)) return false;
         if (!settingsLike(p)) return false;
-        // Korisnik je iz Čuvara otvorio „Pristup korišćenju“ da ga uključi: taj ekran se ne zatvara dva minuta.
+        // The user opened „Pristup korišćenju“ from Čuvar to enable it: it is not closed for two minutes.
         if (SystemClock.elapsedRealtime() < GuardService.usageSetupUntil && !svc.usageOk) return false;
         boolean installer = SystemScreens.installer(p);
         try {
@@ -223,12 +224,12 @@ public final class AppKinds {
                 if (n != null && !n.isEmpty()) return true;
             }
         } catch (Throwable ignored) {
-            // prozor se promenio dok se čitao: smatra se da teksta nema
+            // the window changed while being read: treated as having no text
         }
         return false;
     }
 
-    /** Da li se na ekranu pominje naziv (ali ne „čuvar ekrana“, koji je podešavanje ekrana). */
+    /** Whether the name is mentioned on screen (but not „čuvar ekrana“, which is the screen saver setting). */
     private static boolean mentions(AccessibilityNodeInfo root, String name) {
         List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(name);
         if (nodes == null) return false;
@@ -241,7 +242,7 @@ public final class AppKinds {
         return false;
     }
 
-    /** Početni ekran, Čuvar, pozivi i poruke: ne troše ukupni limit i nikad se zbog njega ne blokiraju, ni uz pravilo. */
+    /** Home, Čuvar, calls, messages: outside the total limit and never blocked by it, even with a rule. */
     public Set<String> exempt() {
         long now = SystemClock.elapsedRealtime();
         if (exempt == null || now - exemptAt > 60000L) {
@@ -251,7 +252,7 @@ public final class AppKinds {
         return exempt;
     }
 
-    /** Poznate aplikacije za telefon i SMS, kad Android ne kaže koja je podrazumevana: hitni pozivi moraju da rade. */
+    /** Known phone and SMS apps, for when Android does not say which is default: emergency calls must work. */
     private static final String[] FALLBACK_DIALERS = {"com.google.android.dialer", "com.android.dialer",
             "com.samsung.android.dialer", "com.android.incallui", "com.samsung.android.incallui", "com.android.server.telecom"};
     private static final String[] FALLBACK_SMS = {"com.google.android.apps.messaging", "com.android.mms",

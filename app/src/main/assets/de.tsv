@@ -1,5 +1,5 @@
-# Nemački prevod: srpski tekst iz koda <TAB> nemački. Isti zapis kao en.tsv; učitava se preko en.tsv,
-# pa tekst bez reda ovde ostaje engleski. Deo rečenice se prevodi kao deo, sa razmacima kao u kodu.
+# German translation: Serbian text from the code <TAB> German. Same format as en.tsv; loaded on top of
+# en.tsv, so text with no line here stays English. Part of a sentence is translated as a part, same spaces as in code.
 Bez ograničenja	Keine Limits
 Aplikacije	Apps
 Tapni aplikaciju da je zaključaš, postaviš dnevni limit, broj otvaranja ili najduže u komadu. Popuštanje važi tek sutra od 06:00.	Tippe auf eine App, um sie zu sperren oder ein Tageslimit, eine Anzahl Öffnungen oder die längste Sitzung festzulegen. Lockerungen gelten erst ab morgen 06:00.

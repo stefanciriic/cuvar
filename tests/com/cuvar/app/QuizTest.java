@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-/** Pokretanje: javac -encoding UTF-8 -d .review/quiz app/src/main/java/com/cuvar/app/unlock/Quiz.java app/src/main/java/com/cuvar/app/unlock/QuizBank.java tests/com/cuvar/app/QuizTest.java
+/** Run: javac -encoding UTF-8 -d .review/quiz app/src/main/java/com/cuvar/app/unlock/Quiz.java app/src/main/java/com/cuvar/app/unlock/QuizBank.java tests/com/cuvar/app/QuizTest.java
  *  java -cp .review/quiz com.cuvar.app.QuizTest */
 public final class QuizTest {
     private static int checks;
@@ -19,10 +19,10 @@ public final class QuizTest {
         countries();
         generated();
         noRepeat();
-        System.out.println("Prošlo: " + checks + " provera.");
+        System.out.println(checks + " checks passed.");
     }
 
-    /** Svaki red banke je ispravno zapisan, bez duplikata. */
+    /** Every bank line is written correctly, without duplicates. */
     private static void bank() {
         check(QuizBank.NAMES.length == QuizBank.GROUPS.length, "Broj naziva grupa", "");
         check(QuizBank.GENERAL + 2 == QuizBank.GROUPS.length, "Java i Claude su poslednje dve grupe", "");
@@ -65,7 +65,7 @@ public final class QuizTest {
         }
     }
 
-    /** Nasumična pitanja: tačan odgovor je među ponuđenima, a računica je tačna. */
+    /** Random questions: the correct answer is among the offered ones, and the math is right. */
     private static void generated() {
         Random r = new Random(7);
         for (int i = 0; i < 20000; i++) {
@@ -96,7 +96,7 @@ public final class QuizTest {
         check(Quiz.toRoman(2026).equals("MMXXVI"), "2026", "");
     }
 
-    /** Isto pitanje se ne javlja dva puta u nizu od NO_REPEAT. */
+    /** The same question doesn't appear twice within a run of NO_REPEAT. */
     private static void noRepeat() {
         Random r = new Random(3);
         java.util.ArrayDeque<String> last = new java.util.ArrayDeque<>();
@@ -138,7 +138,7 @@ public final class QuizTest {
         return sum;
     }
 
-    /** Mali nezavisni računar za + − × ÷ ² i zagrade. */
+    /** Small independent calculator for + − × ÷ ² and parentheses. */
     private static final class Calc {
         private final String s;
         private int i;

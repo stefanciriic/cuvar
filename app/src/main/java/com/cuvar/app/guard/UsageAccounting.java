@@ -16,7 +16,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Upis izmerenog vremena za aplikaciju i sajt koji su napred, i upozorenja pred kraj limita. */
+/** Records measured time for the app and site in front, and warns near the end of the limit. */
 public final class UsageAccounting {
     private final GuardService svc;
 
@@ -30,10 +30,10 @@ public final class UsageAccounting {
         Set<String> keys = new HashSet<>();
         if (!svc.observationValid || svc.store == null || svc.power == null || svc.keyguard == null || !svc.power.isInteractive()
                 || svc.keyguard.isKeyguardLocked() || svc.screen.overlay != null || svc.currentPkg == null) return keys;
-        if (svc.currentCall) return keys; // poziv ne troši limit aplikacije ni ukupni dnevni limit
+        if (svc.currentCall) return keys; // a call doesn't use up the app limit or the total daily limit
         if (tracked(svc, svc.currentPkg)) keys.add(svc.currentPkg);
         for (String host : svc.visibleHosts) {
-            // Meri se samo vreme sajtova sa pravilom (za limit); istorija ostalih sajtova se ne čuva.
+            // Only time on sites with a rule is measured (for the limit); no history of other sites is kept.
             for (String domain : svc.store.matchingSitesNow(host)) keys.add(ItemKey.site(domain));
         }
         if (countsForDayLimit()) keys.add(DayLimits.GUARDED_KEY);
@@ -41,9 +41,9 @@ public final class UsageAccounting {
     }
 
     /**
-     * Ukupni dnevni limit troši samo ono što on i zaključa: aplikacija ili sajt sa sopstvenim pravilom.
-     * Stavke samo u režimu, mape, pozivi i sve ostalo ga ne troše. Aplikacija van ukupnog limita (dayFree)
-     * ga ne troši, ali sajt sa liste koji se u njoj vidi troši.
+     * The total daily limit counts only what it also locks: an app or site with its own rule.
+     * Mode-only items, maps, calls and everything else don't use it. An app outside the total limit (dayFree)
+     * doesn't use it, but a listed site seen inside it does.
      */
     private boolean countsForDayLimit() {
         if (svc.kinds.exempt().contains(svc.currentPkg)) return false;
@@ -78,8 +78,8 @@ public final class UsageAccounting {
     private static final Map<String, Boolean> TRACKED = new HashMap<>();
 
     /**
-     * Meri se samo vreme aplikacija koje imaju ikonicu u meniju. Sistemski prozori bez ikonice
-     * (biometrija, dozvole, instalacija) ne ulaze u statistiku ni u limite.
+     * Only time of apps with an icon in the menu is measured. System windows without an icon
+     * (biometrics, permissions, installer) don't enter statistics or limits.
      */
     public static synchronized void forgetTracked(String pkg) {
         if (pkg != null) TRACKED.remove(pkg);
@@ -99,8 +99,8 @@ public final class UsageAccounting {
     }
 
     /**
-     * Upozorenje 5 i 1 min pre isteka limita aplikacije ili sajta, jednom po pragu u danu,
-     * da se stigne završiti bez naglog prekida.
+     * Warning 5 and 1 min before the app or site limit runs out, once per threshold a day,
+     * so there is time to finish without a sudden cutoff.
      */
     public void warnLimit(String key, String name, int limitMin, long used) {
         long left = limitMin * 60000L - used;

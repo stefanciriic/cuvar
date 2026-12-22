@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.rules.CodeAttempts;
 
-/** Pokušaji dnevne šifre: 5 grešaka donosi 30 s čekanja, i posle restarta. */
+/** Daily code attempts: 5 mistakes bring a 30 s wait, after a restart too. */
 public final class CodeAttemptsTest {
     private static int checks;
 
@@ -27,11 +27,11 @@ public final class CodeAttemptsTest {
         check(CodeAttempts.waitSeconds(30000L) == 31, "Natpis se zaokružuje naviše");
         check(CodeAttempts.waitSeconds(1) == 1, "Nikad 0 s dok se čeka");
 
-        // Posle restarta: isteklo, isto paljenje telefona, novo paljenje.
+        // After a restart: expired, same phone boot, new boot.
         check(CodeAttempts.restore(5000, 900, true, 6000, 950) == 0, "Isteklo pre restarta");
         check(CodeAttempts.restore(9000, 900, true, 6000, 50) == 900, "Isto paljenje: sačuvano vreme od paljenja");
         check(CodeAttempts.restore(9000, 900, false, 6000, 50) == 3050, "Novo paljenje: ostatak po pouzdanom vremenu");
-        System.out.println("CodeAttemptsTest: " + checks + " provera prošlo.");
+        System.out.println("CodeAttemptsTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

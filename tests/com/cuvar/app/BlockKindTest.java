@@ -7,7 +7,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Koja blokada se prikazuje: tvrde se ne otključavaju, otključavanje jedne stavke ne otvara druge. */
+/** Which block is shown: hard ones are not unlocked, unlocking one item does not open the others. */
 public final class BlockKindTest {
     private static int checks;
 
@@ -24,7 +24,7 @@ public final class BlockKindTest {
         for (int k : soft) all.add(k);
         check(all.size() == 16, "Svaka vrsta ima svoj broj");
 
-        // Pregledač u kome se ne vidi sajt: šifrom se otvara, osim dok je neki sajt blokiran bez otključavanja.
+        // A browser with no visible site: opens with the code, except while a site is blocked with no unlocking.
         check(BlockKind.unseenSite(BlockKind.BROWSER, false) == BlockKind.BROWSER, "Nepoznat pregledač se otvara šifrom");
         check(BlockKind.unseenSite(BlockKind.INAPP, false) == BlockKind.INAPP, "Link u aplikaciji se otvara šifrom");
         check(BlockKind.unseenSite(BlockKind.BROWSER, true) == BlockKind.UNSEEN_SITE, "Dok traje režim sa sajtovima: ne");
@@ -42,7 +42,7 @@ public final class BlockKindTest {
         check(BlockKind.pick(Arrays.asList(lock, site), "app:x"::equals) == site,
                 "Otključan pregledač ne otvara blokiran sajt");
         check(BlockKind.pick(Arrays.asList(night, lock), k -> true) == night, "Noć se ne otključava ni šifrom");
-        System.out.println("BlockKindTest: " + checks + " provera prošlo.");
+        System.out.println("BlockKindTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

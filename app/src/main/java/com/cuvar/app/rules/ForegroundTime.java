@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Vreme po aplikaciji iz Androidovih događaja korišćenja, kako ga računa i Digital Wellbeing:
- * aplikacija se broji dok joj je bar jedan ekran (aktivnost) napred, a ekran telefona upaljen i otključan.
- * Tipovi događaja su iste vrednosti kao u UsageEvents.Event.
+ * Time per app from Android's usage events, computed the way Digital Wellbeing does:
+ * an app counts while at least one of its screens (activity) is in front and the phone screen is
+ * on and unlocked. Event types have the same values as in UsageEvents.Event.
  */
 public final class ForegroundTime {
     public static final int RESUMED = 1;
@@ -36,12 +36,12 @@ public final class ForegroundTime {
     private ForegroundTime() { }
 
     /**
-     * Milisekunde po paketu unutar [from, to). Događaji idu po vremenu i mogu da počnu pre from,
-     * da bi se znalo šta je bilo otvoreno na početku dana; ono što je otvoreno na kraju broji se do to.
+     * Milliseconds per package within [from, to). Events are in time order and may start before from,
+     * to know what was open at the start of the day; what is open at the end counts up to to.
      */
     public static Map<String, Long> perApp(List<Event> events, long from, long to) {
         Map<String, Long> out = new HashMap<>();
-        // Ključ "paket/klasa" -> kad je ekran došao napred; paket se broji jednom i kad su mu dva ekrana napred.
+        // Key "package/class" -> when the screen came to front; a package counts once even with two screens.
         Map<String, Long> open = new HashMap<>();
         Map<String, Integer> openPerPkg = new HashMap<>();
         Map<String, Long> pkgSince = new HashMap<>();
@@ -82,8 +82,8 @@ public final class ForegroundTime {
     }
 
     /**
-     * Da li keširan zbir za dan treba ponovo računati: nema keša, ili keš ne pokriva ceo dan
-     * (računat je dok je dan trajao) i stariji je od freshMs. Ceo dan se ne računa ponovo.
+     * Whether a cached day total needs recomputing: there is no cache, or it doesn't cover the whole day
+     * (computed while the day was going) and is older than freshMs. A whole day isn't recomputed.
      */
     public static boolean needsReload(boolean cached, long cachedUntil, long dayEnd, long ageMs, long freshMs) {
         if (!cached) return true;

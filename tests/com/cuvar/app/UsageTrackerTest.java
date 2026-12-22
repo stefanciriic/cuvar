@@ -32,7 +32,7 @@ public final class UsageTrackerTest {
         UsageTracker.Interval duringCheck = t.transition(54200, 86403200, Arrays.asList("a"));
         check(beforeCheck.toMs - beforeCheck.fromMs + duringCheck.toMs - duringCheck.fromMs == 1200,
                 "frequent checks do not discard time spent checking the same app");
-        System.out.println("Prošlo: " + checks + " provera UsageTracker.");
+        System.out.println(checks + " UsageTracker checks passed.");
     }
 
     private static void check(boolean ok, String message) {

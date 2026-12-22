@@ -6,7 +6,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** Dan stavke od 06:00 do 06:00: režimi, zaključavanje i šifra 17–22. */
+/** An item's day from 06:00 to 06:00: modes, locking and the daily code 17–22. */
 public final class DayPlanTest {
     private static int checks;
 
@@ -22,7 +22,7 @@ public final class DayPlanTest {
         eq(DayPlan.now(p, 10 * 60, false), "Sada: blokira Radno vreme do 17:00", "Radno vreme");
         eq(DayPlan.now(p, 18 * 60, false), "Sada: otvara se šifrom do 22:00", "Šifra");
         eq(DayPlan.now(p, 22 * 60 + 10, false), "Sada: zaključano, šifra od 17:00", "Posle 22 (sutra)");
-        // Granice 06:00, 17:00, 22:00, 00:00.
+        // Boundaries 06:00, 17:00, 22:00, 00:00.
         check(DayPlan.kindAt(p, 6 * 60) == DayPlan.LOCKED, "06:00 zaključano");
         check(DayPlan.kindAt(p, 5 * 60 + 59) == DayPlan.BLOCKED, "05:59 noćni režim");
         check(DayPlan.kindAt(p, 22 * 60 - 1) == DayPlan.CODE, "21:59 šifra");
@@ -39,7 +39,7 @@ public final class DayPlanTest {
         eq(DayPlan.now(lk, 3 * 60, false), "Sada: zaključano, šifra od 17:00", "03:00 do šifre");
         eq(DayPlan.now(lk, 6 * 60, false), "Sada: zaključano, šifra od 17:00", "06:00 do šifre");
         eq(DayPlan.now(lk, 17 * 60, false), "Sada: otvara se šifrom do 22:00", "17:00 šifra");
-        // Slobodna stavka pre Radnog vremena: posle ponoći gleda kružno.
+        // A free item before Radno vreme: after midnight it looks around cyclically.
         List<DayPlan.Segment> wf = DayPlan.plan(Collections.singletonList(work), false, 0);
         eq(DayPlan.now(wf, 3 * 60, false), "Sada: slobodno do 09:00", "03:00 slobodno do radnog");
         eq(DayPlan.now(wf, 23 * 60, false), "Sada: slobodno do 09:00", "23:00 slobodno do radnog");
@@ -51,34 +51,34 @@ public final class DayPlanTest {
         check(DayPlan.kindAt(p, 18 * 60) == DayPlan.CODE, "Vrsta: šifra");
         check(DayPlan.kindAt(p, 22 * 60 + 15) == DayPlan.LOCKED, "Vrsta: zaključano");
 
-        // Bez zaključavanja: slobodno između režima.
+        // Without locking: free between modes.
         List<DayPlan.Segment> f = DayPlan.plan(both, false, 0);
         eq(DayPlan.today(f), "Danas: 06–09 slobodno · 09–17 blokira Radno vreme · 17–22:30 slobodno"
                 + " · 22:30–06 blokira Noćno zaključavanje", "Bez zaključavanja");
         eq(DayPlan.now(f, 18 * 60, false), "Sada: slobodno do 22:30", "Slobodno do režima");
 
-        // Ceo dan slobodno: nema reda „Danas“.
+        // The whole day free: there is no „Danas“ line.
         List<DayPlan.Segment> none = DayPlan.plan(Collections.<DailySchedule.Rule>emptyList(), false, 0);
         check(DayPlan.today(none) == null, "Slobodno ceo dan");
         eq(DayPlan.now(none, 12 * 60, false), "Sada: slobodno", "Slobodno");
         eq(DayPlan.now(none, 12 * 60, true), "Sada: limit potrošen, do ponoći", "Samo limit");
 
-        // Samo zaključano.
+        // Locked only.
         List<DayPlan.Segment> lock = DayPlan.plan(Collections.<DailySchedule.Rule>emptyList(), true, 0);
         eq(DayPlan.today(lock), "Danas: 06–17 zaključano · 17–22 otvara se šifrom · 22–06 zaključano", "Samo zaključano");
 
-        // Režim preko celog vremena šifre: posle njega nema šifre do sutra.
+        // A mode spanning the whole code time: after it there is no code until tomorrow.
         DailySchedule.Rule eve = new DailySchedule.Rule("e", "Veče", true, 16 * 60, 23 * 60);
         List<DayPlan.Segment> e = DayPlan.plan(Collections.singletonList(eve), true, 0);
         eq(DayPlan.now(e, 12 * 60, false), "Sada: zaključano do sutra", "Bez šifre danas");
 
-        // Posle ponoći važi sledeći dan u nedelji: noćni režim samo petkom (počinje u petak 22:30).
+        // After midnight the next weekday applies: a night mode on Fridays only (starts Friday 22:30).
         DailySchedule.Rule fri = new DailySchedule.Rule("f", "Petak", true, 22 * 60 + 30, 6 * 60);
         fri.days = 1 << 4;
         eq(DayPlan.today(DayPlan.plan(Collections.singletonList(fri), false, 4)),
                 "Danas: 06–22:30 slobodno · 22:30–06 blokira Petak", "Petak uveče");
         check(DayPlan.today(DayPlan.plan(Collections.singletonList(fri), false, 5)) == null, "Subota bez režima");
-        // Ranojutarnji režim (00–05) pripada sledećem kalendarskom danu.
+        // An early-morning mode (00–05) belongs to the next calendar day.
         DailySchedule.Rule early = new DailySchedule.Rule("x", "Rano", true, 0, 5 * 60);
         early.days = 1 << 5;
         eq(DayPlan.today(DayPlan.plan(Collections.singletonList(early), false, 4)),

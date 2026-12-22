@@ -46,6 +46,6 @@ public final class LinksTest {
             if (!e.getKey().equals(Links.pkgOf(k)) || !e.getValue().equals(Links.domainOf(k))) throw new AssertionError("poznat par " + e.getKey());
             if (!e.getValue().contains(".") || e.getValue().contains("|")) throw new AssertionError("poznat domen " + e.getValue());
         }
-        System.out.println("LinksTest: prošlo 16 provera.");
+        System.out.println("LinksTest: 16 checks passed.");
     }
 }

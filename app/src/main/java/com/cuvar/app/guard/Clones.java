@@ -3,9 +3,9 @@ package com.cuvar.app.guard;
 import java.util.Collection;
 import java.util.Locale;
 
-/** Kopije aplikacija i aplikacije koje ih prave, da se pravila ne zaobiđu kloniranjem. */
+/** App copies and apps that make them, so rules can't be bypassed by cloning. */
 public final class Clones {
-    /** Aplikacije koje pokreću kopije drugih aplikacija pod svojim imenom, pa ih Čuvar ne bi prepoznao. */
+    /** Apps that run copies of other apps under their own name, so Čuvar wouldn't recognize them. */
     public static final String[] CLONERS = {"com.lbe.parallel", "com.parallel.space", "com.excelliance.multiaccount",
             "com.excelliance.dualaid", "com.ludashi.dualspace", "com.ludashi.superclone", "com.polestar.multiaccount",
             "com.polestar.domultiple", "com.jumobile.multiapp", "com.applisto.appcloner", "com.dualspace", "com.multiple.account",
@@ -15,7 +15,7 @@ public final class Clones {
     private Clones() {
     }
 
-    /** Grupe istih aplikacija: original, izmenjeni klijenti, Lite verzije i druge aplikacije za isti servis. */
+    /** Groups of the same app: original, modified clients, Lite versions and other same-service apps. */
     public static final String[][] SAME_APP = {
             {"com.google.android.youtube", "com.google.android.apps.youtube.mango", "com.google.android.apps.youtube.kids",
                     "app.revanced.android.youtube", "app.rvx.android.youtube", "com.vanced.android.youtube",
@@ -37,8 +37,8 @@ public final class Clones {
             {"tv.twitch.android.app", "com.github.andreyasadchy.xtra"}};
 
     /**
-     * Prvi član iste grupe koji ima pravilo (redom iz grupe), ili null kad paket nije u grupi,
-     * kad ni jedan član nema pravilo ili kad sam paket ima pravilo.
+     * First member of the same group that has a rule (in group order), or null when the package is in no
+     * group, when no member has a rule or when the package itself has a rule.
      */
     public static String sameAppAs(String pkg, Collection<String> guarded) {
         if (pkg == null || guarded == null || guarded.contains(pkg)) return null;
@@ -52,20 +52,20 @@ public final class Clones {
         return null;
     }
 
-    /** Poznata aplikacija za kloniranje (po početku naziva paketa). */
+    /** Known cloning app (by the start of the package name). */
     public static boolean isCloner(String pkg) {
         for (String c : CLONERS) if (pkg.startsWith(c)) return true;
         return false;
     }
 
-    /** Kopija po paketu: paket originala produžen (com.instagram.android2). */
+    /** Copy by package: the original's package extended (com.instagram.android2). */
     public static boolean isPackageCopy(String pkg, String originalPkg) {
         return pkg.startsWith(originalPkg) && pkg.length() > originalPkg.length();
     }
 
     /**
-     * Kopija po nazivu: naziv originala produžen brojem ili zagradom („Instagram 2“, „Instagram (1)“).
-     * Kratki nazivi (manje od 4 slova) i nazivi jednaki paketu se ne porede, da ne bi bilo lažnih poklapanja.
+     * Copy by name: the original's name plus a number or parentheses („Instagram 2“, „Instagram (1)“).
+     * Short names (under 4 letters) and names equal to the package aren't compared (no false matches).
      */
     public static boolean isLabelCopy(String label, String originalPkg, String originalLabel) {
         String l = label.toLowerCase(Locale.ROOT).trim();

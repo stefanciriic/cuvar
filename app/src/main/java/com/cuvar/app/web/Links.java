@@ -9,13 +9,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Aplikacija i njen sajt kao jedna stavka (npr. LinkedIn = aplikacija i linkedin.com):
- * pravila jedne važe i za drugu, a vreme se broji zajedno.
+ * An app and its site as one item (e.g. LinkedIn = the app and linkedin.com):
+ * the rules of one apply to the other too, and time is counted together.
  */
 public final class Links {
     private Links() { }
 
-    /** Poznati parovi; povezuju se sami, a mogu se razdvojiti ili promeniti. */
+    /** Known pairs; they link automatically, and can be unlinked or changed. */
     public static final Map<String, String> KNOWN = new HashMap<>();
 
     static {
@@ -51,7 +51,7 @@ public final class Links {
         return out;
     }
 
-    /** Aplikacije čiji povezan sajt pokriva domen (i poddomen, npr. m.youtube.com). */
+    /** Apps whose linked site covers the domain (and subdomain, e.g. m.youtube.com). */
     public static List<String> appsOf(Collection<String> pairs, String domain) {
         List<String> out = new ArrayList<>();
         for (String p : pairs) if (covers(domainOf(p), domain) && !out.contains(pkgOf(p))) out.add(pkgOf(p));
@@ -62,7 +62,7 @@ public final class Links {
         return domain.equals(base) || domain.endsWith("." + base);
     }
 
-    /** Režimi u kojima je uz aplikaciju i njen sajt, i obrnuto. */
+    /** Modes where the app also brings its site, and vice versa. */
     public static List<DailySchedule.Rule> expand(List<DailySchedule.Rule> rules, Collection<String> pairs) {
         List<DailySchedule.Rule> out = new ArrayList<>();
         for (DailySchedule.Rule r : rules) {

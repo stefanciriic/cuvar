@@ -42,7 +42,7 @@ public final class ForegroundTimeTest {
         check(ForegroundTime.needsReload(true, 500, 1000, 31, 30), "delimičan i star: ponovo");
         check(!ForegroundTime.needsReload(true, 500, 1000, 10, 30), "delimičan i svež: ne");
         check(!ForegroundTime.needsReload(true, 1000, 1000, 999999, 30), "ceo dan pokriven: nikad ponovo");
-        System.out.println("Prošlo: " + checks + " provera ForegroundTime.");
+        System.out.println("ForegroundTime: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String message) {

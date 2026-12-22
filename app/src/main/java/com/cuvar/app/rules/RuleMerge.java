@@ -1,17 +1,17 @@
 package com.cuvar.app.rules;
 
 /**
- * Spajanje pravila koje važi danas i novog podešavanja: uvek ostaje strožije od ta dva.
- * Tako pooštravanje važi odmah, a popuštanje tek od sledećeg jutra u 06:00.
+ * Merges the rule in effect today with the new setting: the stricter of the two always stays.
+ * So tightening applies at once, and loosening only from the next morning at 06:00.
  */
 public final class RuleMerge {
-    /** Sajt nema pravilo. */
+    /** The site has no rule. */
     public static final int NO_SITE = -1;
 
     private RuleMerge() {
     }
 
-    /** Manji od dva limita (minuta, otvaranja...); 0 ili manje znači "bez limita". */
+    /** The smaller of two limits (minutes, opens...); 0 or less means "no limit". */
     public static int stricterLimit(int a, int b) {
         if (a <= 0) return Math.max(0, b);
         if (b <= 0) return a;
@@ -19,8 +19,8 @@ public final class RuleMerge {
     }
 
     /**
-     * Strožije od dva pravila za sajt: NO_SITE (-1) nema pravila, 0 je uvek blokiran,
-     * više od 0 je dnevni limit u minutima.
+     * The stricter of two site rules: NO_SITE (-1) has no rule, 0 is always blocked,
+     * more than 0 is a daily limit in minutes.
      */
     public static int stricterSite(int a, int b) {
         if (a < 0) return b;
@@ -29,14 +29,14 @@ public final class RuleMerge {
         return Math.min(a, b);
     }
 
-    /** Izuzeci (npr. bez noćne blokade): novi izuzetak čeka sutra, a skidanje izuzetka važi odmah. */
+    /** Exemptions (e.g. from night block): a new one waits until tomorrow, removing one applies now. */
     public static java.util.Set<String> stricterExempt(java.util.Set<String> now, java.util.Set<String> wanted) {
         java.util.Set<String> out = new java.util.HashSet<>(now);
         out.retainAll(wanted);
         return out;
     }
 
-    /** Da li pravilo aplikacije uopšte nešto ograničava (inače se ne čuva). */
+    /** Whether the app rule restricts anything at all (otherwise it isn't saved). */
     public static boolean anyAppRule(boolean lock, int limit, int opens, int session) {
         return lock || limit > 0 || opens > 0 || session > 0;
     }

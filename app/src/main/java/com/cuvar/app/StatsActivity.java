@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
-/** Statistika za danas ili više dana: poređenje sa ranijim danima, krug po aplikacijama, kolone po danima i kategorije. */
+/** Statistics for one or more days: compared with earlier days, pie by app, daily columns, categories. */
 public class StatsActivity extends SubActivity {
 
     private static final class Row {
@@ -43,7 +43,7 @@ public class StatsActivity extends SubActivity {
         public long ms;
     }
 
-    /** Otvoren kao kartica donje trake glavnog ekrana (bez strelice nazad). */
+    /** Opened as a tab of the main screen's bottom bar (without the back arrow). */
     public static final String AS_TAB = "asTab";
 
     private int days = 7;
@@ -52,7 +52,7 @@ public class StatsActivity extends SubActivity {
     private TextView tab7;
     private TextView tab14;
     private LinearLayout dayStrip;
-    /** Izabrani dan kad je otvoren pregled jednog dana (jedan od poslednjih 7); null = danas. */
+    /** The chosen day when the single-day view is open (one of the last 7); null = today. */
     private String pickedDay;
 
     @Override
@@ -91,7 +91,7 @@ public class StatsActivity extends SubActivity {
         tabs.addView(tab14, chipParams());
         root.addView(tabs, Ui.fill(this, 4));
 
-        // Poslednjih 7 dana kao zasebna dugmad: dodir prikazuje samo taj dan.
+        // The last 7 days as separate buttons: a tap shows only that day.
         dayStrip = Ui.row(this);
         dayStrip.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
         root.addView(dayStrip, Ui.fill(this, 10));
@@ -155,7 +155,7 @@ public class StatsActivity extends SubActivity {
         List<Map<String, Long>> appsPerDay = new ArrayList<>();
         long grandTotal = 0;
 
-        // Kalendarski dani zaključno sa danas; dani bez korišćenja se računaju kao nula.
+        // Calendar days up to and including today; days without use count as zero.
         List<String> dayKeys = days == 1 ? Collections.singletonList(selectedDay()) : store.usageLog.lastDays(days);
         for (String dk : dayKeys) {
             Map<String, Long> apps = new HashMap<>();
@@ -164,7 +164,7 @@ public class StatsActivity extends SubActivity {
                 String key = e.getKey();
                 long ms = e.getValue();
                 if (key.startsWith("web:") || ItemKey.isSite(key)) {
-                    continue; // vreme sajta je već deo vremena pregledača, ne broji se duplo u ukupno
+                    continue; // site time is already part of browser time, not counted twice in the total
                 }
                 if (skip.contains(key) || !UsageAccounting.tracked(this, key)) {
                     continue;
@@ -178,7 +178,7 @@ public class StatsActivity extends SubActivity {
             appsPerDay.add(apps);
         }
 
-        // Aplikacije sa bojom: prvih 5 po vremenu u periodu, ostale idu u „Ostalo“ (isto u krugu i kolonama).
+        // Apps with a color: top 5 by time in the period, the rest go into „Ostalo“ (same in pie and columns).
         List<Row> top = topRows(perApp, k -> AppLabels.orNull(pm, k), Integer.MAX_VALUE);
         List<String> colored = new ArrayList<>();
         for (Map.Entry<String, Long> e : sortedEntries(perApp)) {
@@ -195,7 +195,7 @@ public class StatsActivity extends SubActivity {
         }
         body.addView(barsCard("Po kategorijama", categoryRows(perCategory)), Ui.fill(this, 16));
         if (top.size() > TOP) {
-            // Prvih 5 je već u legendi kruga; ovde su sledeće po redu.
+            // The top 5 are already in the pie legend; here are the next ones in order.
             body.addView(barsCard("Ostale aplikacije", top.subList(TOP, Math.min(TOP + 8, top.size()))),
                     Ui.fill(this, 16));
         }
@@ -214,7 +214,7 @@ public class StatsActivity extends SubActivity {
         return selectedDay().equals(today());
     }
 
-    /** Sedam dugmića (pon 23, uto 24 ... danas), vidljiva samo u pregledu po danu. */
+    /** Seven small buttons (pon 23, uto 24 ... danas), visible only in the per-day view. */
     private void renderDayStrip() {
         dayStrip.removeAllViews();
         dayStrip.setVisibility(days == 1 ? View.VISIBLE : View.GONE);
@@ -249,8 +249,8 @@ public class StatsActivity extends SubActivity {
     }
 
     /**
-     * Vreme po aplikaciji za dan: iz Androidovih zapisa kao Digital Wellbeing (čuvaju se oko nedelju dana),
-     * a za starije dane i dok se računa, Čuvarovo merenje.
+     * Time per app for a day: from Android's records like Digital Wellbeing (kept for about a week),
+     * and for older days and while it is being computed, Čuvar's own measurement.
      */
     private Map<String, Long> dayUsage(String dayKey) {
         Map<String, Long> android = AndroidUsage.day(this, dayKey, today(), () -> runOnUiThread(Safe.task("statsUsage", () -> {
@@ -262,7 +262,7 @@ public class StatsActivity extends SubActivity {
     private static final int TOP = 5;
     private final Set<String> skip = new HashSet<>();
 
-    /** Ukupno vreme aplikacija za dan (bez početnog ekrana), i da li dan uopšte ima podatke. */
+    /** Total app time for a day (without the home screen), and whether the day has any data at all. */
     private long totalOf(String dayKey) {
         long t = 0;
         for (Map.Entry<String, Long> e : dayUsage(dayKey).entrySet()) {
@@ -273,7 +273,7 @@ public class StatsActivity extends SubActivity {
         return t;
     }
 
-    /** Kalendarski prosek od prvog zabeleženog dana; kasniji prazni dani vrede nula. */
+    /** Calendar average from the first recorded day; later empty days count as zero. */
     private long avgOf(List<String> keys) {
         String first = null;
         for (String day : store.usageLog.lastDays(14)) {
@@ -304,7 +304,7 @@ public class StatsActivity extends SubActivity {
         String change;
         int changeColor;
         if (days == 1) {
-            // Dan pre izabranog i prosek 7 dana pre njega.
+            // The day before the chosen one and the average of the 7 days before it.
             List<String> week = store.usageLog.lastDays(21);
             int at = week.indexOf(selectedDay());
             if (at < 7) at = week.size() - 1;
@@ -349,7 +349,7 @@ public class StatsActivity extends SubActivity {
         return card;
     }
 
-    /** Nedeljni izveštaj o otključavanju: niz dana bez otključavanja, ovih i prethodnih 7 dana. */
+    /** Weekly unlock report: streak of days without unlocking, these and the previous 7 days. */
     private View unlocksCard() {
         Map<String, Integer> counts = store.unlock.unlockDays();
         String today = store.day();
@@ -372,7 +372,7 @@ public class StatsActivity extends SubActivity {
 
         LinearLayout tiles = Ui.row(this);
         tiles.setGravity(Gravity.TOP);
-        // Brojanje je počelo pre manje od 7 dana: svi zapisi su iz ovih dana.
+        // Counting started less than 7 days ago: all records are from these days.
         tiles.addView(tile("Otključavanja, 7 dana", String.valueOf(week < 0 ? sumAll(counts) : week)),
                 tileParams(false));
         tiles.addView(tile("Prethodnih 7 dana", before < 0 ? "–" : String.valueOf(before)), tileParams(true));
@@ -424,7 +424,7 @@ public class StatsActivity extends SubActivity {
         return Ui.caps(this, title, 12, Ui.MUTED);
     }
 
-    /** Krug: koliko je vremena otišlo na koju aplikaciju, sa legendom ispod. */
+    /** Pie: how much time went to which app, with a legend below. */
     private View donutCard(PackageManager pm, Map<String, Long> perApp, List<String> colored, long total) {
         LinearLayout card = Ui.card(this);
         card.addView(eyebrow("Gde ode vreme"));
@@ -476,7 +476,7 @@ public class StatsActivity extends SubActivity {
         return row;
     }
 
-    /** Kolone po danima, svaka podeljena po istim aplikacijama i bojama kao krug. */
+    /** Columns by day, each split by the same apps and colors as the pie. */
     private View columnsCard(List<String> dayKeys, List<Map<String, Long>> appsPerDay, List<String> colored, long avg) {
         LinearLayout card = Ui.card(this);
         card.addView(eyebrow("Po danima"));
@@ -502,7 +502,7 @@ public class StatsActivity extends SubActivity {
         }
         Charts.Columns chart = new Charts.Columns(this, cols, labels, dayKeys.size() - 1, avg);
         chart.setContentDescription(Ui.cyr(desc.toString()));
-        // Dodir na kolonu otvara taj dan.
+        // Tapping a column opens that day.
         chart.setOnTouchListener((v, ev) -> {
             if (ev.getAction() != android.view.MotionEvent.ACTION_UP || v.getWidth() <= 0) return true;
             int i = (int) (ev.getX() * dayKeys.size() / v.getWidth());
@@ -518,7 +518,7 @@ public class StatsActivity extends SubActivity {
         return card;
     }
 
-    /** Ispod kolone: dan u nedelji za 7 dana, a datum za 14 dana. */
+    /** Below a column: the weekday for 7 days, and the date for 14 days. */
     private String columnLabel(String dayKey) {
         return columnLabel(dayKey, days > 7);
     }
@@ -621,7 +621,7 @@ public class StatsActivity extends SubActivity {
         }
     }
 
-    /** Kategoriju prijavljuje sam developer aplikacije; mnoge manje aplikacije je ne prijavljuju. */
+    /** The category is reported by the app's developer; many smaller apps do not report it. */
     private static String categoryLabel(int category) {
         switch (category) {
             case ApplicationInfo.CATEGORY_GAME:
@@ -654,7 +654,7 @@ public class StatsActivity extends SubActivity {
                 return r.activityInfo.packageName;
             }
         } catch (Throwable ignored) {
-            // nema podrazumevane aplikacije: vraća se null
+            // there is no default app: null is returned
         }
         return "";
     }

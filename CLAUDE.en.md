@@ -17,7 +17,7 @@ Accessibility service: tracks what is open, measures time, shows the block).
 
 ## Working rules
 
-- Replies and code comments are in Serbian, short.
+- Replies are in Serbian, short. Code comments and build and tool messages are in English, short.
 - Before changes, `git pull --rebase` (cloud sessions also work on the repo). Once per clone
   `git config core.hooksPath tools/githooks` (in the cloud the hook from `.claude/settings.json` does not
   run: the git hook guards the review gate, the author and the message).

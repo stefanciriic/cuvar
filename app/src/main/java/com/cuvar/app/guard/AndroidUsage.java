@@ -21,9 +21,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Vreme po aplikaciji za prikaz u statistici, iz Androidovih zapisa (isti izvor kao Digital Wellbeing).
- * Čuvarovo merenje ne broji pozive ni vreme kad nije video šta je napred, pa je pokazivalo manje.
- * Limiti i dalje troše Čuvarovo merenje po pouzdanom satu. Upit ide na posebnoj niti (sporo na nekim telefonima).
+ * Time per app for statistics display, from Android's records (same source as Digital Wellbeing).
+ * Čuvar's own measuring skips calls and time when it didn't see what's in front, so it showed less.
+ * Limits still use Čuvar's measuring by the trusted clock. The query runs on a separate thread
+ * (slow on some phones).
  */
 public final class AndroidUsage {
     private AndroidUsage() { }
@@ -40,8 +41,8 @@ public final class AndroidUsage {
     });
 
     /**
-     * Vreme po paketu za dan "yyyyMMdd" ako je već izračunato, inače null. Kad podatak fali ili je star,
-     * računa se u pozadini i posle se pozove onReady (na pozadinskoj niti).
+     * Time per package for day "yyyyMMdd" if already computed, else null. When data is missing or stale,
+     * it is computed in the background and then onReady is called (on the background thread).
      */
     public static Map<String, Long> day(Context c, String dayKey, String todayKey, Runnable onReady) {
         if (!ForegroundApp.granted(c)) return null;
@@ -50,7 +51,7 @@ public final class AndroidUsage {
             Map<String, Long> m = CACHE.get(dayKey);
             Long at = CACHED_AT.get(dayKey);
             Long until = CACHED_UNTIL.get(dayKey);
-            // Dan računat dok je trajao ne pokriva ceo dan: posle ponoći se računa ponovo.
+            // A day computed while still running doesn't cover the whole day: recompute after midnight.
             boolean stale = m == null || at == null || until == null
                     || ForegroundTime.needsReload(true, until, dayEnd(dayKey),
                     SystemClock.elapsedRealtime() - at, TODAY_FRESH_MS);
@@ -65,7 +66,7 @@ public final class AndroidUsage {
         }
     }
 
-    /** Kraj dana "yyyyMMdd" (početak sledećeg) u ms. */
+    /** End of day "yyyyMMdd" (start of the next one) in ms. */
     private static long dayEnd(String dayKey) {
         try {
             Calendar cal = Calendar.getInstance();
@@ -73,7 +74,7 @@ public final class AndroidUsage {
             cal.add(Calendar.DAY_OF_MONTH, 1);
             return cal.getTimeInMillis();
         } catch (java.text.ParseException bad) {
-            return Long.MIN_VALUE; // neispravan ključ: smatra se pokrivenim, bez ponovnog računanja
+            return Long.MIN_VALUE; // invalid key: treated as covered, no recomputation
         }
     }
 
@@ -84,12 +85,12 @@ public final class AndroidUsage {
             cal.setTime(new SimpleDateFormat("yyyyMMdd", Locale.US).parse(dayKey));
             long from = cal.getTimeInMillis();
             long end = dayEnd(dayKey);
-            // Sat telefona je ovde potreban: Android beleži događaje po njemu (samo prikaz, ne pravila).
+            // The phone clock is needed here: Android records events by it (display only, not rules).
             long to = Math.min(end, System.currentTimeMillis());
             Map<String, Long> result = Collections.emptyMap();
             if (to > from) {
                 UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
-                // Tri sata pre ponoći, da se zna šta je već bilo otvoreno kad je dan počeo.
+                // Three hours before midnight, to know what was already open when the day started.
                 UsageEvents events = usm == null ? null : usm.queryEvents(from - 3 * 3600000L, to);
                 List<ForegroundTime.Event> list = new ArrayList<>();
                 UsageEvents.Event e = new UsageEvents.Event();

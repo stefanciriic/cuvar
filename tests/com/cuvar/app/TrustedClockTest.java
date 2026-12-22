@@ -2,38 +2,38 @@ package com.cuvar.app;
 
 import com.cuvar.app.rules.TrustedClock;
 
-/** Pouzdan sat: pomeranje sata telefona ne menja vreme režima i šifre. */
+/** Trusted clock: changing the phone clock doesn't change mode and code times. */
 public final class TrustedClockTest {
     private static int checks;
     private static final long DAY = 86400000L;
-    private static final long WALL = TrustedClock.SANE_WALL + 300 * DAY; // neki dan krajem 2026.
+    private static final long WALL = TrustedClock.SANE_WALL + 300 * DAY; // some day in late 2026
 
     public static void main(String[] args) {
         long el = 1000000L;
         long off = WALL - el;
-        // Sat telefona je tačan i nije pomeren.
+        // The phone clock is accurate and hasn't been moved.
         check(TrustedClock.onRead(el, WALL, off, 0, el, () -> false) == TrustedClock.KEEP, "Ništa se ne menja");
         check(TrustedClock.onRead(el + 61000, WALL + 61000, off, 0, el, () -> false) == TrustedClock.SAVE,
                 "Posle minuta se stanje čuva");
 
-        // Ručno pomeren sat (bez vremena sa mreže): pouzdano vreme ostaje, samo se pamti pomeranje.
+        // Clock moved by hand (no network time): trusted time stays, only the shift is remembered.
         long moved = WALL + 3 * 3600000L;
         check(TrustedClock.onRead(el, moved, off, 0, el, () -> false) == TrustedClock.SAVE,
                 "Ručno pomeranje se odmah pamti, pomak ostaje");
         check(TrustedClock.onRead(el, moved, off, 3 * 3600000L, el, () -> false) == TrustedClock.KEEP,
                 "Već zapamćeno pomeranje");
 
-        // Vreme sa mreže: sat telefona je tačan i prati se.
+        // Network time: the phone clock is accurate and is followed.
         check(TrustedClock.onRead(el, moved, off, 0, el, () -> true) == TrustedClock.RESET, "Vreme sa mreže se prati");
         boolean[] asked = {false};
         TrustedClock.onRead(el, WALL, off, 0, el, () -> asked[0] = true);
         check(!asked[0], "Bez pomeranja se podešavanje ne čita");
 
-        // Telefon upaljen pre nego što je dobio tačno vreme (sat u 1970.).
+        // Phone switched on before getting the correct time (clock in 1970).
         check(TrustedClock.onRead(el, WALL, 0, 0, el, () -> false) == TrustedClock.RESET, "Sat je kasnije podešen");
         check(TrustedClock.onRead(el, 5000, 0, 5000 - el, el, () -> false) == TrustedClock.KEEP, "Sat još nije podešen");
 
-        // Posle restarta: ručno pomeranje se oduzima, a vreme ne ide unazad.
+        // After a restart: the manual shift is subtracted, and time doesn't go backwards.
         long skew = 2 * 3600000L;
         check(TrustedClock.offsetAfterBoot(WALL + skew, 100, 0, skew, false) == WALL - 100,
                 "Zapamćeno pomeranje se oduzima");
@@ -51,7 +51,7 @@ public final class TrustedClockTest {
                 "Mreža se slaže do 60 s");
         check(!TrustedClock.networkAgrees(WALL + 3 * 3600000L, WALL) && !TrustedClock.networkAgrees(WALL, WALL + 60001L),
                 "Pomeren sat se ne slaže sa mrežom");
-        System.out.println("TrustedClockTest: " + checks + " provera prošlo.");
+        System.out.println("TrustedClockTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

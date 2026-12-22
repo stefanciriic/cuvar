@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.rules.CallOwner;
 
-/** Tokom poziva prolazi samo aplikacija koja zove. */
+/** During a call only the calling app passes. */
 public final class CallOwnerTest {
     private static int checks;
 
@@ -22,7 +22,7 @@ public final class CallOwnerTest {
         check(r.passes("a", false, true) && r.active(), "Poziv A");
         r.reset();
         check(!r.active() && r.passes("b", false, true) && !r.passes("a", false, true), "Kraj bez upita, poziv B prolazi");
-        System.out.println("CallOwnerTest: " + checks + " provera prošlo.");
+        System.out.println("CallOwnerTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

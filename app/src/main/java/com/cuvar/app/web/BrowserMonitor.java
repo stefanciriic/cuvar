@@ -18,7 +18,7 @@ import java.util.Set;
 
 /** Browser package recognition and low-cost address observation for GuardService. */
 public final class BrowserMonitor {
-    // Spisak pregledača i prepoznavanje adrese su u Browsers (čisto, sa testom).
+    // The browser list and address recognition are in Browsers (pure, with a test).
     public static final Map<String, String> BROWSERS = Browsers.BROWSERS;
     public static final Set<String> BROWSER_PACKAGES = Browsers.BROWSER_PACKAGES;
 
@@ -65,14 +65,14 @@ public final class BrowserMonitor {
             } catch (Throwable error) {
                 GuardDiagnostics.report("webApps", error);
             }
-            out.remove("android"); // izbor aplikacije, nije pregledač
+            out.remove("android"); // app chooser, not a browser
             webApps = out;
             webAppsAt = now;
         }
         return webApps;
     }
 
-    /** Nova ili ažurirana aplikacija: spisak pregledača se pravi ponovo odmah, ne tek za 5 minuta. */
+    /** New or updated app: the browser list is rebuilt at once, not only after 5 minutes. */
     public void resetApps() {
         webApps = null;
     }
@@ -98,15 +98,15 @@ public final class BrowserMonitor {
         try {
             readInto(state, root, id, activity, below);
         } catch (Throwable error) {
-            // Zastareo čvor ili pregledač upravo menja ekran: adresa je nepoznata (posle kratkog čekanja
-            // blokira se kao nepotvrđena), a provera ne pada.
+            // A stale node or the browser is just switching screens: the address is unknown (after a short wait
+            // it is blocked as unconfirmed), and the check does not fail.
             GuardDiagnostics.report("readAddress", error);
             state.missing(SystemClock.elapsedRealtime());
         }
         return state;
     }
 
-    /** Pregledač ponovo napred: čekanje na adresnu traku kreće iznova u svim njegovim prozorima. */
+    /** Browser in front again: the wait for the address bar starts over in all its windows. */
     public void reopened(String pkg) {
         String prefix = pkg + ":";
         for (Map.Entry<String, BrowserAddressState> e : addresses.entrySet()) {
@@ -127,12 +127,12 @@ public final class BrowserMonitor {
                 state.readOn(activity);
                 return;
             }
-            // Pre traženja po prozoru: meni linka prikazuje adresu linka, a ne otvorene stranice.
+            // Before searching the window: a link menu shows the link's address, not that of the open page.
             state.inheritFrom(below, activity);
             state.missing(SystemClock.elapsedRealtime());
             if (state.unverified()) {
-                // Traka nije pod poznatim imenom (npr. kartica otvorena iz druge aplikacije, nova verzija pregledača):
-                // adresa se traži u gornjem delu prozora, bez čitanja stranice.
+                // The bar is not under a known name (e.g. a tab opened from another app, a new browser version):
+                // the address is searched for in the top part of the window, without reading the page.
                 String host = inAppHost(root);
                 if (host != null) {
                     state.readable(host);
@@ -150,7 +150,7 @@ public final class BrowserMonitor {
             CharSequence text = node.getText();
             String value = text == null ? "" : text.toString();
             String host = BrowserAddressState.isInternalAddress(value) ? null : Hosts.hostOf(WebAddress.real(value));
-            // Prazna traka nije potvrda (možda se tek iscrtava); tekst bez sajta jeste (nova kartica, pretraga).
+            // An empty bar is no confirmation (may still be drawing); text without a site is (new tab, search).
             if (host == null && !value.trim().isEmpty()) state.noWebsite();
             else state.readable(host);
             state.readOn(activity);
@@ -164,7 +164,7 @@ public final class BrowserMonitor {
         return nodes != null && !nodes.isEmpty();
     }
 
-    /** Reads only a small visible toolbar area, never the WebView page content. Null kad se adresa ne vidi. */
+    /** Reads only a small visible toolbar area, never the WebView page. Null when address is not visible. */
     public String inAppHost(AccessibilityNodeInfo root) {
         if (root == null) return null;
         try {

@@ -17,7 +17,7 @@ android {
     }
 
     signingConfigs {
-        // AAB za Play se potpisuje upload ključem samo kada CI eksplicitno obezbedi tajne.
+        // The AAB for Play is signed with the upload key only when CI explicitly provides the secrets.
         if (project.hasProperty('play') && System.getenv('UPLOAD_STORE_FILE')
                 && System.getenv('UPLOAD_STORE_PASSWORD')) {
             upload {
@@ -34,7 +34,7 @@ android {
             applicationIdSuffix '.debug'
             versionNameSuffix '-debug'
         }
-        // APK se potpisuje u CI posle pravljenja certificate lineage-a.
+        // The APK is signed in CI after creating the certificate lineage.
         release {
             if (project.hasProperty('play') && signingConfigs.findByName('upload') != null) {
                 signingConfig signingConfigs.upload

@@ -3,7 +3,7 @@ package com.cuvar.app.rules;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Pravilo jedne aplikacije: zaključavanje, dnevni limit, broj otvaranja i najduže u komadu (0 = bez). */
+/** One app's rule: lock, daily limit, number of opens and longest session (0 = none). */
 public final class AppRule {
     public static final AppRule NONE = new AppRule(false, 0, 0, 0);
 
@@ -19,12 +19,12 @@ public final class AppRule {
         this.session = Math.max(0, session);
     }
 
-    /** Da li pravilo uopšte nešto ograničava (inače se ne čuva). */
+    /** Whether the rule restricts anything at all (otherwise it isn't saved). */
     public boolean any() {
         return RuleMerge.anyAppRule(lock, limit, opens, session);
     }
 
-    /** Strožije od dva pravila, deo po deo; null znači bez pravila. */
+    /** The stricter of two rules, part by part; null means no rule. */
     public static AppRule stricter(AppRule a, AppRule b) {
         if (a == null) a = NONE;
         if (b == null) b = NONE;
@@ -34,7 +34,7 @@ public final class AppRule {
                 RuleMerge.stricterLimit(a.session, b.session));
     }
 
-    /** Popuštanja od pravila koje sada važi (now) do podešenog (wanted), rečima; prazno ako ih nema. */
+    /** Loosenings from the rule in effect (now) to the configured (wanted), in words; empty if none. */
     public static List<String> relaxations(AppRule now, AppRule wanted) {
         if (now == null) now = NONE;
         if (wanted == null) wanted = NONE;

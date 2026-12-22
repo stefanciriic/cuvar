@@ -17,12 +17,12 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * Prozor u stilu aplikacije umesto belog sistemskog dijaloga: zaobljena kartica pri dnu ekrana,
- * naslov, sadržaj i dugmad iste boje kao ostatak Čuvara.
+ * A window in the app's style instead of the white system dialog: a rounded card near the bottom of
+ * the screen, with a title, content and buttons in the same colors as the rest of Čuvar.
  */
 public final class Sheet {
 
-    /** Akcija dugmeta; vraća true ako prozor treba da se zatvori (false npr. kad unos nije ispravan). */
+    /** Button action; returns true if the window should close (false e.g. when input is invalid). */
     public interface Action {
         boolean run();
     }
@@ -53,15 +53,15 @@ public final class Sheet {
         box.addView(Ui.text(c, title, 22, Ui.INK, true), Ui.fill(c, 14));
 
         body = Ui.column(c);
-        // Dugačak sadržaj (npr. lista aplikacija) se skroluje, a dugmad ostaju vidljiva.
+        // Long content (e.g. a list of apps) scrolls, and the buttons stay visible.
         final int maxHeight = (int) (c.getResources().getDisplayMetrics().heightPixels * 0.62f);
         ScrollView scroll = new ScrollView(c) {
             @Override
             protected void onMeasure(int widthSpec, int heightSpec) {
                 int available = maxHeight;
                 if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) {
-                    // Roditelj je već odbio naslov i padding. Dugmad dolaze posle sadržaja,
-                    // zato njihov prostor rezervišemo pre merenja skrolujućeg dela.
+                    // The parent has already subtracted the title and padding. Buttons come after the content,
+                    // so we reserve their space before measuring the scrolling part.
                     available = Math.min(available, Math.max(0,
                             MeasureSpec.getSize(heightSpec) - footerHeight(widthSpec)));
                 }
@@ -92,7 +92,7 @@ public final class Sheet {
         return view.getMeasuredHeight() + lp.topMargin + lp.bottomMargin;
     }
 
-    /** Kratko objašnjenje ispod naslova. */
+    /** A short explanation below the title. */
     public Sheet message(CharSequence text) {
         body.addView(Ui.text(c, text, 15, Ui.MUTED, false), Ui.fill(c, 6));
         return this;
@@ -103,17 +103,17 @@ public final class Sheet {
         return this;
     }
 
-    /** Glavno dugme (narandžasto). */
+    /** Main button (orange). */
     public Sheet primary(String label, Action a) {
         return addButton(label, true, a);
     }
 
-    /** Sporedno dugme, npr. Otkaži. Bez akcije samo zatvara prozor. */
+    /** Secondary button, e.g. Cancel. Without an action it just closes the window. */
     public Sheet secondary(String label, Action a) {
         return addButton(label, false, a);
     }
 
-    /** Opasna radnja (Obriši, Ukloni) kao tekst iznad dugmadi. */
+    /** A dangerous action (Delete, Remove) as text above the buttons. */
     public Sheet danger(String label, Action a) {
         danger = Ui.text(c, label, 15, Ui.ACCENT, true);
         danger.setGravity(Gravity.CENTER);
@@ -135,7 +135,7 @@ public final class Sheet {
                 dialog.dismiss();
             }
         });
-        // Sporedno dugme ide levo, glavno desno.
+        // The secondary button goes on the left, the main one on the right.
         buttons.addView(b, primary ? buttons.getChildCount() : 0,
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         for (int i = 0; i < buttons.getChildCount(); i++) {
@@ -165,9 +165,9 @@ public final class Sheet {
         dialog.dismiss();
     }
 
-    // ---------- Polja u stilu aplikacije ----------
+    // ---------- Fields in the app's style ----------
 
-    /** Polje za unos: bela zaobljena kartica, bez sive linije ispod. */
+    /** Input field: a white rounded card, without the gray underline. */
     public static EditText input(Context c, String hint, boolean number) {
         EditText e = new EditText(c);
         e.setHint(Ui.cyr(hint));
@@ -185,7 +185,7 @@ public final class Sheet {
         return e;
     }
 
-    /** Natpis iznad polja. */
+    /** Label above a field. */
     public static TextView label(Context c, String text) {
         return Ui.text(c, text, 14, Ui.MUTED, true);
     }

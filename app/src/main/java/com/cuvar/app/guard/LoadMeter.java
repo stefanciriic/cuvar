@@ -1,8 +1,8 @@
 package com.cuvar.app.guard;
 
 /**
- * Koliko radi servis Čuvara: broj provera ekrana i vreme koje one traju, od pokretanja servisa.
- * Prikazuje se u Podešavanja → Opterećenje telefona. Ne pamti ništa o aplikacijama ni sajtovima.
+ * How much the Čuvar service works: number of screen checks and time they take, since service start.
+ * Shown in Podešavanja → Opterećenje telefona. Remembers nothing about apps or sites.
  */
 public final class LoadMeter {
     public static final LoadMeter GUARD = new LoadMeter();
@@ -13,7 +13,7 @@ public final class LoadMeter {
     private long totalNs;
     private long maxNs;
 
-    /** Servis je (ponovo) pokrenut: brojanje kreće od nule. nowMs je vreme od paljenja telefona. */
+    /** The service was (re)started: counting starts from zero. nowMs is time since phone boot. */
     public synchronized void start(long nowMs) {
         startedMs = nowMs;
         checks = 0;
@@ -26,7 +26,7 @@ public final class LoadMeter {
         events++;
     }
 
-    /** Jedna provera ekrana je trajala ns nanosekundi. */
+    /** One screen check took ns nanoseconds. */
     public synchronized void check(long ns) {
         if (ns < 0) ns = 0;
         checks++;
@@ -38,7 +38,7 @@ public final class LoadMeter {
         return new Snapshot(Math.max(0L, nowMs - startedMs), checks, events, totalNs, maxNs);
     }
 
-    /** Stanje u jednom trenutku, sa izračunatim prosecima. */
+    /** State at one moment, with computed averages. */
     public static final class Snapshot {
         public final long upMs, checks, events, totalNs, maxNs;
 
@@ -63,7 +63,7 @@ public final class LoadMeter {
         }
     }
 
-    /** Deo vremena u procentima, npr. CPU vreme procesa prema vremenu otkako proces radi. */
+    /** Share of time in percent, e.g. process CPU time against the time the process has been running. */
     public static double percent(long partMs, long wholeMs) {
         return wholeMs <= 0 ? 0 : partMs * 100.0 / wholeMs;
     }

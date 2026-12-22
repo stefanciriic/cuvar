@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.guard.Clones;
 
-/** Kopije aplikacija potpadaju pod pravila originala. */
+/** App copies fall under the original's rules. */
 public final class ClonesTest {
     private static int checks;
 
@@ -23,7 +23,7 @@ public final class ClonesTest {
         check(!Clones.isLabelCopy("Instagram", ig, "Instagram"), "Isti naziv nije kopija");
         check(!Clones.isLabelCopy("X 2", "com.twitter.android", "X"), "Kratak naziv se ne poredi");
         check(!Clones.isLabelCopy("com.foo.bar2", "com.foo.bar", "com.foo.bar"), "Naziv jednak paketu se ne poredi");
-        // Grupe istih aplikacija.
+        // Groups of the same apps.
         java.util.Set<String> yt = new java.util.HashSet<>(java.util.Arrays.asList("com.google.android.youtube"));
         check("com.google.android.youtube".equals(Clones.sameAppAs("org.schabi.newpipe", yt)), "NewPipe vodi na YouTube");
         check(Clones.sameAppAs("com.google.android.youtube", yt) == null, "Original sa pravilom ostaje svoj");
@@ -39,7 +39,7 @@ public final class ClonesTest {
         for (String[] group : Clones.SAME_APP) {
             for (String m : group) check(seen.add(m), "Paket je samo u jednoj grupi: " + m);
         }
-        System.out.println("ClonesTest: " + checks + " provera prošlo.");
+        System.out.println("ClonesTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

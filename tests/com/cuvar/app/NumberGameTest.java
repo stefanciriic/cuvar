@@ -5,7 +5,7 @@ import com.cuvar.app.unlock.NumberGame;
 import java.util.Arrays;
 import java.util.Random;
 
-/** Igrica „Brojevi redom“. */
+/** The „Brojevi redom“ game. */
 public final class NumberGameTest {
     private static int checks;
 
@@ -29,7 +29,7 @@ public final class NumberGameTest {
         check(t.leftMs(100) == NumberGame.TIME_MS, "Puno vreme");
         check(t.tap(1, 100 + NumberGame.TIME_MS) == NumberGame.Tap.LATE, "Isteklo vreme");
         check(t.over(), "Kraj posle isteka");
-        System.out.println("Prošlo: " + checks + " provera.");
+        System.out.println(checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

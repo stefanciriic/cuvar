@@ -1,6 +1,6 @@
 package com.cuvar.app.rules;
 
-/** Ključ stavke pod pravilom: "app:paket" ili "site:domen" (blokada, otvaranja, vreme sajta). */
+/** Key of an item under a rule: "app:package" or "site:domain" (block, opens, site time). */
 public final class ItemKey {
     public static final String APP = "app:";
     public static final String SITE = "site:";
@@ -24,7 +24,7 @@ public final class ItemKey {
         return key != null && key.startsWith(SITE);
     }
 
-    /** Paket ili domen iz ključa; ključ bez poznatog početka vraća se kakav jeste. */
+    /** Package or domain from the key; a key without a known prefix is returned as is. */
     public static String name(String key) {
         if (isApp(key)) return key.substring(APP.length());
         if (isSite(key)) return key.substring(SITE.length());

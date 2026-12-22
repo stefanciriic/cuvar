@@ -8,7 +8,7 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.TimeZone;
 
-/** Pokretanje: javac -d .review/schedule app/src/main/java/com/cuvar/app/rules/DailySchedule.java app/src/main/java/com/cuvar/app/rules/DailyCode.java tests/com/cuvar/app/DailyScheduleTest.java
+/** Run: javac -d .review/schedule app/src/main/java/com/cuvar/app/rules/DailySchedule.java app/src/main/java/com/cuvar/app/rules/DailyCode.java tests/com/cuvar/app/DailyScheduleTest.java
  *  java -cp .review/schedule com.cuvar.app.DailyScheduleTest */
 public final class DailyScheduleTest {
     private static int checks;
@@ -28,10 +28,10 @@ public final class DailyScheduleTest {
         tightening();
         dailyCode();
         labelsAndDomains();
-        System.out.println("Prošlo: " + checks + " provera.");
+        System.out.println("DailyScheduleTest: " + checks + " checks passed.");
     }
 
-    /** Oznake dana, najduži domen i isključen režim. */
+    /** Day labels, longest domain and a disabled mode. */
     private static void labelsAndDomains() {
         DailySchedule.Rule r = new DailySchedule.Rule("x", "X", true, 60, 120);
         r.days = DailySchedule.WEEKEND;
@@ -54,7 +54,7 @@ public final class DailyScheduleTest {
         check(DailySchedule.blockingApp(Arrays.asList(r), "com.game", 120, 0) == null, "Kraj perioda nije u periodu", 120);
     }
 
-    /** Više režima: svaki sa svojim periodom (i preko ponoći) i svojim aplikacijama i sajtovima. */
+    /** Several modes: each with its own period (also over midnight) and its own apps and sites. */
     private static void multipleRules() {
         DailySchedule.Rule night = rule("noc", true, 22 * 60, 7 * 60, "com.game", "youtube.com");
         DailySchedule.Rule school = rule("skola", true, 8 * 60, 14 * 60, "com.chat", "tiktok.com");
@@ -88,7 +88,7 @@ public final class DailyScheduleTest {
         check(DailySchedule.blockingApp(Arrays.asList(), "com.game", 0, 0) == null, "Bez režima", 0);
     }
 
-    /** Dani u nedelji (0 = ponedeljak). */
+    /** Days of the week (0 = Monday). */
     private static void weekDays() {
         DailySchedule.Rule work = rule("posao", true, 9 * 60, 17 * 60, "com.game", "youtube.com");
         work.days = DailySchedule.WORK_DAYS;
@@ -192,7 +192,7 @@ public final class DailyScheduleTest {
         }
     }
 
-    /** Za svaki minut nedelje važe tačno ograničenja bar jednog izvornog segmenta. */
+    /** For every minute of the week exactly the restrictions of at least one source segment apply. */
     private static void verifyUnion(List<DailySchedule.Rule> expected, List<DailySchedule.Rule> actual) {
         for (int day = 0; day < 7; day++) {
             for (int minute = 0; minute < 1440; minute++) {

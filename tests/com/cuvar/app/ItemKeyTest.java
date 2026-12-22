@@ -16,7 +16,7 @@ public final class ItemKeyTest {
         check(ItemKey.name("site:m.youtube.com").equals("m.youtube.com"), "Domen iz ključa");
         check(ItemKey.name("web:x.com").equals("web:x.com"), "Nepoznat ključ ostaje");
         check(ItemKey.name(ItemKey.app("site:čudno")).equals("site:čudno"), "Samo prvi početak se skida");
-        System.out.println("ItemKeyTest: " + checks + " provera prošlo.");
+        System.out.println("ItemKeyTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

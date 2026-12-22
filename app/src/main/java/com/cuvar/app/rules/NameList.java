@@ -5,13 +5,13 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
-/** Sklapa spisak imena: "A, B i C"; preko 4 imena prva 3 pa "i još N". */
+/** Builds a list of names: "A, B i C"; over 4 names, the first 3 then "i još N". */
 public final class NameList {
     private NameList() {}
 
     public static final int MAX = 4, SHOWN = 3;
 
-    /** Imena se sortiraju (stabilan redosled); {@code and} i {@code more} su veznici (" i ", " i još "). */
+    /** Names are sorted (stable order); {@code and} and {@code more} are conjunctions (" i ", " i još "). */
     public static String join(Collection<String> names, String and, String more) {
         List<String> sorted = new ArrayList<>(names);
         Collections.sort(sorted, String.CASE_INSENSITIVE_ORDER);

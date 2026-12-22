@@ -10,7 +10,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Ručni Fokus: šta je dozvoljeno i do kada. */
+/** Manual Focus: what is allowed and until when. */
 public final class Focus {
     private final Store store;
 
@@ -45,7 +45,7 @@ public final class Focus {
             o.put("sites", new JSONArray(focusSites));
             store.sp.edit().putString("focus", o.toString()).apply();
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+            // put with a valid key and value does not throw; the data stays as it was
         }
     }
 

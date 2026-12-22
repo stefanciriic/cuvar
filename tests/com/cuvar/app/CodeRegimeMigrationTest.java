@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.Set;
 import java.util.function.Function;
 
-/** Režim sa šifrom van perioda postaje zaključavanje, bez popuštanja. */
+/** A mode with a code outside the period becomes locking, without loosening. */
 public final class CodeRegimeMigrationTest {
     private static int checks;
 
@@ -38,28 +38,28 @@ public final class CodeRegimeMigrationTest {
         check(!r.lockApps.contains("com.off") && !r.blockSites.contains("off.com"), "Isključen režim ne zaključava");
         check(!r.lockApps.contains("com.plain"), "Režim bez šifre ne zaključava");
 
-        // Drugi put nema šta da se radi.
+        // The second time there is nothing to do.
         CodeRegimeMigration.Result again = CodeRegimeMigration.migrate(rules, codeFree, Collections.<String>emptyList(), domainsOf);
         check(!again.changed && again.lockApps.isEmpty() && again.blockSites.isEmpty(), "Idempotentno");
-        // Sajt koji već ima sopstveno pravilo (limit > 0) i režim ga zaključava: ostaje u blokiranim.
+        // A site that already has its own rule (limit > 0) and a mode locks it: stays in the blocked ones.
         DailySchedule.Rule lim = rule("l", true, true, Collections.<String>emptyList(), Collections.singletonList("limit.com"));
         CodeRegimeMigration.Result rl = CodeRegimeMigration.migrate(Collections.singletonList(lim), Collections.<String>emptySet(),
                 Collections.singletonList("limit.com"), domainsOf);
         check(rl.blockSites.equals(Collections.singleton("limit.com")), "Sajt sa limitom postaje blokiran: " + rl.blockSites);
 
-        // Obrnut poddomen: codeFree aplikacija ima m.youtube.com, režim youtube.com -> ostaje blokiran.
+        // Reverse subdomain: the codeFree app has m.youtube.com, the mode youtube.com -> stays blocked.
         links.put("com.mtube", Collections.singletonList("m.youtube.com"));
         DailySchedule.Rule yt = rule("y", true, true, Collections.<String>emptyList(), Collections.singletonList("youtube.com"));
         CodeRegimeMigration.Result ry = CodeRegimeMigration.migrate(Collections.singletonList(yt), Collections.singleton("com.mtube"),
                 Collections.<String>emptyList(), domainsOf);
         check(ry.blockSites.equals(Collections.singleton("youtube.com")), "Širi sajt režima ostaje blokiran: " + ry.blockSites);
-        // Uži sajt od domena slobodne aplikacije se oslobađa.
+        // A site narrower than the free app's domain is released.
         DailySchedule.Rule yt2 = rule("y2", true, true, Collections.<String>emptyList(), Collections.singletonList("m.youtube.com"));
         CodeRegimeMigration.Result ry2 = CodeRegimeMigration.migrate(Collections.singletonList(yt2), Collections.singleton("com.youtube"),
                 Collections.<String>emptyList(), domainsOf);
         check(ry2.blockSites.isEmpty(), "Poddomen slobodne aplikacije se ne blokira: " + ry2.blockSites);
 
-        // Isključen režim ne zaključava, ali sajt zaključane aplikacije iz drugog režima se blokira.
+        // A disabled mode does not lock, but the site of an app locked by another mode gets blocked.
         DailySchedule.Rule offSite = rule("os", false, true, Collections.<String>emptyList(), Collections.singletonList("instagram.com"));
         DailySchedule.Rule onApp = rule("oa", true, true, Collections.singletonList("com.insta"), Collections.<String>emptyList());
         CodeRegimeMigration.Result ro = CodeRegimeMigration.migrate(Arrays.asList(offSite, onApp), Collections.<String>emptySet(),

@@ -24,9 +24,9 @@ import android.widget.LinearLayout;
 import android.widget.EditText;
 import android.widget.TextView;
 
-/** Boje i mali pomoćnici za pravljenje ekrana bez XML-a. */
+/** Colors and small helpers for building screens without XML. */
 public final class Ui {
-    // Boje ekrana aplikacije; theme() ih postavlja na svetle ili tamne pre crtanja svakog ekrana.
+    // App screen colors; theme() sets them to light or dark before each screen is drawn.
     public static int BG;
     public static int CARD;
     public static int INK;
@@ -42,14 +42,14 @@ public final class Ui {
         palette(false);
     }
 
-    // Ekran blokade je uvek taman, bez obzira na izabranu temu.
+    // The block screen is always dark, whatever theme is chosen.
     public static final int NIGHT = 0xFF12161F;
     public static final int NIGHT_KEY = 0xFF232A38;
     public static final int NIGHT_KEY_DOWN = 0xFF38425A;
     public static final int NIGHT_MUTED = 0xFFB6BDCB;
     public static final int NIGHT_ACCENT = 0xFFFF8A4C;
 
-    /** Izbor teme u podešavanjima. */
+    /** Theme choice in settings. */
     public static final int THEME_SYSTEM = 0;
     public static final int THEME_LIGHT = 1;
     public static final int THEME_DARK = 2;
@@ -87,7 +87,7 @@ public final class Ui {
         return c.getApplicationContext().getSharedPreferences("ui", Context.MODE_PRIVATE);
     }
 
-    /** Pokreće čitanje podešavanja izgleda u pozadini (Android ih učitava na svojoj niti), pre prvog ekrana. */
+    /** Starts reading appearance settings in the background (Android loads them on its own thread), before the first screen. */
     public static void warmUp(Context c) {
         prefs(c);
     }
@@ -100,7 +100,7 @@ public final class Ui {
         prefs(c).edit().putInt("theme", choice).apply();
     }
 
-    /** Da li ekran treba da bude taman: po izboru u podešavanjima ili po temi telefona. */
+    /** Whether the screen should be dark: by the choice in settings or by the phone's theme. */
     public static boolean wantsDark(Context c) {
         int choice = themeChoice(c);
         if (choice == THEME_SYSTEM) {
@@ -110,7 +110,7 @@ public final class Ui {
         return choice == THEME_DARK;
     }
 
-    /** Poziva se na početku onCreate, pre super.onCreate: bira boje i sistemsku temu ekrana. */
+    /** Called at the start of onCreate, before super.onCreate: picks colors and the system theme. */
     public static void theme(Activity a) {
         loadScript(a);
         palette(wantsDark(a));
@@ -118,7 +118,7 @@ public final class Ui {
                 : android.R.style.Theme_Material_Light_NoActionBar);
     }
 
-    /** Stil za sistemske dijaloge (npr. biranje vremena) u bojama trenutne teme. */
+    /** Style for system dialogs (e.g. time picker) in the colors of the current theme. */
     public static int dialogStyle() {
         return dark ? R.style.CuvarDialogDark : R.style.CuvarDialog;
     }
@@ -142,7 +142,7 @@ public final class Ui {
         return s;
     }
 
-    /** Natpis koji se, kad je izabrana ćirilica, sam prikazuje ćirilicom (i posle svakog setText). */
+    /** Label that shows itself in Cyrillic when Cyrillic is chosen (after every setText too). */
     public static final class Label extends TextView {
         public Label(Context c) {
             super(c);
@@ -153,16 +153,16 @@ public final class Ui {
             super.setText(cyr(text), type);
         }
 
-        /** Tekst bez prevoda (npr. naziv jezika, koji je već na svom jeziku). */
+        /** Text without translation (e.g. a language name, which is already in its own language). */
         public void setRaw(CharSequence text) {
             super.setText(text, BufferType.NORMAL);
         }
     }
 
     /**
-     * Tekst na izabranom jeziku: engleski ili nemački (Lang, prevodi u assets/en.tsv i de.tsv) ili srpski
-     * ćirilicom (Translit).
-     * Nazivi aplikacija i adrese ostaju kakvi jesu.
+     * Text in the chosen language: English or German (Lang, translations in assets/en.tsv and de.tsv)
+     * or Serbian in Cyrillic (Translit).
+     * App names and addresses stay as they are.
      */
     public static CharSequence cyr(CharSequence s) {
         if (s == null || s.length() == 0 || (!Lang.translated && !Translit.cyrillic)) return s;
@@ -184,12 +184,12 @@ public final class Ui {
         return Translit.cyrillic ? Translit.toCyrillic(s) : s;
     }
 
-    /** Poruka na dnu ekrana (duža), na izabranom jeziku. */
+    /** Message at the bottom of the screen (long), in the chosen language. */
     public static void toast(Context c, String text) {
         android.widget.Toast.makeText(c, cyr(text), android.widget.Toast.LENGTH_LONG).show();
     }
 
-    /** Kratka poruka na dnu ekrana, na izabranom jeziku. */
+    /** Short message at the bottom of the screen, in the chosen language. */
     public static void toastShort(Context c, String text) {
         android.widget.Toast.makeText(c, cyr(text), android.widget.Toast.LENGTH_SHORT).show();
     }
@@ -199,7 +199,7 @@ public final class Ui {
     public static final String LANG_ENGLISH = "en";
     public static final String LANG_GERMAN = "de";
 
-    /** Šta se rešava pre šifre: pitalice, jedna od igrica, nasumična igrica ili nasumično igrica/pitalice. */
+    /** What to solve before the code: quizzes, one of the games, a random game or random game/quiz. */
     public static final String CHALLENGE_QUIZ = "quiz";
     public static final String CHALLENGE_NUMBERS = "numbers";
     public static final String CHALLENGE_ARROWS = "arrows";
@@ -211,13 +211,13 @@ public final class Ui {
     public static final String CHALLENGE_MIX = "mix";
     public static final String[] CHALLENGES = {CHALLENGE_QUIZ, CHALLENGE_NUMBERS, CHALLENGE_ARROWS, CHALLENGE_COLOR,
             CHALLENGE_ODD, CHALLENGE_MEMORY, CHALLENGE_SEQUENCE, CHALLENGE_GAMES, CHALLENGE_MIX};
-    /** Sve igrice (za nasumičan izbor). */
+    /** All games (for a random pick). */
     public static final String[] GAMES = {CHALLENGE_NUMBERS, CHALLENGE_ARROWS, CHALLENGE_COLOR, CHALLENGE_ODD, CHALLENGE_MEMORY,
             CHALLENGE_SEQUENCE};
 
     public static String unlockChallenge(Context c) {
         String ch = prefs(c).getString("challenge", null);
-        if ("sum".equals(ch)) return CHALLENGE_ARROWS; // računanje je zamenjeno strelicama
+        if ("sum".equals(ch)) return CHALLENGE_ARROWS; // arithmetic was replaced by arrows
         for (String k : CHALLENGES) if (k.equals(ch)) return k;
         return CHALLENGE_QUIZ;
     }
@@ -244,7 +244,7 @@ public final class Ui {
         boolean de = LANG_GERMAN.equals(l);
         boolean tr = de || LANG_ENGLISH.equals(l);
         if (tr && !Lang.loaded(l)) {
-            // nemački se učitava preko engleskog: tekst bez nemačkog reda ostaje engleski
+            // German is loaded on top of English: text without a German line stays English
             try (java.io.Reader en = asset(c, "en.tsv"); java.io.Reader ger = de ? asset(c, "de.tsv") : null) {
                 if (de) Lang.load(l, en, ger);
                 else Lang.load(l, en);
@@ -262,7 +262,7 @@ public final class Ui {
         return new java.io.InputStreamReader(c.getAssets().open(name), java.nio.charset.StandardCharsets.UTF_8);
     }
 
-    /** Jezik za datume i dane u nedelji. */
+    /** Language for dates and days of the week. */
     public static java.util.Locale locale() {
         if (Lang.german) return java.util.Locale.GERMAN;
         return Lang.translated ? java.util.Locale.ENGLISH
@@ -293,14 +293,14 @@ public final class Ui {
         return t;
     }
 
-    /** Boja dugmeta: glavno (narandžasto, npr. izabrano) ili sporedno. */
+    /** Button color: primary (orange, e.g. selected) or secondary. */
     public static void styleButton(Context c, TextView t, boolean primary) {
         t.setTextColor(primary ? 0xFFFFFFFF : INK);
         float r = dp(c, 14);
         t.setBackground(primary ? pressable(ACCENT, ACCENT_DOWN, r) : pressable(SOFT, SOFT_DOWN, r));
     }
 
-    /** Mala oznaka stanja: obojen tekst na blagoj podlozi iste boje. */
+    /** Small status tag: colored text on a faint background of the same color. */
     public static TextView badge(Context c, String label, int color) {
         TextView t = text(c, label, 12, color, true);
         t.setBackground(round((color & 0x00FFFFFF) | 0x2E000000, dp(c, 10)));
@@ -308,14 +308,14 @@ public final class Ui {
         return t;
     }
 
-    /** Naslov odeljka: mala slova razmaknuta, prigušena boja. */
+    /** Section heading: spaced small letters, dimmed color. */
     public static TextView section(Context c, String label) {
         TextView t = caps(c, label, 12, MUTED);
         t.setPadding(dp(c, 4), 0, 0, 0);
         return t;
     }
 
-    /** Natpis velikim slovima, razmaknut. Prvo prevod (red u tabeli je tekst kako je u kodu), pa velika slova. */
+    /** Spaced uppercase label. Translate first (the table row is the text as in code), then uppercase. */
     public static TextView caps(Context c, String label, float sp, int color) {
         Label t = (Label) text(c, "", sp, color, true);
         t.setRaw(cyr(label).toUpperCase(java.util.Locale.ROOT));
@@ -330,7 +330,7 @@ public final class Ui {
         return lp;
     }
 
-    /** "1 aplikacija", "3 aplikacije", "5 aplikacija" (srpska množina). */
+    /** "1 aplikacija", "3 aplikacije", "5 aplikacija" (Serbian plural). */
     public static String count(int n, String one, String few, String many) {
         if (Lang.translated) return n + " " + Lang.get(n == 1 ? one : few);
         int d = n % 10, dd = n % 100;
@@ -354,7 +354,7 @@ public final class Ui {
 
     public static final String[] TABS = {"Danas", "Pravila", "Statistika"};
 
-    /** Donja traka sa karticama glavnog ekrana; onTab dobija redni broj tapnute kartice. */
+    /** Bottom bar with the main screen tabs; onTab gets the index of the tapped tab. */
     public static LinearLayout bottomBar(Context c, int active, java.util.function.IntConsumer onTab) {
         LinearLayout bar = column(c);
         View line = new View(c);
@@ -401,7 +401,7 @@ public final class Ui {
         return l;
     }
 
-    /** Puna širina, visina po sadržaju, sa razmakom odozgo. */
+    /** Full width, height by content, with a top margin. */
     public static LinearLayout.LayoutParams fill(Context c, int topDp) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -410,8 +410,8 @@ public final class Ui {
     }
 
     /**
-     * Boje sistemskih traka i razmak oko njih. Od Androida 15 ekran ide ispod statusne i navigacione trake
-     * (ceo ekran), pa sadržaj dobija razmak tačno koliki su trake i tastatura.
+     * System bar colors and the space around them. Since Android 15 the screen goes under the status and
+     * navigation bars (full screen), so the content is padded by exactly the bars and the keyboard.
      */
     @SuppressWarnings("deprecation")
     public static void styleWindow(Activity a) {
@@ -454,7 +454,7 @@ public final class Ui {
         return (ms / 1000L) + " s";
     }
 
-    /** Uneti broj, ili null kad unos nije ispravan (greška se ne pretvara u nulu: nula menja značenje pravila). */
+    /** The entered number, or null if invalid (an error doesn't become zero: zero changes the rule). */
     public static Integer nonNegativeNumber(EditText field) {
         try {
             int value = Integer.parseInt(field.getText().toString().trim());
@@ -468,7 +468,7 @@ public final class Ui {
         }
     }
 
-    /** Kartica sa više redova odvojenih tankom linijom. */
+    /** Card with several rows separated by a thin line. */
     public static LinearLayout group(android.content.Context c) {
         LinearLayout box = Ui.column(c);
         box.setBackground(Ui.round(Ui.CARD, Ui.dp(c, 18)));

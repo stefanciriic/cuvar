@@ -6,45 +6,45 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Kratke igrice pre otključavanja: niz od nekoliko brzih zadataka koje treba rešiti redom pre isteka
- * vremena. Greška ili isteklo vreme = nova partija. Težina (level 0..2) raste sa brojem otključavanja
- * u danu. Bez Android klasa (tests/QuickGameTest).
+ * Short games before unlocking: several quick tasks that must be solved in order before time
+ * runs out. A mistake or timeout = a new round. Difficulty (level 0..2) grows with the number of
+ * unlocks in the day. No Android classes (tests/QuickGameTest).
  */
 public final class QuickGame {
-    /** Srednja strelica, boja slova (Stroop), znak koji se razlikuje, zapamćena polja i redosled polja. */
+    /** Middle arrow, letter color (Stroop), the odd symbol, remembered cells and cell order. */
     public enum Kind { ARROW, COLOR, ODD, MEMORY, SEQUENCE }
 
-    /** Strelice za igricu „Strelice“: prve dve na lakšim nivoima, sve četiri na najtežem. */
+    /** Arrows for the „Strelice“ game: the first two on easier levels, all four on the hardest. */
     public static final String[] ARROWS = {"←", "→", "↑", "↓"};
 
-    /** Boje za igricu „Boje“: dobro se vide na tamnoj pozadini. */
+    /** Colors for the „Boje“ game: clearly visible on a dark background. */
     public static final int[] COLORS = {0xFFEF5350, 0xFF66BB6A, 0xFF42A5F5, 0xFFFFEE58, 0xFFBA68C8, 0xFFFFA726};
     public static final String[] COLOR_NAMES = {"CRVENA", "ZELENA", "PLAVA", "ŽUTA", "LJUBIČASTA", "NARANDŽASTA"};
 
-    /** Parovi znakova za „Uljeza“: samo cifre i simboli, da ih ćirilica ne menja. */
+    /** Symbol pairs for „Uljeza“: only digits and symbols, so Cyrillic doesn't change them. */
     private static final String[][] ODD_PAIRS = {
             {"6", "9"}, {"8", "3"}, {"5", "6"}, {"8", "9"}, {"0", "8"}, {"69", "96"}, {"12", "21"}, {"88", "89"}, {"161", "191"}};
 
     private static final int[] ROUNDS = {6, 7, 8};
     private static final long[] TIME_MS = {18_000L, 18_000L, 20_000L};
-    /** Pamćenje i Niz: manje zadataka jer svaki prvo treba pogledati. */
+    /** Memory and Sequence: fewer tasks because each must be looked at first. */
     private static final int[] SHOW_ROUNDS = {3, 3, 4};
     private static final long[] SHOW_TIME_MS = {25_000L, 30_000L, 35_000L};
 
-    /** Jedan zadatak: šta piše, ponuđeni odgovori i koji je tačan. */
+    /** One task: what is written, the offered answers and which one is correct. */
     public static final class Round {
-        /** ARROW: niz strelica, tačna je srednja; COLOR: naziv boje; ODD: null. */
+        /** ARROW: row of arrows, the middle one is correct; COLOR: color name; ODD: null. */
         public final String prompt;
-        /** COLOR: boja kojom je reč napisana. */
+        /** COLOR: the color the word is written in. */
         public final int ink;
-        /** ARROW: ponuđeni smerovi; ODD: znak u svakom polju mreže; COLOR: null. */
+        /** ARROW: offered directions; ODD: the symbol in each grid cell; COLOR: null. */
         public final String[] options;
-        /** COLOR: ponuđene boje. */
+        /** COLOR: offered colors. */
         public final int[] colors;
         public final int answer;
-        /** ODD, MEMORY, SEQUENCE: broj polja u redu mreže. */
+        /** ODD, MEMORY, SEQUENCE: number of cells in a grid row. */
         public final int side;
-        /** MEMORY: polja koja treba naći (bilo kojim redom); SEQUENCE: polja redom. Inače null. */
+        /** MEMORY: cells to find (in any order); SEQUENCE: cells in order. Otherwise null. */
         public final int[] targets;
         public final boolean ordered;
 
@@ -77,7 +77,7 @@ public final class QuickGame {
     private int done;
     private boolean over;
     private Round round;
-    /** Koliko je polja ovog zadatka već tapnuto (MEMORY, SEQUENCE). */
+    /** How many cells of this task are already tapped (MEMORY, SEQUENCE). */
     private int step;
     private boolean[] hit;
 
@@ -91,7 +91,7 @@ public final class QuickGame {
         round = make(kind, level, random);
     }
 
-    /** Koliko zadataka ima partija za datu igricu i nivo. */
+    /** How many tasks a round has for the given game and level. */
     public static int rounds(Kind kind, int level) {
         level = Math.max(0, Math.min(2, level));
         return shows(kind) ? SHOW_ROUNDS[level] : ROUNDS[level];
@@ -102,12 +102,12 @@ public final class QuickGame {
         return shows(kind) ? SHOW_TIME_MS[level] : TIME_MS[level];
     }
 
-    /** Igrica koja prvo pokazuje polja, pa ih sakrije. */
+    /** A game that first shows the cells, then hides them. */
     public static boolean shows(Kind kind) {
         return kind == Kind.MEMORY || kind == Kind.SEQUENCE;
     }
 
-    /** Da li je polje ovog zadatka već tapnuto (MEMORY, SEQUENCE). */
+    /** Whether this task's cell is already tapped (MEMORY, SEQUENCE). */
     public boolean hit(int option) {
         return hit != null && option >= 0 && option < hit.length && hit[option];
     }
@@ -116,7 +116,7 @@ public final class QuickGame {
         return round;
     }
 
-    /** Koliko je zadataka rešeno. */
+    /** How many tasks are solved. */
     public int done() {
         return done;
     }
@@ -129,7 +129,7 @@ public final class QuickGame {
         return Math.max(0L, timeMs - (nowMs - started));
     }
 
-    /** Tap na ponuđeni odgovor (indeks); tačan vodi na sledeći zadatak. */
+    /** Tap on an offered answer (index); a correct one moves to the next task. */
     public NumberGame.Tap tap(int option, long nowMs) {
         if (over) return NumberGame.Tap.IGNORED;
         if (leftMs(nowMs) == 0) {
@@ -171,12 +171,12 @@ public final class QuickGame {
         return odd(level, r);
     }
 
-    /** Niz: koliko polja zasvetli redom (mreža 3x3, na najtežem 4x4). */
+    /** Sequence: how many cells light up in turn (3x3 grid, 4x4 on the hardest). */
     public static int sequenceTiles(int level) {
         return 5 + Math.max(0, Math.min(2, level));
     }
 
-    /** Pamćenje: koliko polja zasvetli (mreža 4x4, na najtežem 5x5). */
+    /** Memory: how many cells light up (4x4 grid, 5x5 on the hardest). */
     public static int memoryTiles(int level) {
         return 6 + Math.max(0, Math.min(2, level));
     }
@@ -186,7 +186,7 @@ public final class QuickGame {
         return false;
     }
 
-    /** Prazna mreža sa n različitih polja za pamćenje (redom ili ne). */
+    /** Empty grid with n different cells to remember (in order or not). */
     private static Round cells(int side, int n, boolean ordered, Random r) {
         List<Integer> all = new ArrayList<>();
         for (int i = 0; i < side * side; i++) all.add(i);
@@ -202,7 +202,7 @@ public final class QuickGame {
         int dirs = level == 0 ? 2 : 4;
         int len = 7;
         int mid = r.nextInt(dirs);
-        // Okolne strelice su uglavnom drugačije od srednje, da zbune.
+        // The surrounding arrows mostly differ from the middle one, to confuse.
         int around = r.nextInt(4) == 0 ? mid : (mid + 1 + r.nextInt(dirs - 1)) % dirs;
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < len; i++) {
@@ -222,7 +222,7 @@ public final class QuickGame {
         Collections.shuffle(idx, r);
         List<Integer> shown = new ArrayList<>(idx.subList(0, n));
         int ink = shown.get(0);
-        // Reč je uvek druga boja: tapka se boja slova, ne ono što piše.
+        // The word is always a different color: you tap the letter color, not what it says.
         int word = shown.get(1 + r.nextInt(n - 1));
         Collections.shuffle(shown, r);
         int[] colors = new int[n];

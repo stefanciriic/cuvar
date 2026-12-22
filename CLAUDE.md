@@ -12,7 +12,7 @@ sajtu, dnevni limiti, noćni blok, dnevna šifra 17–22, pitalice. Glavna logik
 
 ## Pravila rada
 
-- Odgovori i komentari u kodu su na srpskom, kratko.
+- Odgovori su na srpskom, kratko. Komentari u kodu i poruke build-a i alata su na engleskom, kratko.
 - Pre izmena `git pull --rebase` (na repou rade i sesije iz oblaka). Jednom po klonu
   `git config core.hooksPath tools/githooks` (u oblaku hook iz `.claude/settings.json` ne radi:
   git hook čuva review gate, autora i poruku).

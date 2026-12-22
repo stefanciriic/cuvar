@@ -59,17 +59,17 @@ import java.util.Set;
 import com.cuvar.app.rules.BlockKind.Block;
 
 /**
- * Srce aplikacije. Prati koja je aplikacija na ekranu i koji je sajt otvoren u pregledaču,
- * meri vreme i po potrebi prikazuje ekran za blokadu preko svega.
+ * The heart of the app. Watches which app is on screen and which site is open in the browser,
+ * measures time and, when needed, shows the block screen over everything.
  */
 public class GuardService extends AccessibilityService {
 
     public static volatile boolean running;
     private static final long TICK_MS = 5000L;
-    /** Povratak u istu aplikaciju za manje od ovoga ne računa se kao novo otvaranje. */
+    /** Returning to the same app in less than this does not count as a new open. */
     private static final long OPEN_GRACE_MS = 15000L;
 
-    // Vrste blokade: opis je u BlockKind.
+    // Block kinds: described in BlockKind.
     public static final int KIND_LOCK = BlockKind.LOCK;
     public static final int KIND_TIME = BlockKind.TIME;
     public static final int KIND_SITE = BlockKind.SITE;
@@ -87,7 +87,7 @@ public class GuardService extends AccessibilityService {
     public static final int KIND_FOCUS = BlockKind.FOCUS;
     public static final int KIND_BROWSER = BlockKind.BROWSER;
     public static final int KIND_UNSEEN_SITE = BlockKind.UNSEEN_SITE;
-    /** Sistemski prozori koji se pojave preko aplikacije, a ne znače da je korisnik izašao iz nje. */
+    /** System windows that appear over an app but do not mean the user has left it. */
     public static final Set<String> TRANSPARENT = new HashSet<>();
 
     static {
@@ -106,12 +106,12 @@ public class GuardService extends AccessibilityService {
     public PowerManager power;
     public KeyguardManager keyguard;
     private boolean receiverOn;
-    public String currentPkg;    // aplikacija koja je trenutno na ekranu
-    private String currentHost;   // host trenutno otvoren u pregledaču (za vremenske režime)
-    public DailySchedule.Rule overlayRule; // režim prikazan na ekranu za blokadu
+    public String currentPkg;    // the app currently on screen
+    private String currentHost;   // host currently open in the browser (for time-based modes)
+    public DailySchedule.Rule overlayRule; // mode shown on the block screen
     public final UsageTracker usageTracker = new UsageTracker(3 * TICK_MS);
     public final Set<String> visibleHosts = new HashSet<>();
-    private final java.util.Map<String, String> windowHosts = new java.util.HashMap<>(); // paket prozora -> sajt koji se u njemu vidi
+    private final java.util.Map<String, String> windowHosts = new java.util.HashMap<>(); // window package -> site visible in it
     private final Set<String> secondaryContentPackages = new HashSet<>();
     public BrowserMonitor browserMonitor;
     public PauseOverlayContent pauseOverlayContent;
@@ -119,41 +119,41 @@ public class GuardService extends AccessibilityService {
     private BrowserAddressState currentAddress;
     public boolean observationValid;
     private boolean checkPending;
-    private boolean contentEvents = true; // da li stižu i događaji o promeni sadržaja (samo za pregledače)
+    private boolean contentEvents = true; // whether content change events arrive too (only for browsers)
     private long lastEventCheck;
-    private String coverPkg;         // aplikacija zbog koje je stavljena zavesa pre blokade
+    private String coverPkg;         // app because of which the cover was put up before the block
     private long coverAt;
-    private String seenPkg;          // šta je poslednja provera videla napred (null = ne zna se)
-    private boolean seenUsable;      // ekran upaljen i otključan pri poslednjoj proveri
-    private long lastContentCheck; // poslednja provera posle promene sadržaja (SystemClock.elapsedRealtime)
-    // Najkraći razmak provera dok se sadržaj stalno menja (skrolovanje): adresa se čita najviše ~2,5 puta u sekundi.
+    private String seenPkg;          // what the last check saw in front (null = unknown)
+    private boolean seenUsable;      // screen on and unlocked at the last check
+    private long lastContentCheck; // last check after a content change (SystemClock.elapsedRealtime)
+    // Shortest gap between checks while content keeps changing (scrolling): address read ~2.5x/s at most.
     private static final long CONTENT_CHECK_MS = 400L;
-    private long ruledSeenAt;     // kad je poslednji put viđena aplikacija sa pravilom ili pregledač napred (System.currentTimeMillis)
-    // Toliko posle aplikacije sa pravilom se ne veruje prozoru bez pravila (Android kasni tokom animacije pokretanja).
+    private long ruledSeenAt;     // when a ruled app or a browser was last seen in front (System.currentTimeMillis)
+    // This long after a ruled app, a window without rules is not trusted (Android lags in launch animation).
     private static final long RULED_LAG_MS = 3000L;
-    private String pendingOpen;      // aplikacija upravo otvorena; broji se kad se zaista prikaže, bez blokade
-    private String opensBlocked;     // aplikacija otvorena posle potrošenih otvaranja; blokirana dok se ne izađe
+    private String pendingOpen;      // app just opened; counted once it is actually shown, without a block
+    private String opensBlocked;     // app opened after its opens were used up; blocked until it is left
     public final Map<String, String> activityOf = new LinkedHashMap<String, String>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, String> entry) {
             return size() > 128;
         }
-    }; // paket -> poslednji prikazan ekran (aktivnost)
-    /** Do kada sme da se otvori ekran „Pristup korišćenju“ iako je zaštita uključena (korisnik je tapnuo dugme u Čuvaru). */
+    }; // package -> last shown screen (activity)
+    /** Until when „Pristup korišćenju“ may open despite protection (user tapped the button in Čuvar). */
     public static volatile long usageSetupUntil;
-    /** Korisnik je iz Statistike otvorio „Pristup obaveštenjima“: taj ekran se ne zatvara dva minuta. */
+    /** User opened „Pristup obaveštenjima“ from Statistics: the screen is not closed for two minutes. */
     private ForegroundApp foreground;
     private AudioManager audio;
-    public boolean currentCall;     // napred je ekran poziva aplikacije kojoj pozivi uvek prolaze
+    public boolean currentCall;     // in front is the call screen of an app whose calls always get through
     public boolean usageOk;
     private long usageCheckedAt;
-    private Set<String> watched;     // paketi od kojih Pristupačnost šalje događaje 
-    private boolean currentQuiet;    // napred je aplikacija bez ikakvog pravila (mape, kalkulator...)
-    private boolean currentInApp;    // napred je pregledač unutar aplikacije
-    public String rawPkg;           // stvarni paket na ekranu (pre prepoznavanja kopije)
-    private String pausePkg;         // aplikacija upravo otvorena koja pre prikaza čeka pauzu
-    private String pauseDonePkg;     // aplikacija za koju je pauza upravo odrađena („Nastavi”)
+    private Set<String> watched;     // packages from which Accessibility sends events
+    private boolean currentQuiet;    // in front is an app with no rule at all (maps, calculator...)
+    private boolean currentInApp;    // in front is an in-app browser
+    public String rawPkg;           // the real package on screen (before recognizing a clone)
+    private String pausePkg;         // app just opened that waits for a pause before it is shown
+    private String pauseDonePkg;     // app whose pause was just done („Nastavi”)
     private long pauseDoneAt;
-    private String lastLeftPkg;      // aplikacija iz koje se upravo izašlo
+    private String lastLeftPkg;      // app that was just left
     private long lastLeftAt;
     private boolean leftBlocked, leftPending, leftPause;
     private long protectToastAt;
@@ -161,14 +161,14 @@ public class GuardService extends AccessibilityService {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            // Otkucaj se zakazuje u finally: jedna greška ne sme zauvek da zaustavi merenje i limite.
+            // The tick is scheduled in finally: one error must not stop measuring and limits forever.
             try {
                 guarded("watched", GuardService.this::updateWatched);
                 guarded("music", () -> {
                     if (screen.overlay == null && overlayWindow != null) overlayWindow.noteMusic(rawPkg);
                 });
-                // Dok je navigacija napred bez „Pristupa korišćenju“, njen prozor se ne čita ni povremeno;
-                // prelazak u drugu aplikaciju javlja ta aplikacija.
+                // While navigation is in front without „Pristup korišćenju“, its window is not even read periodically;
+                // switching to another app is reported by that app.
                 guarded("tick", () -> {
                     if (usageOk || !(currentQuiet && screen.overlay == null && kinds.handsOff(rawPkg))) safeCheck();
                 });
@@ -179,7 +179,7 @@ public class GuardService extends AccessibilityService {
         }
     };
 
-    /** Dok je ekran upaljen, na 1,5 s se od Androida pita koja je aplikacija napred (aplikacije bez pravila ne šalju događaje). */
+    /** With the screen on, Android is asked every 1.5 s for the front app (apps without rules send no events). */
     private final Runnable foregroundPoll = new Runnable() {
         @Override
         public void run() {
@@ -233,7 +233,7 @@ public class GuardService extends AccessibilityService {
         public void onReceive(Context context, Intent intent) {
             String a = intent == null ? null : intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(a)) {
-                // Svaki korak posebno: i kad merenje pukne, izmereno vreme se sačuva.
+                // Each step separately: even if measuring fails, the measured time is saved.
                 guarded("screenOffAccount", () -> accounting.accountUntilNow(Collections.emptySet()));
                 guarded("screenOffOverlay", screen::hideOverlay);
                 if (store != null) {
@@ -249,8 +249,8 @@ public class GuardService extends AccessibilityService {
     };
 
     /**
-     * Instalirana ili ažurirana aplikacija: spiskovi pregledača, aplikacija sa ikonom i kopija se odmah osvežavaju.
-     * Inače bi novi pregledač do 5 minuta radio kao obična aplikacija, bez pravila za sajtove.
+     * An app was installed or updated: lists of browsers, apps with an icon and clones are refreshed at once.
+     * Otherwise a new browser would work as an ordinary app for up to 5 minutes, without site rules.
      */
     private final BroadcastReceiver packageReceiver = new BroadcastReceiver() {
         @Override
@@ -272,7 +272,7 @@ public class GuardService extends AccessibilityService {
     };
     private boolean packageReceiverOn;
 
-    /** Da li je korisnik uključio Čuvara u Pristupačnosti. */
+    /** Whether the user has turned Čuvar on in Accessibility. */
     public static boolean isEnabled(Context c) {
         if (running) {
             return true;
@@ -295,8 +295,8 @@ public class GuardService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
-        // Pokretanje ne sme da padne: pad ovde se ponavlja pri svakom pokušaju i Android gasi Pristupačnost.
-        // Bez Store-a servis ostaje živ i ništa ne blokira, a greška se vidi u dijagnostici.
+        // Startup must not crash: a crash here repeats on every attempt and Android disables Accessibility.
+        // Without Store the service stays alive and blocks nothing, and the error shows in diagnostics.
         guarded("script", () -> Ui.loadScript(this));
         try {
             store = Store.get(this);
@@ -305,7 +305,7 @@ public class GuardService extends AccessibilityService {
         } catch (Throwable error) {
             GuardDiagnostics.report("store", error);
         }
-        guarded("unlockSince", () -> store.unlock.unlockSince()); // otključavanja se broje od prvog pokretanja ove verzije
+        guarded("unlockSince", () -> store.unlock.unlockSince()); // unlocks are counted from the first run of this version
         try {
             connectParts();
         } catch (Throwable error) {
@@ -314,7 +314,7 @@ public class GuardService extends AccessibilityService {
         connectSystem();
     }
 
-    /** Delovi servisa koji crtaju i čitaju ekran. */
+    /** Parts of the service that draw and read the screen. */
     private void connectParts() {
         browserMonitor = new BrowserMonitor(this);
         overlayWindow = new GuardOverlayWindow(this);
@@ -331,8 +331,8 @@ public class GuardService extends AccessibilityService {
                 pauseDonePkg = pausePkg != null ? pausePkg : currentPkg;
                 pauseDoneAt = SystemClock.elapsedRealtime();
                 pausePkg = null;
-                // Pauza je odrađena: skini je odmah. Provera ispod može da izađe ranije (prozor se
-                // trenutno ne čita) i tada bi ekran ostao do sledećeg otkucaja, a dugme „ne radi”.
+                // The pause is done: remove it at once. The check below may return early (the window is not being
+                // read right now), and then the screen would stay until the next tick and the button "does nothing".
                 if (screen.overlayKind == KIND_PAUSE) screen.hideOverlay();
                 safeCheck();
             }
@@ -346,7 +346,7 @@ public class GuardService extends AccessibilityService {
 
     private Object modeListener; // AudioManager.OnModeChangedListener (API 31+)
 
-    /** Kad poziv prestane, vlasnik poziva se briše odmah, makar nijedna aplikacija nije pitana. */
+    /** When a call ends, the call owner is cleared at once, even if no app was asked about. */
     private void watchCallMode() {
         if (audio == null || modeListener != null || Build.VERSION.SDK_INT < 31) return;
         guarded("callModeWatch", () -> {
@@ -365,7 +365,7 @@ public class GuardService extends AccessibilityService {
         guarded("callModeUnwatch", () -> audio.removeOnModeChangedListener((AudioManager.OnModeChangedListener) l));
     }
 
-    /** Događaji, prijemnici i otkucaj; otkucaj se zakazuje i kad neki korak pre njega pukne. */
+    /** Events, receivers and the tick; the tick is scheduled even if a step before it fails. */
     private void connectSystem() {
         try {
             AccessibilityServiceInfo info = getServiceInfo();
@@ -375,7 +375,7 @@ public class GuardService extends AccessibilityService {
                 contentEvents = false;
                 info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
                         | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
-                info.notificationTimeout = 0; // događaj stiže odmah, bez čekanja: blokada se pojavi pre aplikacije
+                info.notificationTimeout = 0; // the event arrives at once, without waiting: the block appears before the app
                 setServiceInfo(info);
             }
         } catch (Throwable error) {
@@ -428,9 +428,9 @@ public class GuardService extends AccessibilityService {
     }
 
     /**
-     * Sa dozvolom „Pristup korišćenju“ Pristupačnost šalje događaje samo iz aplikacija sa pravilom, pregledača,
-     * početnog ekrana i (dok je zaštita uključena) podešavanja. Mape, pozivi i sve ostalo tada Čuvaru ništa ne šalju,
-     * a da su napred, Čuvar saznaje od Androida. Bez dozvole se prate sve aplikacije, kao ranije.
+     * With „Pristup korišćenju“ granted, Accessibility sends events only from ruled apps, browsers, the
+     * home screen and (while protection is on) settings. Maps, calls and everything else then send Čuvar
+     * nothing; Čuvar learns from Android that they are in front. Without it, all apps are watched, as before.
      */
     private void updateWatched() {
         long now = SystemClock.elapsedRealtime();
@@ -440,14 +440,14 @@ public class GuardService extends AccessibilityService {
         }
         Set<String> want = new HashSet<>();
         if (!usageOk || store.focus.focusActive()) {
-            // Bez zapisa o korišćenju (ili tokom fokusa) prate se sve aplikacije sa ikonom i sistemski ekrani, ali ne i navigacija.
+            // Without usage records (or in focus) all apps with an icon and system screens are watched, not navigation.
             want.addAll(kinds.launcherApps());
             want.add("android");
             want.add("com.android.systemui");
             Collections.addAll(want, AppKinds.SETTINGS_APPS);
         }
         want.add(getPackageName());
-        want.addAll(kinds.exempt()); // početni ekran (i nedavne aplikacije u njemu), telefon, poruke
+        want.addAll(kinds.exempt()); // home screen (and recent apps in it), phone, messages
         want.addAll(BrowserMonitor.BROWSER_PACKAGES);
         want.addAll(browserMonitor.webApps());
         want.addAll(store.guardedApps());
@@ -486,21 +486,21 @@ public class GuardService extends AccessibilityService {
             if (p != null && store != null && !kinds.quiet(p.toString())) ruledSeenAt = System.currentTimeMillis();
             if (p != null && cls != null) {
                 String c = cls.toString();
-                // Pamti se samo ekran aplikacije, ne sistemski dijalozi i delovi ekrana.
+                // Only the app screen is remembered, not system dialogs and parts of the screen.
                 if (c.contains(".") && !c.startsWith("android.") && !c.startsWith("androidx.")) activityOf.put(p.toString(), c);
             }
             if (p != null && !p.toString().equals(rawPkg) && !TRANSPARENT.contains(p.toString()) && store != null) {
-                // Nova aplikacija napred: zavesa odmah ako će biti blokirana, i provera bez čekanja.
+                // New app in front: cover at once if it will be blocked, and a check without waiting.
                 guarded("cover", () -> coverIfBlocked(p.toString()));
                 lastEventCheck = 0L;
             }
         }
         if ((type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED)
                 && currentQuiet && screen.overlay == null && !windowsRearranged(event)) {
-            // Napred je aplikacija bez pravila. Mape i slične aplikacije šalju ovakve događaje u nizu (pomeranje mape,
-            // donji paneli), pa se ništa ne čita dok događaj dolazi iz iste aplikacije; promena aplikacije se proveri odmah.
+            // An app without rules is in front. Maps and similar apps send such events in bursts (moving the map,
+            // bottom panels), so nothing is read while events come from one app; an app switch is checked at once.
             CharSequence p = event.getPackageName();
-            if (kinds.handsOff(rawPkg) && (p == null || p.toString().equals(rawPkg))) return; // navigacija napred: ništa se ne proverava
+            if (kinds.handsOff(rawPkg) && (p == null || p.toString().equals(rawPkg))) return; // navigation in front: nothing is checked
             if (p == null || p.toString().equals(rawPkg)) {
                 h.removeCallbacks(recheckLater);
                 h.postDelayed(recheckLater, 1200);
@@ -509,8 +509,8 @@ public class GuardService extends AccessibilityService {
         }
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
-            // Otvoren je novi prozor: proveri odmah, pa još dva puta jer sistem ponekad kasni.
-            // Kad događaji stižu u nizu, odmah se proverava najviše jednom u 300 ms, da se ne opterećuje telefon.
+            // A new window opened: check at once, then twice more because the system is sometimes late.
+            // When events arrive in bursts, check at once at most once per 300 ms, to not load the phone.
             long nowEl = SystemClock.elapsedRealtime();
             if (nowEl - lastEventCheck >= 300) {
                 lastEventCheck = nowEl;
@@ -520,16 +520,16 @@ public class GuardService extends AccessibilityService {
             h.postDelayed(recheckSoon, 350);
             h.removeCallbacks(recheckLater);
             h.postDelayed(recheckLater, 1200);
-            // Kod podeljenog ekrana Android tek posle 1–2 s prijavljuje oba prozora: još jedna provera tada.
+            // In split screen Android reports both windows only after 1–2 s: one more check then.
             h.removeCallbacks(recheckLast);
             h.postDelayed(recheckLast, 2500);
         } else if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
-            // Sadržaj se menja vrlo često; zanima nas samo u pregledaču (promena adrese).
+            // Content changes very often; we care only in a browser (address change).
             CharSequence p = event.getPackageName();
             if (p != null && (wantsContent(p.toString()) || secondaryContentPackages.contains(p.toString())
                     || (currentInApp && p.toString().equals(currentPkg))) && !checkPending) {
-                // Prva promena posle mirovanja (nova adresa) se proverava odmah, da se blokiran sajt ne vidi;
-                // promene koje stižu u nizu čekaju jednu zajedničku proveru.
+                // The first change after idling (a new address) is checked at once, so a blocked site is not seen;
+                // changes arriving in bursts wait for one shared check.
                 long nowEl = SystemClock.elapsedRealtime();
                 long wait = CONTENT_CHECK_MS - (nowEl - lastContentCheck);
                 if (wait <= 0) {
@@ -544,9 +544,9 @@ public class GuardService extends AccessibilityService {
     }
 
     /**
-     * Zavesa pre blokade: Android javi novu aplikaciju pre nego što se njen prozor može pročitati, pa bi se bez ovoga
-     * aplikacija videla dok provera ne stigne. Gleda se samo pravilo same aplikacije (bez sajta, poziva, prozora);
-     * provera posle toga stavlja pravi ekran blokade ili skida zavesu (vidi QuickCover).
+     * Cover before the block: Android reports a new app before its window can be read, so without this
+     * the app would be visible until the check arrives. Only the app's own rule is looked at (no site,
+     * call or window); the check after it puts up the real block screen or removes the cover (see QuickCover).
      */
     private void coverIfBlocked(String raw) {
         if (screen.overlay != null || overlayWindow == null || TRANSPARENT.contains(raw) || kinds.quiet(raw)) return;
@@ -570,14 +570,14 @@ public class GuardService extends AccessibilityService {
         if (!overlayWindow.covered()) return;
         coverPkg = p;
         coverAt = nowEl;
-        // Android često tek posle desetak milisekundi prijavi prozor kao aktivan: još jedna brza provera.
+        // Android often reports the window as active only some ten milliseconds later: one more quick check.
         h.removeCallbacks(recheckCover);
         h.postDelayed(recheckCover, 120L);
     }
 
     private final Runnable recheckCover = this::safeCheck;
 
-    /** Posle provere: ekran blokade je tu (zavesa ide kad se nacrta) ili se odlučuje da li zavesa još treba. */
+    /** After a check: block screen is up (cover goes once it is drawn), or decide if the cover is still needed. */
     private void settleCover() {
         if (overlayWindow == null || !overlayWindow.covered()) return;
         if (screen.overlay != null) {
@@ -586,7 +586,7 @@ public class GuardService extends AccessibilityService {
             long held = SystemClock.elapsedRealtime() - coverAt;
             if (!QuickCover.lift(seenUsable, seenPkg, coverPkg, held)) return;
             overlayWindow.uncover();
-            // Beleška za dijagnostiku (Xiaomi): samo šifre, bez naziva paketa.
+            // Note for diagnostics (Xiaomi): codes only, no package names.
             String seen = seenPkg == null ? "none" : seenPkg.equals(coverPkg) ? "same" : "other";
             GuardDiagnostics.note("cover", "lifted", "seen=" + seen + " w=" + windows.appWindowCount()
                     + " a=" + windows.activeWindowType() + " u=" + (usageOk ? 1 : 0) + " t=" + (held < QuickCover.LAG_MS ? "fast" : held < QuickCover.MAX_MS ? "mid" : "max"));
@@ -594,8 +594,8 @@ public class GuardService extends AccessibilityService {
     }
 
     /**
-     * Prozor je dodat, uklonjen ili mu je promenjena veličina (podeljen ekran, plutajući prozor): proverava se odmah,
-     * i kad je napred aplikacija bez pravila, jer se u drugom prozoru mogla pojaviti blokirana aplikacija.
+     * A window was added, removed or resized (split screen, floating window): checked at once, even when
+     * an app without rules is in front, because a blocked app may have appeared in the other window.
      */
     private static boolean windowsRearranged(AccessibilityEvent e) {
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOWS_CHANGED || Build.VERSION.SDK_INT < 28) return false;
@@ -631,7 +631,7 @@ public class GuardService extends AccessibilityService {
             guarded("foregroundClose", foreground::close);
             foreground = null;
         }
-        // I kad merenje ili skidanje prozora pukne, prijemnici se odjave i podaci se sačuvaju.
+        // Even if measuring or removing the window fails, receivers are unregistered and data is saved.
         guarded("stopAccount", () -> accounting.accountUntilNow(Collections.emptySet()));
         guarded("stopOverlay", screen::hideOverlay);
         if (overlayWindow != null) guarded("stopCover", overlayWindow::uncover);
@@ -639,7 +639,7 @@ public class GuardService extends AccessibilityService {
             try {
                 unregisterReceiver(screenReceiver);
             } catch (Throwable ignored) {
-                // prijemnik je već odjavljen
+                // the receiver is already unregistered
             }
             receiverOn = false;
         }
@@ -647,7 +647,7 @@ public class GuardService extends AccessibilityService {
             try {
                 unregisterReceiver(packageReceiver);
             } catch (Throwable ignored) {
-                // prijemnik je već odjavljen
+                // the receiver is already unregistered
             }
             packageReceiverOn = false;
         }
@@ -658,8 +658,8 @@ public class GuardService extends AccessibilityService {
     }
 
     /**
-     * Ulaz iz Androida (događaj, prijemnik, zakazan posao): greška se prijavi, a servis radi dalje.
-     * Neuhvaćena greška ruši ceo proces, a posle par padova Android gasi Pristupačnost.
+     * Entry from Android (event, receiver, scheduled job): errors are reported and the service keeps running.
+     * An uncaught error kills the whole process, and after a few crashes Android disables Accessibility.
      */
     private static void guarded(String where, Runnable work) {
         Safe.run(where, work);
@@ -668,7 +668,7 @@ public class GuardService extends AccessibilityService {
     public void safeCheck() {
         // Settle the OLD app/site before check() changes the observed context or shows a block.
         guarded("accountBefore", () -> accounting.accountUntilNow(null));
-        // Muzika se beleži pre nego što se promeni aplikacija napred, da se zna iz koje je krenula.
+        // Music is logged before the front app changes, so it is known which app it started from.
         guarded("musicBefore", () -> {
             if (screen.overlay == null && overlayWindow != null) overlayWindow.noteMusic(rawPkg);
         });
@@ -693,8 +693,9 @@ public class GuardService extends AccessibilityService {
     private final CallOwner callOwner = new CallOwner();
 
     /**
-     * Da li je napred poziv u aplikaciji kojoj pozivi uvek prolaze: ekran poziva (dolazni, odlazni, u toku)
-     * ili internet poziv koji upravo traje (Telegram poziv nema poseban ekran), ali samo za aplikaciju koja zove.
+     * Whether a call is in front in an app whose calls always get through: the call screen (incoming,
+     * outgoing, ongoing) or an internet call in progress (a Telegram call has no separate screen), but
+     * only for the calling app.
      */
     private boolean callPasses(String pkg, String raw) {
         if (!store.callsPass(pkg)) return false;
@@ -704,12 +705,12 @@ public class GuardService extends AccessibilityService {
         try {
             inCall = audio != null && audio.getMode() == AudioManager.MODE_IN_COMMUNICATION;
         } catch (Throwable ignored) {
-            // bez stanja zvuka nema internet poziva: važi samo ekran poziva
+            // without the audio state there is no internet call: only the call screen counts
         }
         return callOwner.passes(pkg, callScreen, inCall);
     }
 
-    /** Glavna odluka: šta je na ekranu i da li to treba blokirati. */
+    /** The main decision: what is on screen and whether it should be blocked. */
     private void check() {
         observationValid = false;
         seenPkg = null;
@@ -721,7 +722,7 @@ public class GuardService extends AccessibilityService {
             try {
                 if (audio == null || audio.getMode() != AudioManager.MODE_IN_COMMUNICATION) callOwner.reset();
             } catch (Throwable ignored) {
-                callOwner.reset(); // bez stanja zvuka se ne zna da poziv traje
+                callOwner.reset(); // without the audio state it is unknown whether the call is ongoing
             }
         }
         if (!power.isInteractive()) {
@@ -733,17 +734,17 @@ public class GuardService extends AccessibilityService {
             return;
         }
 
-        // Aplikacija bez pravila (Mape, kalkulator...) se uopšte ne dira: koja je napred zna se od Androida
-        // („Pristup korišćenju“), pa se njen prozor ne čita. Prozor se čita samo kad je napred aplikacija sa
-        // pravilom, pregledač, podešavanja pod zaštitom ili kad se ne zna šta je napred.
+        // An app without rules (Maps, calculator...) is not touched at all: Android tells which one is in front
+        // („Pristup korišćenju“), so its window is not read. Windows are read only when a ruled app, a browser
+        // or protected settings are in front, or when it is unknown what is in front.
         AccessibilityNodeInfo root = null;
         String pkg = null;
-        // Dok je zavesa gore upravo se otvara aplikacija sa pravilom: prozor se mora pročitati.
+        // While the cover is up, a ruled app is just opening: the window must be read.
         boolean covering = overlayWindow != null && overlayWindow.covered();
-        boolean fromForeground = false; // paket od Androida, prozor nije čitan
+        boolean fromForeground = false; // package from Android, window not read
         if (usageOk && foreground != null && screen.overlay == null && !covering) {
             String fg = foreground.current();
-            // Android ponekad kasni sa zapisom: ako je posle njega javila aplikacija sa pravilom, čita se prozor.
+            // Android is sometimes late with the record: if a ruled app reported after it, the window is read.
             if (fg != null && !TRANSPARENT.contains(fg) && kinds.quiet(fg)
                     && (kinds.handsOff(fg) || (foreground.since() > ruledSeenAt && windows.appWindowCount() < 2))) {
                 pkg = fg;
@@ -751,27 +752,27 @@ public class GuardService extends AccessibilityService {
             }
         }
         if (pkg == null) {
-            // Prvo se uzme samo vrh ekrana, bez ostatka sadržaja: za aplikacije bez pravila to je sve što treba.
+            // First only the top of the screen is taken, without other content: enough for apps without rules.
             root = Build.VERSION.SDK_INT >= 33 ? getRootInActiveWindow(0) : getRootInActiveWindow();
             pkg = root == null || root.getPackageName() == null ? null : root.getPackageName().toString();
             if (pkg != null && !pkg.equals(getPackageName()) && !TRANSPARENT.contains(pkg)) {
                 long nowMs = System.currentTimeMillis();
-                // Prozor bez pravila odmah posle aplikacije sa pravilom može biti zakasneo (početni ekran u animaciji).
+                // A window without rules right after a ruled app may be stale (home screen in an animation).
                 if (!kinds.quiet(pkg)) ruledSeenAt = nowMs;
                 else if (nowMs - ruledSeenAt >= RULED_LAG_MS || nowMs < ruledSeenAt) ruledSeenAt = 0L;
             }
         }
         if (pkg == null && usageOk && foreground != null && screen.overlay == null && !covering) {
-            // Prozor se ne može pročitati: koju je aplikaciju Android poslednju pokrenuo.
+            // The window cannot be read: which app did Android launch last.
             String fg = foreground.current();
             if (fg != null && kinds.quiet(fg)) {
                 pkg = fg;
                 fromForeground = true;
             }
         }
-        // Pročitan prednji prozor se ne proverava ponovo među ostalima; fokusiran prozor se ipak proverava
-        // (MIUI: aktivan je početni ekran, a fokusirana aplikacija sa pravilom). Naš ekran napred ili paket
-        // od Androida bez čitanja prozora: kao ranije, da se prozor Mapa i sl. nikad ne čita.
+        // The front window already read is not checked again among the others; the focused window still is
+        // (MIUI: home screen is active, a ruled app is focused). Our screen in front, or a package from
+        // Android without reading the window: as before, so the window of Maps etc. is never read.
         int frontId = fromForeground ? BrowserWindows.FOCUSED : root == null ? -1
                 : root.getPackageName() != null && getPackageName().equals(root.getPackageName().toString())
                 ? BrowserWindows.FOCUSED : root.getWindowId();
@@ -786,8 +787,9 @@ public class GuardService extends AccessibilityService {
             blockOtherWindows(frontId);
             return;
         }
-        // Ceo vrh ekrana (sa delom sadržaja) treba samo za pregledač unutar aplikacije, gde se adresa traži po ekranu.
-        // U pregledačima se adresa čita direktno po polju za adresu, bez čitanja stranice.
+        // The whole top of the screen (with part of the content) is needed only for an in-app browser, where the
+        // address is searched across the screen. In browsers it is read directly from the address field,
+        // without reading the page.
         if (!quiet && Build.VERSION.SDK_INT >= 33 && kinds.inAppBrowser(pkg)) {
             AccessibilityNodeInfo full = getRootInActiveWindow();
             if (full != null && full.getPackageName() != null && pkg.equals(full.getPackageName().toString())) root = full;
@@ -800,29 +802,29 @@ public class GuardService extends AccessibilityService {
         String raw = pkg;
         if (screen.overlay != null && pkg.equals(getPackageName())) {
             if (currentPkg == null) return;
-            pkg = currentPkg; // ponovo proveri pravila i dok je naš ekran preko aplikacije
+            pkg = currentPkg; // recheck the rules while our screen is over the app too
             raw = rawPkg != null ? rawPkg : currentPkg;
         } else {
-            pkg = kinds.cloneOf(pkg); // kopija aplikacije (npr. Instagram 2) potpada pod pravila originala
+            pkg = kinds.cloneOf(pkg); // an app clone (e.g. Instagram 2) falls under the rules of the original
         }
-        // Drugi pregledač sa istim pravilima (Chrome → Brave): njegov pop-up ne preuzima adresu iz prethodnog.
+        // Another browser with the same rules (Chrome → Brave): its pop-up does not inherit the previous address.
         if (!raw.equals(rawPkg)) currentAddress = null;
         rawPkg = raw;
 
         if (!pkg.equals(currentPkg)) {
             long nowEl = SystemClock.elapsedRealtime();
-            // Kratak izlazak (deljenje, izbor fajla, dozvola) i povratak nije novo otvaranje.
+            // A short exit (sharing, file picker, permission) and return is not a new open.
             boolean back = pkg.equals(lastLeftPkg) && nowEl - lastLeftAt < OPEN_GRACE_MS;
-            // Sačuvano stanje pripada aplikaciji kojoj se vraćamo. Pre nego što
-            // zabeležimo stanje aplikacije iz koje izlazimo, uzmi njegov snimak;
-            // u suprotnom bi A -> B -> A obnovilo stanje aplikacije B.
+            // The saved state belongs to the app we are returning to. Before we record
+            // the state of the app we are leaving, take its snapshot;
+            // otherwise A -> B -> A would restore the state of app B.
             boolean returnBlocked = leftBlocked;
             boolean returnPending = leftPending;
             boolean returnPause = leftPause;
             if (currentPkg != null) {
                 lastLeftPkg = currentPkg;
                 lastLeftAt = nowEl;
-                // Stanje aplikacije iz koje se izlazi: povratak u nju nastavlja tačno odatle (blokada, pauza, nebrojano otvaranje).
+                // State of the app being left: returning resumes exactly from there (block, pause, uncounted open).
                 leftBlocked = currentPkg.equals(opensBlocked);
                 leftPending = currentPkg.equals(pendingOpen);
                 leftPause = currentPkg.equals(pausePkg);
@@ -840,7 +842,7 @@ public class GuardService extends AccessibilityService {
                 int max = store.appOpensNow(pkg);
                 opensBlocked = max > 0 && store.usageLog.opensToday(ItemKey.app(pkg)) >= max ? pkg : null;
                 pendingOpen = opensBlocked == null && max > 0 ? pkg : null;
-                // Posle „Nastavi” kratko pogrešno očitavanje prozora ne vraća pauzu iznova.
+                // After „Nastavi” a brief wrong window reading does not bring the pause back again.
                 boolean justPaused = pkg.equals(pauseDonePkg) && nowEl - pauseDoneAt < OPEN_GRACE_MS;
                 pausePkg = store.appGuarded(pkg) && !kinds.exempt().contains(pkg) && !justPaused ? pkg : null;
             }
@@ -848,7 +850,7 @@ public class GuardService extends AccessibilityService {
 
         currentCall = false;
         if (quiet) {
-            // Aplikacija bez pravila: samo se beleži da je napred (za merenje), bez čitanja ekrana i drugih prozora.
+            // App without rules: only logged as in front (for measuring), no reading of the screen or other windows.
             currentInApp = false;
             currentHost = null;
             currentAddress = null;
@@ -858,7 +860,7 @@ public class GuardService extends AccessibilityService {
         }
 
         if (store.protectNow() && kinds.guardsSelf(root, pkg)) {
-            // Ekran na kome bi Čuvar mogao da se isključi, zaustavi ili obriše: zatvori ga.
+            // A screen on which Čuvar could be disabled, stopped or deleted: close it.
             screen.hideOverlay();
             performGlobalAction(GLOBAL_ACTION_BACK);
             performGlobalAction(GLOBAL_ACTION_HOME);
@@ -871,8 +873,8 @@ public class GuardService extends AccessibilityService {
         }
 
         if (callPasses(pkg, raw)) {
-            // Glasovni ili video poziv (WhatsApp, Viber...): prolazi kroz noć, limite, režime i pauzu,
-            // ne broji se kao otvaranje i ne troši limit. Prozor sa porukama ostaje pod pravilima.
+            // Voice or video call (WhatsApp, Viber...): passes through night, limits, modes and pause,
+            // does not count as an open and does not use up the limit. The messages window stays under the rules.
             currentCall = true;
             currentInApp = false;
             currentHost = null;
@@ -894,7 +896,7 @@ public class GuardService extends AccessibilityService {
         }
         AccessibilityNodeInfo addressRoot = null;
         if (urlBarId != null && !root.getPackageName().toString().equals(getPackageName())) {
-            // Oblačić, meni ili savet preko stranice je poseban prozor bez adresne trake: adresa se čita iz glavnog prozora.
+            // A bubble, menu or tip over a page is a separate window with no address bar: read from the main window.
             addressRoot = windows.browserAddressRoot(root, raw, urlBarId);
             currentAddress = browserMonitor.readAddress(addressRoot, urlBarId, activityOf.get(raw), currentAddress);
             currentHost = currentAddress.host();
@@ -907,8 +909,8 @@ public class GuardService extends AccessibilityService {
         boolean browsing = urlBarId != null || inApp || apkHost != null;
         if (browsing && currentHost != null) visibleHosts.add(currentHost);
 
-        // Sva pravila koja sada važe, od najstrožeg (vidi BlockRules).
-        // Otključavanje jedne stavke ne otvara ostale (otključan pregledač ne otvara blokiran sajt).
+        // All rules in force now, from the strictest (see BlockRules).
+        // Unlocking one item does not open the others (an unlocked browser does not open a blocked site).
         String appKey = ItemKey.app(pkg);
         int dayLimit = store.dayLimits.dayLimit();
         if (dayLimit > 0) {
@@ -923,30 +925,30 @@ public class GuardService extends AccessibilityService {
         List<Block> blocks = BlockRules.front(facts, new BlockRules.Front(pkg, currentHost, browsing,
                 inApp || apkHost != null, pkg.equals(opensBlocked), unresolved));
 
-        // Svaki prozor na ekranu se proverava i kad druga blokada pobeđuje, da se izmeri vreme svih vidljivih sajtova.
+        // Every window on screen is checked even when another block wins, to measure time of all visible sites.
         windowHosts.put(raw, currentHost);
         blocks.addAll(BlockRules.windows(facts, otherWindows(raw, urlBarId, addressRoot, frontId), this::unlockedNow));
         setContentEvents(wantsContent(pkg) || inApp || !secondaryContentPackages.isEmpty());
 
-        // Otključavanje dnevnom šifrom važi 5 minuta, a zatim sat vremena nema otključavanja (vidi Store),
-        // osim jednog hitnog otključavanja dnevno. Režim i potrošen limit se nikad ne otključavaju.
+        // Unlocking with the daily code lasts 5 minutes, then there is no unlocking for an hour (see Store),
+        // except one emergency unlock per day. A mode and a used-up limit are never unlocked.
         Block show = BlockKind.pick(blocks, this::unlockedNow);
         if (show == null && pkg.equals(pausePkg)) {
             if (unlockedNow(appKey)) {
-                pausePkg = null; // upravo otključano šifrom: bez još jedne pauze
+                pausePkg = null; // just unlocked with the code: without another pause
             } else {
                 show = new Block(appKey, KIND_PAUSE, null, false);
             }
         }
         long coolLeft = show == null || hard(show.kind) || show.kind == KIND_PAUSE ? 0 : store.unlock.cooldownLeft(show.key);
 
-        // Posle „Zatvori“ isti sajt je i dalje otvoren: još jednom nazad, bez novog ekrana i pokušaja.
+        // After „Zatvori“ the same site is still open: back once more, without a new screen and attempt.
         if (show != null && show.kind != KIND_PAUSE && screen.exitBlocked(show.key, show.kind)) return;
         if (show != null && show.kind != KIND_PAUSE && (screen.overlay == null || !show.key.equals(screen.overlayKey) || screen.overlayKind == KIND_PAUSE)) {
-            store.usageLog.countOpen("try:" + show.key); // novi pokušaj da se otvori nešto blokirano
+            store.usageLog.countOpen("try:" + show.key); // a new attempt to open something blocked
         }
         if (show == null && pkg.equals(pendingOpen)) {
-            store.usageLog.countOpen(ItemKey.app(pkg)); // otvaranje se broji tek kad se aplikacija zaista vidi
+            store.usageLog.countOpen(ItemKey.app(pkg)); // an open is counted only when the app is actually seen
             pendingOpen = null;
         }
 
@@ -956,7 +958,7 @@ public class GuardService extends AccessibilityService {
                 screen.cooldownLabel.setText(BlockScreen.cooldownText(coolLeft));
             }
         } else {
-            // Poruka „sajt je blokiran“ ostaje i kad je pregledač već vraćen na dozvoljenu stranicu, dok se ne zatvori.
+            // The „sajt je blokiran“ message stays until closed, even once the browser is back on an allowed page.
             if (screen.holdsNotice(pkg)) return;
             screen.hideOverlay();
             screen.overlayFailures = 0;
@@ -964,13 +966,13 @@ public class GuardService extends AccessibilityService {
         }
     }
 
-    /** Ostali prozori na ekranu (podeljen ekran, plutajući prozor): aplikacija i sajt koji se u njima vidi. */
+    /** Other windows on screen (split screen, floating window): the app and site visible in them. */
     private List<BlockRules.Window> otherWindows(String raw, String urlBarId, AccessibilityNodeInfo addressRoot,
                                                  int frontId) {
         List<BlockRules.Window> others = new ArrayList<>();
         for (BrowserWindows.AppWindow other : windows.otherAppWindows(frontId)) {
             if (BrowserWindows.isSameBrowserWindow(other, raw, urlBarId, addressRoot)) continue;
-            // Ekran poziva i navigacija (Mape) prolaze kao napred: ne blokiraju se ni kad su u drugom prozoru.
+            // Call screen and navigation (Maps) pass as in front: not blocked even when in another window.
             if (callPasses(other.pkg, other.rawPkg) || kinds.handsOff(other.rawPkg)) continue;
             String id = BrowserMonitor.addressViewId(other.rawPkg);
             boolean embedded = id == null && kinds.inAppBrowser(other.rawPkg);
@@ -992,12 +994,12 @@ public class GuardService extends AccessibilityService {
     }
 
     /**
-     * Prozor napred se ne čita (nepoznat, sistemski, aplikacija bez pravila, poziv), ali u podeljenom ekranu
-     * druga polovina se ipak proverava: inače bi se blokirana aplikacija tu koristila bez blokade.
-     * Vraća true kad je prikazana blokada. frontId: već pročitan prozor (vidi otherAppWindows).
+     * The front window is not read (unknown, system, app without rules, call), but in split screen the
+     * other half is still checked: otherwise a blocked app could be used there without a block.
+     * Returns true when a block is shown. frontId: the window already read (see otherAppWindows).
      */
     private boolean blockOtherWindows(int frontId) {
-        // Uobičajeno (jedini prozor aplikacije je već pročitan): bez čitanja sadržaja.
+        // Usual case (the only app window is already read): without reading content.
         if (!windows.hasOtherAppWindow(frontId)) return false;
         visibleHosts.clear();
         secondaryContentPackages.clear();
@@ -1009,7 +1011,7 @@ public class GuardService extends AccessibilityService {
         return true;
     }
 
-    /** Prozor blokirane aplikacije ili pregledača sa blokiranim sajtom, kad je na ekranu više aplikacija; inače null (ceo ekran). */
+    /** With several apps on screen, window of a blocked app or blocked-site browser; else null (full screen). */
     public android.graphics.Rect blockBounds(String key) {
         if (ItemKey.isApp(key)) {
             String app = ItemKey.name(key);
@@ -1026,8 +1028,8 @@ public class GuardService extends AccessibilityService {
     }
 
     /**
-     * Promene sadržaja ekrana trebaju samo za adresu u pregledaču. Dok je napred druga aplikacija,
-     * Čuvar ih ne prima, pa ni aplikacije (npr. mape koje se stalno iscrtavaju) ne moraju da ih šalju.
+     * Screen content changes are needed only for the browser address. While another app is in front,
+     * Čuvar does not receive them, so apps (e.g. constantly redrawing maps) need not send them.
      */
     private void setContentEvents(boolean on) {
         if (on == contentEvents) return;
@@ -1039,7 +1041,7 @@ public class GuardService extends AccessibilityService {
             } else {
                 info.eventTypes &= ~AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
             }
-            // Dok se prate promene sadržaja (pregledač), događaji se kratko skupljaju da ih ne bude previše.
+            // While content changes are watched (browser), events are batched briefly so there are not too many.
             info.notificationTimeout = on ? 50 : 0;
             setServiceInfo(info);
             contentEvents = on;
@@ -1057,7 +1059,7 @@ public class GuardService extends AccessibilityService {
                 || (AppKinds.settingsLike(p) && store != null && store.protectNow());
     }
 
-    /** Stavka je upravo otključana šifrom ili hitnim otključavanjem. */
+    /** The item was just unlocked with the code or an emergency unlock. */
     private boolean unlockedNow(String key) {
         return store.unlock.unlockLeft(key) > 0 || store.unlock.emergencyLeft(key) > 0;
     }
@@ -1066,6 +1068,6 @@ public class GuardService extends AccessibilityService {
         return AppLabels.of(getPackageManager(), pkg);
     }
 
-    // ---------- Ekran za blokadu ----------
+    // ---------- Block screen ----------
 
 }

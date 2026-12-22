@@ -9,13 +9,13 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Pitanja pre otključavanja. Deo pitanja je iz banke (QuizBank), a deo se pravi nasumično:
- * računanje, nizovi brojeva, rimski brojevi, merne jedinice, dani, sat i glavni gradovi.
- * Bez Android klasa, da bi se moglo proveriti običnim javac-om (tests/QuizTest).
+ * Questions before unlocking. Some come from the bank (QuizBank), some are generated at random:
+ * arithmetic, number sequences, Roman numerals, units, days, clock and capital cities.
+ * No Android classes, so it can be checked with plain javac (tests/QuizTest).
  */
 public final class Quiz {
 
-    /** Jedno pitanje. Ako je choices null, odgovor je broj koji se kuca. */
+    /** One question. If choices is null, the answer is a number that is typed. */
     public static final class Question {
         public final String category;
         public final String text;
@@ -44,13 +44,13 @@ public final class Quiz {
         }
     }
 
-    /** Koliko poslednjih pitanja se ne ponavlja. */
+    /** How many of the last questions are not repeated. */
     public static final int NO_REPEAT = 40;
 
     private static final Random RANDOM = new Random();
     private static final Deque<String> RECENT = new ArrayDeque<>();
 
-    /** Engleski ili nemački: samo pitanja koja se sklapaju (računanje, nizovi, sat...), banka pitanja je na srpskom. */
+    /** English or German: only generated questions (math, sequences, clock...), the bank is Serbian. */
     public static volatile boolean translated;
 
     public static final String[] DAYS = {"ponedeljak", "utorak", "sreda", "četvrtak", "petak", "subota", "nedelja"};
@@ -62,7 +62,7 @@ public final class Quiz {
         return next(RANDOM);
     }
 
-    /** Novo pitanje koje se nije pojavilo među poslednjih NO_REPEAT. */
+    /** A new question that has not appeared among the last NO_REPEAT. */
     public static synchronized Question next(Random r) {
         Question q = null;
         for (int i = 0; i < 50; i++) {
@@ -78,8 +78,8 @@ public final class Quiz {
 
     private static Question any(Random r) {
         int roll = r.nextInt(100);
-        // Pitanje treba da bude kratka mentalna pauza: većinom opšta kultura,
-        // malo lakog računanja. Java/Claude grupe nisu u podrazumevanom toku.
+        // A question should be a short mental pause: mostly general knowledge,
+        // a little easy arithmetic. Java/Claude groups are not in the default flow.
         if (translated) {
             if (roll < 25) return math(r);
         } else {
@@ -96,14 +96,14 @@ public final class Quiz {
         }
     }
 
-    // ---------- Banka ----------
+    // ---------- Bank ----------
 
-    /** Opšte znanje, bez Java i Claude pitanja. */
+    /** General knowledge, without Java and Claude questions. */
     public static Question fromBank(Random r) {
         return fromGroups(r, 0, QuizBank.GENERAL);
     }
 
-    /** Nasumično pitanje iz grupa from..to-1, svako pitanje podjednako verovatno. */
+    /** Random question from groups from..to-1, every question equally likely. */
     public static Question fromGroups(Random r, int from, int to) {
         int total = 0;
         for (int g = from; g < to; g++) total += QuizBank.GROUPS[g].length;
@@ -116,7 +116,7 @@ public final class Quiz {
         throw new IllegalStateException();
     }
 
-    /** „Pitanje|tačan|netačan|netačan|netačan“ ili „Pitanje|broj“ (odgovor se kuca). */
+    /** „Question|correct|wrong|wrong|wrong“ or „Question|number“ (the answer is typed). */
     public static Question parse(String category, String entry, Random r) {
         String[] p = entry.split("\\|");
         if (p.length == 2) {
@@ -128,9 +128,9 @@ public final class Quiz {
         return new Question(category, p[0], choices, p[1]);
     }
 
-    // ---------- Računanje ----------
+    // ---------- Arithmetic ----------
 
-    /** Računanje u glavi: lako ili srednje, bez množenja dvocifrenih brojeva. */
+    /** Mental arithmetic: easy or medium, without multiplying two-digit numbers. */
     public static Question math(Random r) {
         int level = r.nextInt(5) < 3 ? 0 : 1;
         String label = "Računanje · " + (level == 0 ? "lako" : "srednje");
@@ -183,7 +183,7 @@ public final class Quiz {
         return new Question(label, "Koliko je " + expr + "?", null, String.valueOf(ans));
     }
 
-    // ---------- Glavni gradovi i kontinenti ----------
+    // ---------- Capitals and continents ----------
 
     public static Question geography(Random r) {
         String[] c = QuizBank.COUNTRIES[r.nextInt(QuizBank.COUNTRIES.length)].split("\\|");
@@ -196,13 +196,13 @@ public final class Quiz {
             Collections.shuffle(others, r);
             choices.addAll(others.subList(0, 3));
             Collections.shuffle(choices, r);
-            return new Question("Geografija", "Na kom kontinentu je država " + c[0] + "?", choices, c[2]); // bez prevoda: samo na srpskom (Quiz.translated)
+            return new Question("Geografija", "Na kom kontinentu je država " + c[0] + "?", choices, c[2]); // no translation: Serbian only (Quiz.translated)
         }
         boolean reverse = kind >= 2;
         int field = reverse ? 0 : 1;
         List<String> choices = new ArrayList<>();
         choices.add(c[field]);
-        // Netačni odgovori su po mogućstvu sa istog kontinenta, da ne bude prelako.
+        // Wrong answers are from the same continent if possible, so it isn't too easy.
         List<String> same = new ArrayList<>();
         List<String> rest = new ArrayList<>();
         for (String row : QuizBank.COUNTRIES) {
@@ -219,12 +219,12 @@ public final class Quiz {
             if (!choices.contains(o)) choices.add(o);
         }
         Collections.shuffle(choices, r);
-        String text = reverse ? c[1] + " je glavni grad koje države?" // bez prevoda: samo na srpskom
-                : "Država: " + c[0] + ". Koji je njen glavni grad?"; // bez prevoda
-        return new Question("Glavni gradovi", text, choices, c[field]); // bez prevoda
+        String text = reverse ? c[1] + " je glavni grad koje države?" // no translation: Serbian only
+                : "Država: " + c[0] + ". Koji je njen glavni grad?"; // no translation
+        return new Question("Glavni gradovi", text, choices, c[field]); // no translation
     }
 
-    // ---------- Ostalo nasumično ----------
+    // ---------- Other random ----------
 
     public static Question sequence(Random r) {
         long[] s = new long[5];
@@ -269,7 +269,7 @@ public final class Quiz {
     }
 
     public static Question units(Random r) {
-        // jedinica, u šta se pretvara, koliko puta, najveći broj
+        // unit, what it converts to, how many times, largest number
         String[][] u = {
                 {"m", "centimetrima", "100", "30"},
                 {"km", "metrima", "1000", "15"},
@@ -329,15 +329,15 @@ public final class Quiz {
     }
 
     /**
-     * Koliko tačnih odgovora zaredom treba: prvo 1, posle greške 2, posle sledeće greške 3,
-     * i ostaje 3 dok ne budu 3 tačna zaredom. Pamti se i kad se ekran zatvori, pa se izlaskom ne poništava.
+     * How many correct answers in a row are needed: 1 at first, 2 after a mistake, 3 after the next,
+     * and it stays 3 until 3 in a row are correct. Kept when the screen closes, so leaving won't reset.
      */
     public static final class Ladder {
         public static final int MAX = 3;
         private int required = 1;
         private int streak;
 
-        /** Tačan odgovor; vraća true kad je potreban broj tačnih zaredom dostignut (i sve kreće od početka). */
+        /** Correct answer; returns true when the required streak is reached (and everything starts over). */
         public synchronized boolean correct() {
             streak++;
             if (streak < required) return false;
@@ -346,13 +346,13 @@ public final class Quiz {
             return true;
         }
 
-        /** Pogrešan odgovor: niz kreće ispočetka, a traži se jedan tačan više (najviše 3). */
+        /** Wrong answer: the streak starts over, and one more correct answer is required (at most 3). */
         public synchronized void wrong() {
             streak = 0;
             required = Math.min(MAX, required + 1);
         }
 
-        /** Na početku otključavanja: traži bar min tačnih zaredom (ne smanjuje kaznu za greške). */
+        /** At the start of an unlock: requires at least min correct in a row (doesn't lower the penalty). */
         public synchronized void atLeast(int min) {
             int r = Math.max(required, Math.min(MAX, min));
             if (r != required) streak = 0;

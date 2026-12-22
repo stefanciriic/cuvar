@@ -1,23 +1,23 @@
 package com.cuvar.app.rules;
 
 /**
- * Samo aplikacija koja zove prolazi kroz blokadu dok traje poziv: prva koja otvori ekran poziva (ili prva
- * posle početka poziva) postaje vlasnik poziva. Bez Android klasa (tests/CallOwnerTest).
+ * Only the calling app gets through the block during a call: the first to open a call screen (or the first
+ * after the call starts) becomes the call owner. No Android classes (tests/CallOwnerTest).
  */
 public final class CallOwner {
     private String owner;
 
-    /** Poziv je završen: vlasnik se briše. */
+    /** The call has ended: the owner is cleared. */
     public void reset() {
         owner = null;
     }
 
-    /** Da li postoji vlasnik poziva. */
+    /** Whether there is a call owner. */
     public boolean active() {
         return owner != null;
     }
 
-    /** callScreen: napred je ekran poziva; inCall: traje poziv (režim komunikacije). */
+    /** callScreen: a call screen is in front; inCall: a call is in progress (communication mode). */
     public boolean passes(String pkg, boolean callScreen, boolean inCall) {
         if (callScreen) {
             owner = pkg;

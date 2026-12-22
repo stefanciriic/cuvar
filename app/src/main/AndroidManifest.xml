@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Koja je aplikacija napred, od samog Androida: aplikacije bez pravila se tada ne prate kroz Pristupačnost. -->
+    <!-- Which app is in front, from Android itself: apps without rules are then not watched by Accessibility. -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />

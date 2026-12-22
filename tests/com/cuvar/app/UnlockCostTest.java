@@ -3,7 +3,7 @@ package com.cuvar.app;
 import com.cuvar.app.rules.UnlockCost;
 import com.cuvar.app.unlock.NumberGame;
 
-/** Cena otključavanja po broju otključavanja u danu. */
+/** Unlock cost by the number of unlocks in a day. */
 public final class UnlockCostTest {
     private static int checks;
 
@@ -23,7 +23,7 @@ public final class UnlockCostTest {
         for (int i = 1; i < 36; i++) check(g.tap(i, 10) == NumberGame.Tap.OK, "Redom " + i);
         check(g.tap(36, 10) == NumberGame.Tap.DONE, "Pobeda na 6x6");
         check(new NumberGame(new java.util.Random(4), 0, 6, c.timeMs).tap(1, c.timeMs) == NumberGame.Tap.LATE, "Isteklo vreme 6x6");
-        System.out.println("Prošlo: " + checks + " provera.");
+        System.out.println(checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

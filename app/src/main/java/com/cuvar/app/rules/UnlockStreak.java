@@ -5,15 +5,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 /**
- * Niz dana bez otključavanja i nedeljni zbir otključavanja. Dani su ključevi "yyyyMMdd";
- * {@code since} je dan od kada Čuvar broji otključavanja (pre toga se ne zna, pa se ne računa).
+ * Streak of days without unlocking and the weekly total of unlocks. Days are "yyyyMMdd" keys;
+ * {@code since} is the day from which Čuvar counts unlocks (before that it is unknown, so not counted).
  */
 public final class UnlockStreak {
     private static final DateTimeFormatter KEY = DateTimeFormatter.BASIC_ISO_DATE;
 
     private UnlockStreak() { }
 
-    /** Koliko je dana zaredom bez otključavanja, zaključno sa danas (danas se računa ako do sada nije bilo). */
+    /** How many days in a row without unlocking, up to today (today counts if there was none so far). */
     public static int current(Map<String, Integer> counts, String today, String since) {
         LocalDate d = date(today);
         LocalDate first = date(since);
@@ -26,7 +26,7 @@ public final class UnlockStreak {
         return n;
     }
 
-    /** Najduži niz dana bez otključavanja od početka brojanja. */
+    /** The longest streak of days without unlocking since counting began. */
     public static int best(Map<String, Integer> counts, String today, String since) {
         LocalDate d = date(since);
         LocalDate last = date(today);
@@ -42,8 +42,8 @@ public final class UnlockStreak {
     }
 
     /**
-     * Otključavanja u 7 dana koji se završavaju {@code weeksBack} nedelja pre danas (0 = poslednjih 7 dana
-     * sa danas), ili -1 ako je brojanje počelo posle prvog dana te nedelje.
+     * Unlocks in the 7 days ending {@code weeksBack} weeks before today (0 = the last 7 days including
+     * today), or -1 if counting began after the first day of that week.
      */
     public static int week(Map<String, Integer> counts, String today, String since, int weeksBack) {
         LocalDate end = date(today);
@@ -57,7 +57,7 @@ public final class UnlockStreak {
         return sum;
     }
 
-    /** Dana bez otključavanja u poslednjih 7 dana sa danas (samo dani od početka brojanja). */
+    /** Days without unlocking in the last 7 days including today (only days since counting began). */
     public static int cleanDaysThisWeek(Map<String, Integer> counts, String today, String since) {
         LocalDate end = date(today);
         LocalDate first = date(since);
@@ -69,7 +69,7 @@ public final class UnlockStreak {
         return n;
     }
 
-    /** Koliko od poslednjih 7 dana spada u brojanje (1 do 7). */
+    /** How many of the last 7 days fall within the counting (1 to 7). */
     public static int countedThisWeek(String today, String since) {
         LocalDate end = date(today);
         LocalDate first = date(since);

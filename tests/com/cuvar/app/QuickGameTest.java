@@ -7,7 +7,7 @@ import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 
-/** Kratke igrice: Strelice, Boje, Uljez. */
+/** Short games: Strelice, Boje, Uljez. */
 public final class QuickGameTest {
     private static int checks;
 
@@ -23,7 +23,7 @@ public final class QuickGameTest {
                     if (k == QuickGame.Kind.ODD) odd(r);
                     if (QuickGame.shows(k)) cells(r, k, level);
                 }
-                // Cela partija tačnim odgovorima.
+                // A whole game with correct answers.
                 QuickGame g = new QuickGame(k, level, new Random(7), 0);
                 for (int i = 0; i < g.rounds; i++) {
                     int[] t = g.round().targets != null ? g.round().targets : new int[]{g.round().answer};
@@ -54,7 +54,7 @@ public final class QuickGameTest {
 
         QuickGame t = new QuickGame(QuickGame.Kind.ODD, 1, new Random(4), 100);
         check(t.tap(t.round().answer, 100 + t.timeMs) == NumberGame.Tap.LATE && t.over(), "Isteklo vreme");
-        System.out.println("Prošlo: " + checks + " provera.");
+        System.out.println(checks + " checks passed.");
     }
 
     private static void arrow(QuickGame.Round r) {

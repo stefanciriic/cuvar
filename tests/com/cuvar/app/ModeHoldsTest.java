@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
-/** Izlazak iz režima: samo 06–10, važi sutra, a režim preko 06:00 ostaje do kraja perioda. */
+/** Leaving a mode: only 06–10, applies tomorrow, and a mode across 06:00 stays until its period ends. */
 public final class ModeHoldsTest {
     private static int checks;
     private static final String YT = "com.google.android.youtube";
@@ -31,7 +31,7 @@ public final class ModeHoldsTest {
         morningOverSix();
         loosensAll();
         morningAll();
-        System.out.println("ModeHoldsTest: " + checks + " provera prošlo.");
+        System.out.println("ModeHoldsTest: " + checks + " checks passed.");
     }
 
     private static Rule rule(int start, int end) {
@@ -98,7 +98,7 @@ public final class ModeHoldsTest {
         TimeZone bg = TimeZone.getTimeZone("Europe/Belgrade");
         eq(ModeHolds.until(at(bg, 2026, 11, 16, 6, 0), bg), "20261117", "06:00 -> sutra");
         eq(ModeHolds.until(at(bg, 2026, 11, 16, 9, 59), bg), "20261117", "09:59 -> sutra");
-        // 29.3.2026 traje 23 h, 25.10.2026 traje 25 h.
+        // 29.3.2026 lasts 23 h, 25.10.2026 lasts 25 h.
         eq(ModeHolds.until(at(bg, 2026, 3, 28, 6, 0), bg), "20260329", "Dan od 23 h");
         eq(ModeHolds.until(at(bg, 2026, 3, 29, 6, 0), bg), "20260330", "Zahtev na dan od 23 h");
         eq(ModeHolds.until(at(bg, 2026, 3, 29, 9, 59), bg), "20260330", "Zahtev u 09:59 na dan od 23 h");
@@ -120,7 +120,7 @@ public final class ModeHoldsTest {
         Rule off = rule(23 * 60, 8 * 60);
         off.enabled = false;
         check(ModeHolds.carry(off, m630, tue) == null, "Isključen režim ne traje");
-        // Samo period koji je trajao u 05:59 (roll može da stigne kasno, kad se telefon probudi).
+        // Only a period running at 05:59 (roll can arrive late, when the phone wakes up).
         check(ModeHolds.carry(rule(9 * 60, 17 * 60), 9 * 60 + 30, tue) == null, "Telefon spava do 09:30, 09–17: nema");
         check(ModeHolds.carry(rule(9 * 60, 17 * 60), 10 * 60, tue) == null, "09–17 u 10:00: nema");
         check(ModeHolds.carry(rule(6 * 60, 9 * 60), 6 * 60, tue) == null, "06–09 u 06:00: nema");
@@ -132,13 +132,13 @@ public final class ModeHoldsTest {
         check(longDay != null && longDay.days == 1 << tue, "04–02 u 10:00: isti period od 04:00");
         check(ModeHolds.carry(night, 2 * 60, tue) != null, "Pre 06:00 dovoljno je da traje");
 
-        // Prošao zadržani deo: ne čeka ništa, osim ako ga drži živ snimak.
+        // Past retained part: nothing is pending, unless a live snapshot holds it.
         check(!ModeHolds.expiredCarry(seven, new ArrayList<>(), new ArrayList<>(), 7 * 60, tue), "Dok traje, nije prošao");
         check(ModeHolds.expiredCarry(seven, new ArrayList<>(), new ArrayList<>(), 8 * 60, tue), "Posle 08:00 je prošao");
         check(!ModeHolds.expiredCarry(seven, new ArrayList<>(), Collections.singletonList(hold("20261118", night)), 8 * 60, tue),
                 "Snimak ga drži: nije prošao");
         check(!ModeHolds.expiredCarry(night, new ArrayList<>(), new ArrayList<>(), 10 * 60, tue), "Ceo režim (svi dani) nije zadržan deo");
-        // Pravi jednodnevni režim (subota 10–14) bez hold-ova, van perioda: podešeni ga pokriva, nije prošao carry.
+        // A real one-day mode (Saturday 10–14), no holds, off period: configured covers it, not a past carry.
         Rule saturday = rule(10 * 60, 14 * 60);
         saturday.days = 1 << 5;
         check(!ModeHolds.expiredCarry(saturday, Collections.singletonList(DailySchedule.copy(saturday)), new ArrayList<>(),
@@ -158,17 +158,17 @@ public final class ModeHoldsTest {
         now.sites.clear();
         List<ModeHolds.Hold> holds = Collections.singletonList(hold("20261117", old));
         List<Rule> desired = Collections.singletonList(now);
-        // Dan zahteva u 06:00 (09–17 tada ne traje): zadržano staro pravilo i dalje blokira.
+        // Request day at 06:00 (09–17 isn't running then): the retained old rule still blocks.
         List<Rule> d1 = m(desired, Collections.singletonList(old), holds, "20261116", 6 * 60, 1);
         check(DailySchedule.blockingApp(d1, YT, 10 * 60, 1) != null, "Danas je YouTube i dalje u režimu");
         check(ModeHolds.live(holds, "20261116").size() == 1, "Zadržano do sutra");
-        // Sutra u 06:00: oslobođen.
+        // Tomorrow at 06:00: released.
         List<Rule> d2 = m(desired, d1, ModeHolds.live(holds, "20261117"), "20261117", 6 * 60, 2);
         check(DailySchedule.blockingApp(d2, YT, 10 * 60, 2) == null, "Sutra je YouTube slobodan");
         check(ModeHolds.live(holds, "20261117").isEmpty(), "Zadržano ističe na until");
         check(d2.size() == 1, "Ostaje samo podešen režim");
 
-        // Obrisan režim ostaje do until.
+        // A deleted mode stays until "until".
         List<Rule> gone = m(new ArrayList<>(), Collections.singletonList(old), holds, "20261116", 6 * 60, 1);
         check(DailySchedule.blockingApp(gone, YT, 10 * 60, 1) != null, "Obrisan režim važi do sutra");
     }
@@ -177,7 +177,7 @@ public final class ModeHoldsTest {
         Rule old = rule(23 * 60, 8 * 60);
         Rule now = DailySchedule.copy(old);
         now.apps.remove(YT);
-        // Hold je već istekao (until = danas): ostaje samo deo koji upravo traje.
+        // The hold has already expired (until = today): only the part running right now stays.
         List<ModeHolds.Hold> holds = Collections.singletonList(hold("20261117", old));
         int tue = 1, m630 = 6 * 60 + 30;
         List<Rule> d = m(Collections.singletonList(now), Collections.singletonList(old), holds,
@@ -191,7 +191,7 @@ public final class ModeHoldsTest {
         check(DailySchedule.blockingApp(next, YT, m630, tue + 1) == null, "Sledećeg jutra ga nema");
         check(next.size() == 1, "Sledećeg jutra samo podešen režim");
         check(next.get(0).apps.isEmpty(), "Podešen režim je bez YouTube-a");
-        // Ostale aplikacije i dalje u režimu.
+        // Other apps are still in the mode.
         Rule both = rule(23 * 60, 8 * 60);
         both.apps.add("com.instagram.android");
         Rule left = DailySchedule.copy(both);
@@ -289,7 +289,7 @@ public final class ModeHoldsTest {
         check(d2.apps.isEmpty() && d2.sites.isEmpty() && !d2.protect, "Sutra važi podešeno");
         check(d2.dayFree.contains("a") && d2.links.isEmpty(), "Sutra izuzetak i razdvajanje");
         check(ModeHolds.morning(desired, none, new ArrayList<>(), "20261116", 6 * 60, 1) == desired, "Bez zadržanog: podešeno");
-        // Izuzetak od ukupnog limita koji je odmah važio (freeNow) ostaje i sledećeg jutra.
+        // An exception from the total limit that applied at once (freeNow) stays the next morning too.
         EnforcedRules before = er(app(null), site(null), none, false, set(), set());
         EnforcedRules wanted = er(app(null), site(null), none, false, set("a"), set());
         List<ModeHolds.Hold> fh = Collections.singletonList(new ModeHolds.Hold("20261117", ModeHolds.withDayFree(before, "a")));

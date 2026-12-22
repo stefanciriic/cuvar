@@ -1,11 +1,12 @@
 package com.cuvar.app.rules;
 
 /**
- * Cena otključavanja raste sa brojem otključavanja tog dana: igrica je teža, pitanja traže više
- * tačnih zaredom, a posle MAX otključavanja nema više do sutra. Bez Android klasa (tests/UnlockCostTest).
+ * The cost of unlocking grows with the number of unlocks that day: the game is harder, quizzes require
+ * more correct in a row, and after MAX unlocks there are none until tomorrow. No Android classes
+ * (tests/UnlockCostTest).
  */
 public final class UnlockCost {
-    /** Koliko otključavanja šifrom ima u jednom danu. */
+    /** How many code unlocks there are in one day. */
     public static final int MAX = 3;
 
     public final int side;
@@ -18,7 +19,7 @@ public final class UnlockCost {
         this.answers = answers;
     }
 
-    /** Cena sledećeg otključavanja kad ih je danas već bilo done; null kad ih više nema. */
+    /** The cost of the next unlock when there have been done today; null when there are no more. */
     public static UnlockCost next(int done) {
         if (done < 0) done = 0;
         if (done >= MAX) return null;
@@ -27,7 +28,7 @@ public final class UnlockCost {
         return new UnlockCost(6, 42_000L, 3);
     }
 
-    /** Hitno otključavanje ima svoje ograničenje, pa i posle MAX dobija najtežu igricu. */
+    /** Emergency unlock has its own restriction, so even after MAX it gets the hardest game. */
     public static UnlockCost emergency(int done) {
         UnlockCost c = next(done);
         return c != null ? c : next(MAX - 1);

@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.rules.LimitWarnings;
 
-/** Upozorenje 5 i 1 minut pre isteka limita, jednom po pragu u danu. */
+/** Warning 5 and 1 minute before the limit expires, once per threshold per day. */
 public final class LimitWarningsTest {
     private static int checks;
     private static final long MIN = 60000L;
@@ -21,7 +21,7 @@ public final class LimitWarningsTest {
         LimitWarnings late = new LimitWarnings();
         check(late.shouldWarn("app:z", "20261030", 50000L), "Kasno otvaranje: odmah poslednje upozorenje");
         check(!late.shouldWarn("app:z", "20261030", 4 * MIN), "Posle poslednjeg nema ranijeg");
-        System.out.println("LimitWarningsTest: " + checks + " provera prošlo.");
+        System.out.println("LimitWarningsTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

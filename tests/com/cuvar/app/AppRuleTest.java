@@ -6,7 +6,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** Pooštravanje odmah, popuštanje tek sutra: spajanje pravila aplikacije i opis popuštanja. */
+/** Tightening at once, loosening only tomorrow: merging app rules and describing loosening. */
 public final class AppRuleTest {
     private static int checks;
 
@@ -41,13 +41,13 @@ public final class AppRuleTest {
         check(AppRule.relaxations(new AppRule(false, 0, 2, 0), new AppRule(false, 0, 4, 0))
                 .equals(Collections.singletonList("najviše 4 otvaranja umesto 2")), "Više otvaranja");
 
-        // Bilo koja dva pravila: spojeno nije blaže ni od jednog, i od spojenog do bilo kog nema pooštravanja.
+        // Any two rules: the merged one is not looser than either, and going from it to either has no tightening.
         java.util.Random rnd = new java.util.Random(5);
         for (int i = 0; i < 5000; i++) {
             AppRule a = random(rnd), b = random(rnd), s = AppRule.stricter(a, b);
             check(atLeastAsStrict(s, a) && atLeastAsStrict(s, b), "Spojeno nije blaže");
         }
-        System.out.println("AppRuleTest: " + checks + " provera prošlo.");
+        System.out.println("AppRuleTest: " + checks + " checks passed.");
     }
 
     private static AppRule random(java.util.Random r) {

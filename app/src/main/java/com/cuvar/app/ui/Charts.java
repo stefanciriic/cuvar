@@ -11,13 +11,13 @@ import android.view.View;
 
 import java.util.List;
 
-/** Grafikoni za statistiku, crtani ručno na Canvas-u (krug po aplikacijama i kolone po danima). */
+/** Charts for statistics, hand-drawn on Canvas (pie by app and columns by day). */
 public final class Charts {
 
     private Charts() {
     }
 
-    /** Boje redom za 1., 2., 3. … aplikaciju; poslednja je za „Ostalo“. Boje se čitaju pri crtanju zbog teme. */
+    /** Colors for the 1st, 2nd, 3rd … app; the last is for „Ostalo“. Read at draw time due to theme. */
     public static int color(int i, boolean other) {
         if (other) return Ui.dark ? 0xFF5A6273 : 0xFFBDB6A8;
         int[] c = Ui.dark
@@ -26,12 +26,12 @@ public final class Charts {
         return c[i % c.length];
     }
 
-    /** Zelena za „manje nego ranije“. */
+    /** Green for „less than before“. */
     public static int good() {
         return Ui.dark ? 0xFF5CC08A : 0xFF2F855A;
     }
 
-    /** Jedan deo kruga ili kolone. */
+    /** One part of a pie or column. */
     public static final class Part {
         public final long ms;
         public final int color;
@@ -42,7 +42,7 @@ public final class Charts {
         }
     }
 
-    /** Krug podeljen po aplikacijama, sa ukupnim vremenom u sredini. */
+    /** Pie split by app, with the total time in the middle. */
     public static final class Donut extends View {
         private final List<Part> parts;
         private final String center;
@@ -109,7 +109,7 @@ public final class Charts {
         }
     }
 
-    /** Kolone po danima, svaka podeljena po aplikacijama, sa isprekidanom linijom proseka. */
+    /** Columns by day, each split by app, with a dashed average line. */
     public static final class Columns extends View {
         private final List<List<Part>> days;
         private final List<String> labels;
@@ -121,7 +121,7 @@ public final class Charts {
         private final Path clip = new Path();
         private final RectF r = new RectF();
 
-        /** highlight je indeks današnjeg dana (ili -1), avg je prosek po danu (0 = bez linije). */
+        /** highlight is the index of today (or -1), avg is the average per day (0 = no line). */
         public Columns(Context c, List<List<Part>> days, List<String> labels, int highlight, long avg) {
             super(c);
             this.days = days;
@@ -163,7 +163,7 @@ public final class Charts {
                 for (Part p : days.get(i)) t += p.ms;
                 float colH = h * t / max;
                 if (colH < 3 * density) {
-                    // dan bez korišćenja: samo tanka crtica na dnu
+                    // a day without use: only a thin line at the bottom
                     fill.setColor(Ui.LINE);
                     r.set(cx - col / 2, bottom - 3 * density, cx + col / 2, bottom);
                     canvas.drawRoundRect(r, 1.5f * density, 1.5f * density, fill);

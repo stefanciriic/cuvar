@@ -37,7 +37,7 @@ public final class UsageCalendarTest {
         long total = 0;
         for (long ms : split.values()) total += ms;
         check(total == to - from, "Nema izgubljenog ili dupliranog vremena");
-        System.out.println("UsageCalendarTest: prošlo " + checks + " provera.");
+        System.out.println("UsageCalendarTest: " + checks + " checks passed.");
     }
 
     private static void checkDayLength(int year, int month, int day, int hours) {

@@ -1,19 +1,19 @@
 package com.cuvar.app.guard;
 
 /**
- * Čija je muzika koja svira: aplikacija koja je bila napred kad je muzika krenula.
- * Ekran blokade zaustavlja samo muziku zaključane aplikacije, ne Spotify i slične u pozadini.
+ * Whose music is playing: the app that was in front when the music started.
+ * The block screen stops only a locked app's music, not Spotify and the like in the background.
  */
 public final class MusicOwner {
-    /** Muzika je već svirala pre prve provere, pa se ne zna ko ju je pokrenuo: smatra se tuđom. */
+    /** Music was playing before the first check, so who started it is unknown: treated as another's. */
     public static final String UNKNOWN = "";
 
     private MusicOwner() {
     }
 
     /**
-     * Novi vlasnik posle provere. Kad muzika krene, vlasnik je aplikacija napred; dok svira, vlasnik ostaje;
-     * kad stane, nema vlasnika (null). first: ovo je prva provera, pa se ne zna da li je muzika tek krenula.
+     * New owner after a check. When music starts, the owner is the front app; while it plays, the owner stays;
+     * when it stops, there is no owner (null). first: the first check, so unknown if music just started.
      */
     public static String next(boolean first, boolean wasPlaying, boolean playing, String owner, String front) {
         if (!playing) return null;
@@ -22,7 +22,7 @@ public final class MusicOwner {
         return owner == null ? UNKNOWN : owner;
     }
 
-    /** Da li muzika pripada nekoj drugoj aplikaciji, pa je ekran blokade za {@code front} ne sme prekinuti. */
+    /** Whether the music belongs to another app, so the block screen for {@code front} must not stop it. */
     public static boolean belongsToOther(boolean playing, String owner, String front) {
         return playing && front != null && !front.equals(owner);
     }

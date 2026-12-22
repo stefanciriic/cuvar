@@ -12,39 +12,40 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Engleski ili nemački prevod pri prikazu. Tekst Čuvara se u kodu piše na srpskom, a prevodi su u
- * assets/en.tsv i assets/de.tsv: ceo tekst ili deo rečenice (kad se rečenica sklapa od delova i vrednosti)
- * i njegov prevod. Nemački se učitava preko engleskog, pa tekst koji još nema nemački red ostaje engleski.
- * Prikaz prvo traži ceo tekst, pa menja poznate delove, od najdužeg ka najkraćem.
+ * English or German translation at display time. Čuvar's text is written in Serbian in the code, and
+ * translations are in assets/en.tsv and assets/de.tsv: a whole text or part of a sentence (when built
+ * from parts and values) and its translation. German is loaded over English, so text without a German
+ * line yet stays English. Display first looks up the whole text, then replaces known parts,
+ * from longest to shortest.
  */
 public final class Lang {
 
-    /** Izabran prevod (engleski ili nemački). Postavlja se iz podešavanja (Ui.loadScript). */
+    /** A translation is selected (English or German). Set from the settings (Ui.loadScript). */
     public static volatile boolean translated;
-    /** Izabran nemački (oblik datuma, jezik dana u nedelji). */
+    /** German is selected (date format, language of weekdays). */
     public static volatile boolean german;
 
     private static volatile Map<String, String> exact = Collections.emptyMap();
     private static volatile List<String> parts = Collections.emptyList();
-    // redovi u kojima je engleski isti (" min", "Period: "): ne menjaju tekst, ali znači da su provereni
+    // lines where English is the same (" min", "Period: "): they change nothing but mark them as checked
     private static volatile Set<String> same = Collections.emptySet();
-    // koji jezik je učitan ("en", "de"), da se pri promeni jezika učita ponovo
+    // which language is loaded ("en", "de"), to reload when the language changes
     private static volatile String loadedLang = "";
 
     private Lang() {
     }
 
-    /** Da li je učitan prevod za jezik ("en", "de"). */
+    /** Whether the translation for the language ("en", "de") is loaded. */
     public static boolean loaded(String lang) {
         return lang.equals(loadedLang) && !exact.isEmpty();
     }
 
-    /** Učitava „srpski<TAB>prevod“ redove; # na početku reda je komentar. */
+    /** Loads "serbian<TAB>translation" lines; # at the start of a line is a comment. */
     public static void load(Reader in) throws IOException {
         load("", in);
     }
 
-    /** Učitava tabele redom: red iz kasnije tabele menja isti srpski tekst iz ranije (de.tsv preko en.tsv). */
+    /** Loads tables in order: a line from a later table replaces the same Serbian text (de.tsv over en.tsv). */
     public static void load(String lang, Reader... tables) throws IOException {
         Map<String, String> map = new HashMap<>();
         Set<String> sameRows = new HashSet<>();
@@ -75,7 +76,7 @@ public final class Lang {
         loadedLang = lang;
     }
 
-    /** Da li tekst ima red u učitanoj tabeli (i kad je prevod isti). */
+    /** Whether the text has a line in the loaded table (even when the translation is the same). */
     public static boolean known(String sr) {
         return exact.containsKey(sr) || same.contains(sr);
     }
@@ -85,7 +86,7 @@ public final class Lang {
         return en == null ? sr : en;
     }
 
-    /** Ceo tekst ili tekst sklopljen od delova i vrednosti (brojeva, naziva aplikacija). */
+    /** A whole text or text built from parts and values (numbers, app names). */
     public static String translate(String s) {
         if (s == null || s.isEmpty()) return s;
         String whole = exact.get(s);
@@ -112,7 +113,7 @@ public final class Lang {
         }
     }
 
-    /** Izmene redom od početka; delovi se ne preklapaju, a reč se menja samo cela. */
+    /** Replacements in order from the start; parts do not overlap, and a word is replaced only whole. */
     public static List<Edit> edits(String s) {
         List<Edit> out = new ArrayList<>();
         String whole = exact.get(s);
@@ -158,7 +159,7 @@ public final class Lang {
         return false;
     }
 
-    /** Isti zapis kao u Java kodu: \n, \t, \", \\ i \\uXXXX. */
+    /** Same notation as in Java code: \n, \t, \", \\ and \\uXXXX. */
     public static String unescape(String s) {
         if (s.indexOf('\\') < 0) return s;
         StringBuilder b = new StringBuilder(s.length());

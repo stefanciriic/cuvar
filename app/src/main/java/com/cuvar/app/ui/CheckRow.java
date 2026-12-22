@@ -12,7 +12,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Red sa ikonicom, nazivom i okruglom kvačicom; zamenjuje obični sistemski CheckBox. */
+/** Row with an icon, a name and a round checkmark; replaces the plain system CheckBox. */
 public final class CheckRow extends LinearLayout implements Checkable {
 
     public interface Listener {

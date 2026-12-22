@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.rules.QuickCover;
 
-/** Zavesa pre blokade se uvek skida: kad je aplikacija viđena, kad je korisnik otišao ili posle najviše 1,5 s. */
+/** The curtain before the block is always removed: app seen, user left, or after at most 1,5 s. */
 public final class QuickCoverTest {
     private static int checks;
 
@@ -15,7 +15,7 @@ public final class QuickCoverTest {
         check(QuickCover.lift(true, null, app, QuickCover.MAX_MS), "Najduže 1,5 s");
         check(QuickCover.lift(false, null, app, 0), "Ekran ugašen ili zaključan: zavesa ide");
         check(QuickCover.lift(true, null, app, -5), "Pogrešno vreme: zavesa ide");
-        System.out.println("QuickCoverTest: " + checks + " provera prošlo.");
+        System.out.println("QuickCoverTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

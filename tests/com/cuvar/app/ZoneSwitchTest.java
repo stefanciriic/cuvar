@@ -4,7 +4,7 @@ import com.cuvar.app.rules.ZoneSwitch;
 import java.util.Calendar;
 import java.util.TimeZone;
 
-/** Promena zone važi tek od sledećih 06:00 po dosadašnjoj zoni. */
+/** A zone change applies only from the next 06:00 in the previous zone. */
 public final class ZoneSwitchTest {
     private static int checks;
 
@@ -34,7 +34,7 @@ public final class ZoneSwitchTest {
         check(s.zone.equals(zone) && s.pending == null, "Ručna zona se ne prati");
         s = ZoneSwitch.next(zone, zone, true, paris, next06, evening, bg);
         check(s.zone.equals(zone) && s.pending == null, "Povratak na staru zonu poništava čekanje");
-        System.out.println("ZoneSwitchTest: " + checks + " provera prošlo.");
+        System.out.println("ZoneSwitchTest: " + checks + " checks passed.");
     }
 
     private static long at(TimeZone tz, int y, int mo, int d, int h, int mi) {

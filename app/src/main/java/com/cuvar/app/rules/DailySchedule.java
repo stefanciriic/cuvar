@@ -8,15 +8,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Period u izabranim danima u nedelji po vremenu telefona; kraj nije uključen. */
+/** Period on chosen weekdays by phone time; end is excluded. */
 public final class DailySchedule {
-    /** Dani kao bitovi: 0 = ponedeljak … 6 = nedelja. */
+    /** Days as bits: 0 = Monday … 6 = Sunday. */
     public static final int ALL_DAYS = 0b1111111;
     public static final int WORK_DAYS = 0b0011111;
     public static final int WEEKEND = 0b1100000;
     public static final String[] DAY_NAMES = {"pon", "uto", "sre", "čet", "pet", "sub", "ned"};
 
-    /** Jedan vremenski režim sa sopstvenim periodom, aplikacijama i domenima. */
+    /** One time mode with its own period, apps and domains. */
     public static final class Rule {
         public final String id;
         public String name;
@@ -25,8 +25,8 @@ public final class DailySchedule {
         public int end;
         public int days = ALL_DAYS;
         /**
-         * Stari režim „van perioda traži dnevnu šifru“. Više se ne podešava: Store ga pri učitavanju
-         * pretvara u zaključavanje (CodeRegimeMigration), pa je posle toga uvek false.
+         * The old mode "asks for the daily code outside the period". No longer configurable: Store turns it
+         * into a lock on load (CodeRegimeMigration), so afterwards it is always false.
          */
         public boolean code;
         public final Set<String> apps = new LinkedHashSet<>();
@@ -40,7 +40,7 @@ public final class DailySchedule {
             this.end = end;
         }
 
-        /** Period koji prelazi ponoć pripada danu u kome je počeo. */
+        /** A period crossing midnight belongs to the day it started on. */
         public boolean active(int minute, int day) {
             if (!enabled || !contains(start, end, minute)) return false;
             boolean afterMidnight = start > end && minute < end;
@@ -55,7 +55,7 @@ public final class DailySchedule {
             return DailySchedule.label(start) + "–" + DailySchedule.label(end);
         }
 
-        /** "radnim danima", "svakog dana" ili "pon, sre, pet". */
+        /** "radnim danima", "svakog dana" or "pon, sre, pet". */
         public String daysLabel() {
             if (days == ALL_DAYS) return "svakog dana";
             if (days == WORK_DAYS) return "radnim danima";
@@ -79,19 +79,19 @@ public final class DailySchedule {
         return String.format(Locale.ROOT, "%02d:%02d", minute / 60, minute % 60);
     }
 
-    /** Prvi uključen režim koji u datom minutu i danu (0 = ponedeljak) blokira aplikaciju, ili null. */
+    /** First enabled mode that blocks the app at the given minute and day (0 = Monday), or null. */
     public static Rule blockingApp(List<Rule> rules, String pkg, int minute, int day) {
         for (Rule r : rules) if (r.active(minute, day) && r.apps.contains(pkg)) return r;
         return null;
     }
 
-    /** Prvi uključen režim koji u datom minutu i danu blokira host (i poddomene), ili null. */
+    /** First enabled mode that blocks the host (and subdomains) at the given minute and day, or null. */
     public static Rule blockingSite(List<Rule> rules, String host, int minute, int day) {
         for (Rule r : rules) if (r.active(minute, day) && matchDomain(host, r.sites) != null) return r;
         return null;
     }
 
-    /** Najduži domen sa liste koji pokriva host (npr. m.youtube.com -> youtube.com) ili null. */
+    /** Longest domain on the list that covers the host (e.g. m.youtube.com -> youtube.com), or null. */
     public static String matchDomain(String host, Collection<String> domains) {
         String best = null;
         for (String d : domains) {
@@ -113,7 +113,7 @@ public final class DailySchedule {
         return c;
     }
 
-    /** Cela nedelja je bitna: ponedeljak 00–01 nije deo ponedeljka 23–02. */
+    /** The whole week matters: Monday 00–01 is not part of Monday 23–02. */
     public static boolean coversWeek(Rule a, Rule b) {
         for (int day = 0; day < 7; day++) {
             for (int minute = 0; minute < 1440; minute++) {
@@ -123,7 +123,7 @@ public final class DailySchedule {
         return true;
     }
 
-    /** Da li a već sadrži sva ograničenja b, uključujući šifru van perioda. */
+    /** Whether a already contains all restrictions of b, including the code outside the period. */
     public static boolean covers(Rule a, Rule b) {
         if (!b.enabled) return true;
         if (!a.enabled || (b.code && !a.code) || !a.apps.containsAll(b.apps)) return false;
@@ -132,9 +132,9 @@ public final class DailySchedule {
     }
 
     /**
-     * Do jutra važi unija starih i novih ograničenja. Kada se unija ne može predstaviti
-     * jednim periodom, zadržavaju se oba segmenta sa istim id-em. Ne spajaju se odvojeno
-     * dani, periodi i aplikacije jer bi to izgubilo njihovu međusobnu vezu.
+     * Until morning the union of old and new restrictions applies. When the union can't be expressed as
+     * one period, both segments are kept with the same id. Days, periods and apps are not merged
+     * separately, because that would lose the link between them.
      */
     public static List<Rule> tighten(List<Rule> existing, List<Rule> desired) {
         List<Rule> out = new ArrayList<>();

@@ -12,7 +12,7 @@ import java.util.TimeZone;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Pouzdano vreme: meri se od paljenja telefona, pa pomeranje sata ne menja pravila. */
+/** Trusted time: measured from phone boot, so moving the clock doesn't change the rules. */
 public final class Clock {
     private final Store store;
 
@@ -21,18 +21,18 @@ public final class Clock {
     }
 
     android.content.ContentResolver resolver;
-    long clockOff;             // pouzdano vreme = vreme od paljenja + clockOff
-    long clockSaved;           // kada je pouzdano vreme poslednji put sačuvano (vreme od paljenja)
-    long skewSaved;            // koliko je sat telefona bio pomeren pri poslednjem čuvanju
-    TimeZone zone;             // vremenska zona koja važi
-    String pendingZone;        // nova zona koja čeka sledećih 06:00 (ili null)
-    long pendingAt;            // kad zona na čekanju počinje da važi (pouzdano vreme)
+    long clockOff;             // trusted time = time since boot + clockOff
+    long clockSaved;           // when trusted time was last saved (time since boot)
+    long skewSaved;            // how far the phone clock was shifted at the last save
+    TimeZone zone;             // time zone in effect
+    String pendingZone;        // new zone waiting for the next 06:00 (or null)
+    long pendingAt;            // when the pending zone takes effect (trusted time)
 
     /**
-     * U jednom paljenju telefona vreme se meri od paljenja, pa pomeranje sata ne skraćuje režim
-     * i ne donosi novu šifru ranije. Pamti se i koliko je sat telefona ručno pomeren u odnosu na
-     * pouzdano vreme, pa ni pomeranje sata pa restart ne pomaže: posle paljenja se ta razlika oduzme.
-     * Kad je uključeno automatsko vreme (sa mreže), sat telefona je pouzdan i prati se.
+     * Within one phone boot, time is measured from boot, so moving the clock doesn't shorten a mode
+     * or bring a new code earlier. How far the phone clock was manually shifted from trusted time is also
+     * remembered, so moving the clock then restarting doesn't help either: the difference is subtracted
+     * after boot. When automatic (network) time is on, the phone clock is trusted and followed.
      */
     void startClock() {
         JSONObject o = Store.parse(store.sp.getString("clock", "{}"));
@@ -44,7 +44,7 @@ public final class Clock {
         } else {
             clockOff = TrustedClock.offsetAfterBoot(wall, el, o.optLong("last", 0L), o.optLong("skew", 0L), wallTrusted(wall));
         }
-        // Zona i ona na čekanju se pamte i posle restarta; promena zone ide preko zone() tek od 06:00.
+        // The zone and the pending one survive a restart too; a zone change goes via zone() only from 06:00.
         zone = TimeZone.getTimeZone(o.optString("zone", TimeZone.getDefault().getID()));
         pendingZone = o.has("pzone") ? o.optString("pzone") : null;
         pendingAt = o.optLong("pat", 0L);
@@ -68,12 +68,12 @@ public final class Clock {
             }
             store.sp.edit().putString("clock", o.toString()).apply();
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+            // put with a valid key and value does not throw; the data stays as it was
         }
         clockSaved = el;
     }
 
-    /** Pouzdano trenutno vreme u milisekundama. */
+    /** Trusted current time in milliseconds. */
     public long now() {
         synchronized (store) {
             long el = SystemClock.elapsedRealtime();
@@ -88,7 +88,7 @@ public final class Clock {
     long autoTimeAt = -1;
     boolean autoTime;
 
-    /** Da li telefon uzima vreme sa mreže (provera najviše jednom u 10 s). */
+    /** Whether the phone takes time from the network (checked at most once every 10 s). */
     boolean autoTime() {
         long el = SystemClock.elapsedRealtime();
         if (autoTimeAt < 0 || el - autoTimeAt > 10000L) {
@@ -103,21 +103,21 @@ public final class Clock {
     }
 
     /**
-     * Da li se sat telefona može pratiti: uključeno je automatsko vreme i (Android 13+) vreme sa mreže se
-     * slaže sa satom telefona. Bez toga ručno pomeren sat pa automatsko vreme u avionskom režimu ne bi prošlo.
-     * Rezultat se kešira 10 s, a pomeranje sata ga poništava.
+     * Whether the phone clock can be followed: automatic time is on and (Android 13+) network time
+     * matches the phone clock. Without this, a manual shift followed by automatic time in airplane
+     * mode would slip by. The result is cached for 10 s, and moving the clock invalidates it.
      */
     boolean wallTrusted(long wall) {
         if (!autoTime()) return false;
         if (Build.VERSION.SDK_INT < 33) return true;
         long el = SystemClock.elapsedRealtime();
-        // Keš 10 s, ali samo dok se sat telefona nije pomerio u odnosu na vreme od paljenja.
+        // 10 s cache, but only while the phone clock hasn't moved relative to time since boot.
         if (trustAt >= 0 && el - trustAt <= 10000L && Math.abs(wall - trustWall - (el - trustAt)) < 1000L) return trusted;
         boolean ok;
         try {
             ok = TrustedClock.networkAgrees(wall, SystemClock.currentNetworkTimeClock().millis());
         } catch (Throwable t) {
-            ok = false; // nema vremena sa mreže (DateTimeException) ili drugi problem
+            ok = false; // no network time (DateTimeException) or another problem
         }
         trusted = ok;
         trustAt = el;
@@ -130,12 +130,12 @@ public final class Clock {
     private boolean trusted;
 
     /**
-     * Vremenska zona: svaka promena (i automatska, putovanje) važi tek od sledećih 06:00 po dosadašnjoj
-     * zoni. Ručna zona se ne prati.
+     * Time zone: every change (including automatic, travel) applies only from the next 06:00 by the previous
+     * zone. A manual zone is not followed.
      */
     TimeZone zone() {
         synchronized (store) {
-            // brz put: zona se ne razlikuje od sistemske i ništa ne čeka
+            // fast path: the zone doesn't differ from the system one and nothing is pending
             if (pendingZone == null && TimeZone.getDefault().getID().equals(zone.getID())) return zone;
             ZoneSwitch.State st = ZoneSwitch.next(zone.getID(), TimeZone.getDefault().getID(), autoZone(),
                     pendingZone, pendingAt, now(), zone);

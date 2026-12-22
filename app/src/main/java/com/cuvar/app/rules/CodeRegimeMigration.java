@@ -8,29 +8,29 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * Jednom: režim „van perioda traži dnevnu šifru“ više ne postoji. Ono što je on držao zaključanim van
- * svog vremena postaje obično zaključavanje (aplikacija) ili stalna blokada (sajt), pa se ništa ne olakšava.
- * Isključen režim sa šifrom samo gubi šifru, jer ni pre nije zaključavao.
+ * Once: the mode "asks for the daily code outside the period" no longer exists. What it kept locked
+ * outside its time becomes a normal lock (app) or a permanent block (site), so nothing gets looser.
+ * A disabled mode with a code just loses the code, since it didn't lock before either.
  */
 public final class CodeRegimeMigration {
     private CodeRegimeMigration() {
     }
 
-    /** Šta treba zaključati: aplikacije (lock) i sajtove (limit 0 = uvek blokiran). */
+    /** What to lock: apps (lock) and sites (limit 0 = always blocked). */
     public static final class Result {
         public final Set<String> lockApps = new HashSet<>();
         public final Set<String> blockSites = new HashSet<>();
-        /** Da li je bilo režima sa šifrom (posle poziva ih više nema). */
+        /** Whether there were modes with a code (there are none after the call). */
         public boolean changed;
     }
 
     /**
-     * Menja režime na mestu (code = false) i vraća šta treba zaključati.
+     * Changes the modes in place (code = false) and returns what to lock.
      *
-     * @param schedules režimi (podešeni ili važeći)
-     * @param codeFree  aplikacije koje su van režima bile slobodne (sa njima i njihov povezan sajt)
-     * @param siteKeys  sajtovi sa sopstvenim pravilom; onaj koji pokriva sajt zaključane aplikacije i sam se blokira
-     * @param domainsOf povezani sajtovi aplikacije
+     * @param schedules modes (configured or in effect)
+     * @param codeFree  apps that were free outside modes (along with their linked site)
+     * @param siteKeys  sites with their own rule; one covering a locked app's site is blocked itself too
+     * @param domainsOf linked sites of an app
      */
     public static Result migrate(List<DailySchedule.Rule> schedules, Set<String> codeFree, Collection<String> siteKeys,
                                  Function<String, ? extends Collection<String>> domainsOf) {
@@ -43,7 +43,7 @@ public final class CodeRegimeMigration {
             for (String pkg : r.apps) if (!codeFree.contains(pkg)) out.lockApps.add(pkg);
             for (String site : r.sites) if (!freed(site, codeFree, domainsOf)) out.blockSites.add(site);
         }
-        // Kao „Zaključaj“ u kartici aplikacije: i sopstveno pravilo njenog sajta postaje stalna blokada.
+        // Like „Zaključaj“ in the app card: its site's own rule also becomes a permanent block.
         for (String pkg : out.lockApps) {
             for (String base : domainsOf.apply(pkg)) {
                 for (String k : siteKeys) if (covers(base, k)) out.blockSites.add(k);
@@ -52,7 +52,7 @@ public final class CodeRegimeMigration {
         return out;
     }
 
-    /** Sajt aplikacije koja je van režima bila slobodna bio je slobodan i sam. */
+    /** The site of an app that was free outside modes was free too. */
     private static boolean freed(String site, Set<String> codeFree, Function<String, ? extends Collection<String>> domainsOf) {
         for (String pkg : codeFree) {
             for (String d : domainsOf.apply(pkg)) if (covers(d, site)) return true;

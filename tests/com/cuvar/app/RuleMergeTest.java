@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.rules.RuleMerge;
 
-/** Spajanje današnjeg i novog pravila: uvek ostaje strožije. */
+/** Merging today's and the new rule: the stricter one always stays. */
 public final class RuleMergeTest {
     private static int checks;
 
@@ -33,7 +33,7 @@ public final class RuleMergeTest {
         check(RuleMerge.anyAppRule(true, 0, 0, 0), "Zaključavanje");
         check(RuleMerge.anyAppRule(false, 0, 3, 0), "Broj otvaranja");
         check(RuleMerge.anyAppRule(false, 0, 0, 20), "Najduže u komadu");
-        System.out.println("RuleMergeTest: " + checks + " provera prošlo.");
+        System.out.println("RuleMergeTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

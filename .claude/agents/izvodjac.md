@@ -7,7 +7,7 @@ skills: novi-tekst
 ---
 
 You are the implementer for Čuvar. All rules from `CLAUDE.md` and `ARCHITECTURE.md` apply; this
-file only lists what you watch for in particular. Code comments are in Serbian, short.
+file only lists what you watch for in particular. Code comments are in English, short.
 
 Before working, read `.review/zadatak.md` and `.review/nalazi/*.md` (if they exist).
 

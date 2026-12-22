@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Početak novog zadatka: stari .review fajlovi idu u .review/arhiva/<vreme>/, pravi se prazan zadatak.md.
-# Upotreba: tools/review-novi.sh "Kratak naslov zadatka"
+# Start of a new task: old .review files go to .review/arhiva/<time>/ and an empty zadatak.md is made.
+# Usage: tools/review-novi.sh "Short task title"
 set -uo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .review/nalazi
 if ls .review/*.md .review/nalazi/*.md >/dev/null 2>&1; then
   a=".review/arhiva/$(date +%Y-%m-%d-%H%M%S)"; mkdir -p "$a"
   mv .review/*.md "$a"/ 2>/dev/null; [ -n "$(ls .review/nalazi)" ] && mv .review/nalazi "$a"/ && mkdir -p .review/nalazi
-  echo "Arhivirano u $a"
+  echo "Archived to $a"
 fi
 cat > .review/zadatak.md <<Z
-# ${1:-Zadatak}
+# ${1:-Task}
 
-Šta se radi i zašto:
+What is done and why:
 
-Šta korisnik treba da vidi posle izmene:
+What the user should see after the change:
 
-Granice (šta se ne dira):
+Limits (what is not touched):
 Z
-echo "Napravljen .review/zadatak.md. Obavezni pregledači se vide posle izmene: tools/review-ok.sh ih ispisuje."
+echo "Created .review/zadatak.md. Required reviewers show up after the change: tools/review-stanje.sh lists them."

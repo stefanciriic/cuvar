@@ -25,8 +25,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Vremenski režimi. Bez "id" u intent-u prikazuje listu režima; sa "id" uređuje jedan režim
- * sa sopstvenim periodom, aplikacijama i domenima.
+ * Time modes. Without "id" in the intent it shows the list of modes; with "id" it edits one mode
+ * with its own period, apps and domains.
  */
 public class ScheduleActivity extends SubActivity {
     private static final String EXTRA_ID = "id";
@@ -51,7 +51,7 @@ public class ScheduleActivity extends SubActivity {
     }
 
     private LinearLayout page(String title, String sub) {
-        // Posle izmene (npr. "Ukloni") ekran se crta ponovo: ostaje na istom mestu, ne skače na vrh.
+        // After a change (e.g. "Ukloni") the screen is redrawn: it stays in place, does not jump to the top.
         int y = scroll == null ? 0 : scroll.getScrollY();
         scroll = new ScrollView(this);
         scroll.setBackgroundColor(Ui.BG);
@@ -81,7 +81,7 @@ public class ScheduleActivity extends SubActivity {
         List<DailySchedule.Rule> rules = new ArrayList<>(store.modes.schedules());
         Set<String> listed = new HashSet<>();
         for (DailySchedule.Rule r : rules) listed.add(r.id);
-        // Zakazano brisanje ne sme sakriti režim koji još blokira.
+        // A scheduled deletion must not hide a mode that is still blocking.
         for (DailySchedule.Rule r : store.modes.schedulesNow()) if (listed.add(r.id)) rules.add(r);
         content.addView(Ui.section(this, "Tvoji režimi"), Ui.fill(this, 26));
         if (rules.isEmpty()) empty("Još nema režima.");
@@ -103,7 +103,7 @@ public class ScheduleActivity extends SubActivity {
                 13, Ui.MUTED, false), Ui.fill(this, 24));
     }
 
-    /** Kartica režima: naziv i stanje u prvom redu, period i dani ispod, pa broj aplikacija i sajtova. */
+    /** Mode card: name and state in the first row, period and days below, then count of apps and sites. */
     private View ruleCard(DailySchedule.Rule r) {
         List<DailySchedule.Rule> effective = effectiveRules(r.id);
         DailySchedule.Rule desired = store.modes.schedule(r.id);
@@ -220,7 +220,7 @@ public class ScheduleActivity extends SubActivity {
         content.addView(Ui.text(this, "Režim blokira samo u svom periodu. Da aplikacija bude zaključana i ostatak dana, "
                 + "uključi joj „Zaključaj“ na ekranu Pravila.", 13, Ui.MUTED, false), Ui.fill(this, 8));
 
-        // Stavke uklonjene iz podešavanja koje važe do 06:00 ostaju na listi, sa oznakom.
+        // Items removed from settings that apply until 06:00 stay on the list, marked.
         Set<String> appsNow = new HashSet<>(), sitesNow = new HashSet<>();
         for (DailySchedule.Rule r : effective) {
             appsNow.addAll(r.apps);
@@ -277,7 +277,7 @@ public class ScheduleActivity extends SubActivity {
         content.addView(delete, Ui.fill(this, 28));
     }
 
-    /** Naslov liste sa brojem stavki. */
+    /** List title with the number of items. */
     private void heading(String title, int n) {
         LinearLayout row = Ui.row(this);
         row.addView(Ui.text(this, title, 18, Ui.INK, true));
@@ -295,8 +295,8 @@ public class ScheduleActivity extends SubActivity {
     }
 
     /**
-     * Red stavke: ikonica, naziv i malo dugme. Ceo red se ne tapka, da se stavka ne ukloni slučajno.
-     * Stavka koja je uklonjena a još važi nudi "Vrati" (pooštravanje, važi odmah).
+     * Item row: icon, name and a small button. The whole row is not tappable, so nothing is removed by
+     * accident. An item that was removed but still applies offers "Vrati" (tightening, applies at once).
      */
     private void itemRow(LinearLayout group, View icon, String name, boolean leaving, Runnable remove, Runnable restore) {
         divider(group);
@@ -327,7 +327,7 @@ public class ScheduleActivity extends SubActivity {
         group.addView(row, Ui.fill(this, 0));
     }
 
-    /** Red za dodavanje na dnu liste, u boji akcenta. */
+    /** The row for adding at the bottom of the list, in the accent color. */
     private void addRow(LinearLayout group, String label, Runnable run) {
         divider(group);
         TextView add = Ui.text(this, label, 16, Ui.ACCENT, true);
@@ -352,12 +352,12 @@ public class ScheduleActivity extends SubActivity {
             image.setImageDrawable(pm.getApplicationIcon(pkg));
             return image;
         } catch (Exception ignored) {
-            // aplikacija nije instalirana: prvo slovo umesto ikonice
+            // the app is not installed: first letter instead of the icon
             return letterIcon(label);
         }
     }
 
-    /** Krug sa prvim slovom (sajt ili aplikacija bez ikonice). */
+    /** A circle with the first letter (a site or an app without an icon). */
     private View letterIcon(String name) {
         String letter = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
         TextView t = Ui.text(this, "", 16, Ui.ACCENT, true);
@@ -367,7 +367,7 @@ public class ScheduleActivity extends SubActivity {
         return t;
     }
 
-    /** Izlazak iz režima van 06:00–10:00 je odbijen: ekran se vraća na sačuvano stanje. */
+    /** Leaving a mode outside 06:00–10:00 was refused: the screen returns to the saved state. */
     private void refused() {
         Ui.toast(this, "Izlazak iz režima (uklanjanje, isključivanje, kraći period, manje dana) može da se zatraži samo od 06:00 do 10:00, a važi sutra u 06:00.");
         render();
@@ -454,7 +454,7 @@ public class ScheduleActivity extends SubActivity {
                 Ui.toast(this, "Nije moguće učitati aplikacije");
                 return;
             }
-            // Već izabrane na vrh, ostale po abecedi.
+            // Already chosen ones on top, the rest alphabetically.
             List<AppPicker.App> sorted = new ArrayList<>(items);
             sorted.sort((a, b) -> Boolean.compare(!rule.apps.contains(a.pkg), !rule.apps.contains(b.pkg)));
             showAppPicker(rule, sorted);

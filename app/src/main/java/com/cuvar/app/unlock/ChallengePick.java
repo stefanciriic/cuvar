@@ -3,9 +3,9 @@ package com.cuvar.app.unlock;
 import java.util.Random;
 
 /**
- * Bira šta se rešava za sledeći pokušaj otključavanja. Kod "games" i "mix" nikad isto kao prošli put;
- * izabrana pitalica ili konkretna igrica ostaje ista. Bez Android klasa (tests/ChallengePickTest).
- * Vrednosti su iste kao Ui.CHALLENGE_QUIZ, Ui.CHALLENGE_GAMES i Ui.CHALLENGE_MIX.
+ * Picks what is solved for the next unlock attempt. For "games" and "mix" never the same as last
+ * time; a chosen quiz or specific game stays the same. No Android classes (tests/ChallengePickTest).
+ * Values are the same as Ui.CHALLENGE_QUIZ, Ui.CHALLENGE_GAMES and Ui.CHALLENGE_MIX.
  */
 public final class ChallengePick {
     public static final String QUIZ = "quiz";
@@ -15,18 +15,18 @@ public final class ChallengePick {
     private ChallengePick() {
     }
 
-    /** Sledeći izazov: QUIZ ili jedna od igrica iz games. last je prošli izbor (null ako ga nema). */
+    /** Next challenge: QUIZ or one of the games from games. last is the previous pick (null if none). */
     public static String pick(String challenge, String[] games, String last, Random r) {
         if (GAMES.equals(challenge)) return otherGame(games, last, r);
         if (MIX.equals(challenge)) {
-            // Posle pitalica uvek igrica; inače otprilike pola-pola, ali ne ista igrica.
+            // After a quiz always a game; otherwise about half and half, but not the same game.
             if (QUIZ.equals(last) || r.nextBoolean()) return otherGame(games, last, r);
             return QUIZ;
         }
         return challenge;
     }
 
-    /** Nasumična igrica, različita od last kad lista ima više od jedne. */
+    /** Random game, different from last when the list has more than one. */
     private static String otherGame(String[] games, String last, Random r) {
         if (games.length == 1) return games[0];
         int skip = -1;

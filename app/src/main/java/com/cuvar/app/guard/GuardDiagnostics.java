@@ -11,8 +11,8 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 
 /**
- * Lokalna dijagnostika: greška se upiše u logcat (najviše jednom u minutu po mestu) i u dnevnik na telefonu.
- * Nikad poruka greške, adrese, paketi ni sadržaj ekrana (vidi ErrorLog).
+ * Local diagnostics: an error goes to logcat (at most once a minute per place) and to an on-phone
+ * log. Never the error message, addresses, packages or screen content (see ErrorLog).
  */
 public final class GuardDiagnostics {
     private static final String FILE = "cuvar_errors";
@@ -23,12 +23,12 @@ public final class GuardDiagnostics {
     private static ErrorLog log;
     private static long savedAt;
     private static boolean dirty;
-    /** Sat za prikaz u dnevniku; servis ga zameni pouzdanim satom (store.now()) čim se pokrene. */
+    /** Clock shown in the log; the service swaps it for the trusted one (store.now()) once started. */
     private static volatile LongSupplier clock = System::currentTimeMillis;
 
     private GuardDiagnostics() { }
 
-    /** Poziva se jednom, na pokretanju procesa. Poseban fajl, da oštećena podešavanja ne pokvare dnevnik. */
+    /** Called once, at process start. A separate file, so corrupted settings don't break the log. */
     public static synchronized void init(Context c) {
         if (prefs != null) return;
         try {
@@ -55,7 +55,8 @@ public final class GuardDiagnostics {
                 + " @" + ErrorLog.frame(error));
     }
 
-    /** Beleška bez greške (npr. zavesa skinuta bez blokade); detail su samo šifre, nikad paket, adresa ni tekst. */
+    /** Note without an error (e.g. curtain lifted without a block);
+     *  detail is only codes, never a package, address or text. */
     public static synchronized void note(String where, String type, String detail) {
         if (log == null) return;
         log.record(where, type, detail, now());
@@ -63,13 +64,13 @@ public final class GuardDiagnostics {
         if (SystemClock.elapsedRealtime() - savedAt >= SAVE_EVERY_MS) save(false);
     }
 
-    /** Neuhvaćen pad: upisuje se odmah (commit), jer proces posle toga nestaje. */
+    /** Uncaught crash: written at once (commit), because the process disappears afterwards. */
     public static synchronized void crash(Throwable error) {
         record("crash", error);
         save(true);
     }
 
-    /** Upisuje ono što nije sačuvano (npr. kad se servis gasi). */
+    /** Writes what hasn't been saved (e.g. when the service shuts down). */
     public static synchronized void flush() {
         if (dirty) save(false);
     }
@@ -94,7 +95,7 @@ public final class GuardDiagnostics {
         try {
             return clock.getAsLong();
         } catch (Throwable ignored) {
-            return System.currentTimeMillis(); // samo za prikaz u dnevniku, ne za pravila
+            return System.currentTimeMillis(); // only for display in the log, not for rules
         }
     }
 

@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.web.WebAddress;
 
-/** Zaobilazne adrese vode na pravi sajt. */
+/** Bypass addresses lead to the real site. */
 public final class WebAddressTest {
     private static int checks;
 
@@ -26,7 +26,7 @@ public final class WebAddressTest {
         eq("https://x@www.google.com/amp/s/www.reddit.com/r/x", "https://www.reddit.com/r/x", "AMP sa korisnikom");
         eq("https://a@yewtu.be:443/watch", "https://youtube.com/watch", "Korisnik i port");
         check(WebAddress.real(null) == null, "Prazno");
-        System.out.println("Prošlo: " + checks + " provera.");
+        System.out.println("WebAddressTest: " + checks + " checks passed.");
     }
 
     private static void eq(String in, String want, String what) {

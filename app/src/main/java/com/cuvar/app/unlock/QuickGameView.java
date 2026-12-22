@@ -15,14 +15,14 @@ import android.widget.TextView;
 
 import java.util.Random;
 
-/** Ekran kratkih igrica (Strelice, Boje, Uljez, Pamćenje, Niz): na ekranu blokade i za probu iz Podešavanja. */
+/** Screen of quick games (Strelice, Boje, Uljez, Pamćenje, Niz): on block screen and Settings trial. */
 public final class QuickGameView {
     private static final Random RANDOM = new Random();
 
     private QuickGameView() {
     }
 
-    /** Kratka igrica za izbor iz podešavanja (Ui.CHALLENGE_...); null za pitalice, brojeve i nasumično. */
+    /** The quick game for a choice from settings (Ui.CHALLENGE_...); null for quizzes, numbers and random. */
     public static QuickGame.Kind kind(String challenge) {
         if (Ui.CHALLENGE_ARROWS.equals(challenge)) return QuickGame.Kind.ARROW;
         if (Ui.CHALLENGE_COLOR.equals(challenge)) return QuickGame.Kind.COLOR;
@@ -32,7 +32,7 @@ public final class QuickGameView {
         return null;
     }
 
-    /** Naslov igrice (za podešavanja). */
+    /** Game title (for settings). */
     public static String name(QuickGame.Kind kind) {
         if (kind == QuickGame.Kind.ARROW) return "Igrica: strelice";
         if (kind == QuickGame.Kind.COLOR) return "Igrica: boje";
@@ -45,13 +45,13 @@ public final class QuickGameView {
         NumberGameView.practice(a, (c, h, area, onPass) -> show(c, h, area, onPass, null, kind, 0));
     }
 
-    /** Nova partija; greška ili isteklo vreme daje novu partiju istog nivoa. */
+    /** New round; a mistake or timeout gives a new round of the same level. */
     public static void show(final Context c, final Handler h, final LinearLayout area, final Runnable onPass,
                             String notice, final QuickGame.Kind kind, final int level) {
         show(c, h, area, onPass, notice, kind, level, null);
     }
 
-    /** Kao gore; kad lost nije null, poraz zove lost umesto nove partije iste igrice. */
+    /** As above; when lost is not null, a loss calls lost instead of a new round of the same game. */
     public static void show(final Context c, final Handler h, final LinearLayout area, final Runnable onPass,
                             String notice, final QuickGame.Kind kind, final int level, final NumberGameView.Lost lost) {
         final QuickGame game = new QuickGame(kind, level, RANDOM, SystemClock.elapsedRealtime());
@@ -77,7 +77,7 @@ public final class QuickGameView {
         area.addView(board, Ui.fill(c, 12));
 
         final Runnable[] draw = new Runnable[1];
-        // Dok se polja pokazuju (Pamćenje, Niz), tapovi se ne broje.
+        // While the fields are being shown (Pamćenje, Niz), taps do not count.
         final boolean[] showing = {false};
         draw[0] = () -> {
             final QuickGame.Round round = game.round();
@@ -104,7 +104,7 @@ public final class QuickGameView {
         };
         draw[0].run();
 
-        // Odbrojavanje dok je igrica na ekranu; posle isteka nova partija (ili lost).
+        // Countdown while the game is on screen; after it expires a new round (or lost).
         h.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -133,7 +133,7 @@ public final class QuickGameView {
         boolean still();
     }
 
-    /** Pokaže polja koja treba zapamtiti (sva odjednom ili jedno po jedno), pa ih sakrije. */
+    /** Shows the fields to remember (all at once or one by one), then hides them. */
     private static void reveal(final Context c, final Handler h, final QuickGame.Round r, final View[] cells,
                                final boolean[] showing, final Still still) {
         showing[0] = true;

@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.guard.SystemScreens;
 
-/** Ekrani poziva i podešavanja, i pominjanje Čuvara na ekranu. */
+/** Call and settings screens, and mentions of Čuvar on screen. */
 public final class SystemScreensTest {
     private static int checks;
 
@@ -40,7 +40,7 @@ public final class SystemScreensTest {
         check(!SystemScreens.namesGuard("Čuvar ekrana"), "Čuvar ekrana nije Čuvar");
         check(!SystemScreens.namesGuard("Чувар екрана"), "Чувар екрана није Чувар");
         check(SystemScreens.namesGuard("Čuvar ekrana, Čuvar"), "Oba na istom ekranu");
-        System.out.println("SystemScreensTest: " + checks + " provera prošlo.");
+        System.out.println("SystemScreensTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

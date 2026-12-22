@@ -34,8 +34,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Sva pravila na jednom mestu: za svaku aplikaciju i sajt piše u kojim režimima je blokirana
- * i šta važi ostatak dana (zaključavanje, dnevni limit). Tap otvara sva podešavanja te stavke.
+ * All rules in one place: for every app and site it says in which modes it is blocked
+ * and what applies the rest of the day (lock, daily limit). A tap opens all settings of the item.
  */
 public class RulesActivity extends SubActivity {
 
@@ -77,7 +77,7 @@ public class RulesActivity extends SubActivity {
         List<DailySchedule.Rule> next = store.modes.schedules();
         PackageManager pm = getPackageManager();
 
-        // 1. Šta važi upravo sada.
+        // 1. What applies right now.
         content.addView(Ui.section(this, "Sada"), Ui.fill(this, 22));
         LinearLayout now = Ui.card(this);
         boolean any = false;
@@ -97,7 +97,7 @@ public class RulesActivity extends SubActivity {
                 : "Zaključano se otvara dnevnom šifrom od 17:00 do 22:00", 13, Ui.MUTED, false), Ui.fill(this, 6));
         content.addView(now, Ui.fill(this, 8));
 
-        // 2. Režimi, svaki jednom (i isključeni), sa onim što blokira; stavke se dodaju u samom režimu.
+        // 2. Modes, each once (disabled ones too), with what they block; items are added in the mode itself.
         content.addView(Ui.section(this, "Režimi"), Ui.fill(this, 26));
         Set<String> shown = new HashSet<>();
         List<DailySchedule.Rule> all = new ArrayList<>(rules);
@@ -123,7 +123,7 @@ public class RulesActivity extends SubActivity {
             content.addView(work, Ui.fill(this, 8));
         }
 
-        // 3. Ceo dan: zaključavanja i limiti van režima.
+        // 3. All day: locks and limits outside modes.
         content.addView(Ui.section(this, "Ceo dan"), Ui.fill(this, 26));
         empty("Zaključavanje, dnevni limit i broj otvaranja, bez obzira na režime.");
         TextView add = Ui.button(this, "+ Dodaj aplikaciju ili sajt", true);
@@ -133,7 +133,7 @@ public class RulesActivity extends SubActivity {
         apps.addAll(store.appList());
         Set<String> sites = new LinkedHashSet<>(store.siteListNow());
         sites.addAll(store.siteList());
-        // Sajt povezan sa instaliranom aplikacijom ide u isti red kao aplikacija.
+        // A site linked to an installed app goes in the same row as the app.
         for (String dom : new ArrayList<>(sites)) {
             String pkg = installedApp(pm, dom);
             if (pkg != null) { apps.add(pkg); sites.remove(dom); }
@@ -153,7 +153,7 @@ public class RulesActivity extends SubActivity {
         sorted.sort((x, y) -> x[1].compareToIgnoreCase(y[1]));
         for (String[] x : sorted) {
             Drawable icon = null;
-            try { icon = pm.getApplicationIcon(x[0]); } catch (Exception ignored) { /* ikona nije obavezna */ }
+            try { icon = pm.getApplicationIcon(x[0]); } catch (Exception ignored) { /* the icon is not required */ }
             String dom = store.linkedSite(x[0]);
             Has has = r -> r.apps.contains(x[0]) || covers(dom, r.sites);
             List<String> cur = appChips(x[0], true);
@@ -178,7 +178,7 @@ public class RulesActivity extends SubActivity {
         startActivity(new Intent(this, ScheduleActivity.class).putExtra("id", id));
     }
 
-    /** Kartica režima: naziv i vreme, pa šta blokira; stavke koje otpadaju od sutra su označene. */
+    /** Mode card: name and time, then what it blocks; items dropping off from tomorrow are marked. */
     private View regimeCard(DailySchedule.Rule r, DailySchedule.Rule d, PackageManager pm) {
         LinearLayout card = Ui.column(this);
         card.setBackground(Ui.pressable(Ui.CARD, Ui.SOFT, Ui.dp(this, 18)));
@@ -216,7 +216,7 @@ public class RulesActivity extends SubActivity {
         return card;
     }
 
-    /** Red u grupi „Ostatak dana“: ikona, naziv, kratka pravila i, ako ih ima, popuštanje od sutra. */
+    /** Row in the „Ostatak dana“ group: icon, name, short rules and, if any, loosening from tomorrow. */
     private LinearLayout addRow(LinearLayout group, String title, Drawable icon, List<String> cur, List<String> nxt,
                                 List<Line> day, View.OnClickListener onClick) {
         if (cur.isEmpty() && nxt.isEmpty()) return group;
@@ -241,9 +241,9 @@ public class RulesActivity extends SubActivity {
         return group;
     }
 
-    // ---------- Prikaz ----------
+    // ---------- Display ----------
 
-    /** Jedan red opisa: tekst i da li je naglašen (blokada) ili prigušen. */
+    /** One description line: the text and whether it is emphasized (block) or dimmed. */
     private static final class Line {
         public final String text;
         public final boolean strong;
@@ -259,8 +259,8 @@ public class RulesActivity extends SubActivity {
     }
 
     /**
-     * Redovi „Sada“ i „Danas“ iz važećih režima stavke i njenog zaključavanja (DayPlan). Prazno kad je ceo
-     * dan slobodna i limit nije potrošen. clock: {minut, dan u nedelji} po pouzdanom satu.
+     * The „Sada“ and „Danas“ lines from the item's active modes and its lock (DayPlan). Empty when the
+     * whole day is free and the limit is not used up. clock: {minute, day of week} by the trusted clock.
      */
     private static List<Line> dayLines(List<DailySchedule.Rule> rules, Has has, boolean locked, boolean spent, int[] clock) {
         List<DailySchedule.Rule> in = new ArrayList<>();
@@ -275,14 +275,14 @@ public class RulesActivity extends SubActivity {
         return out;
     }
 
-    /** U listi samo istaknut red „Sada“ (blokira režim ili potrošen limit); ceo „Danas“ je u kartici stavke. */
+    /** List shows only a highlighted „Sada“ line (mode or used-up limit); full „Danas“ is in the card. */
     private static List<Line> alertOnly(List<Line> day) {
         List<Line> out = new ArrayList<>();
         for (Line l : day) if (l.strong) out.add(l);
         return out;
     }
 
-    /** Nazivi stavki režima; aplikacija i njen povezan sajt su jedna stavka. */
+    /** Names of the modes' items; an app and its linked site are one item. */
     private Set<String> items(DailySchedule.Rule r, PackageManager pm, Set<String> out) {
         if (out == null) out = new LinkedHashSet<>();
         if (r == null) return out;
@@ -300,20 +300,20 @@ public class RulesActivity extends SubActivity {
         return out;
     }
 
-    /** Instalirana aplikacija povezana sa sajtom, ili null. */
+    /** Installed app linked to the site, or null. */
     private String installedApp(PackageManager pm, String domain) {
         for (String pkg : store.linkedApps(domain)) {
             try {
                 pm.getApplicationInfo(pkg, 0);
                 return pkg;
             } catch (Exception ignored) {
-                // aplikacija nije instalirana
+                // the app is not installed
             }
         }
         return null;
     }
 
-    /** Da li povezan sajt pokriva neki od sajtova (i poddomene). */
+    /** Whether a linked site covers any of the sites (subdomains too). */
     private static boolean covers(String base, Set<String> sites) {
         if (base == null) return false;
         for (String x : sites) if (Links.covers(base, x)) return true;
@@ -325,7 +325,7 @@ public class RulesActivity extends SubActivity {
         return false;
     }
 
-    /** "09–17" ili "22:30–06" i dani samo kad nisu svi. */
+    /** "09–17" or "22:30–06", with days only when not all of them. */
     private static String shortTime(DailySchedule.Rule r) {
         String t = hm(r.start) + "–" + hm(r.end);
         return r.days == DailySchedule.ALL_DAYS ? t : t + " " + r.daysLabel();
@@ -335,7 +335,7 @@ public class RulesActivity extends SubActivity {
         return minute % 60 == 0 ? String.format(Locale.ROOT, "%02d", minute / 60) : DailySchedule.label(minute);
     }
 
-    /** Ostatak pravila kao kratki delovi; odloženo popuštanje kao jedan red „Posle čekanja“. */
+    /** The rest of the rules as short parts; delayed loosening as one „Posle čekanja“ line. */
     private void restLines(List<Line> out, List<String> now, List<String> next) {
         String joined = android.text.TextUtils.join("  ·  ", now);
         if (!now.isEmpty()) out.add(new Line(joined, false));
@@ -366,7 +366,7 @@ public class RulesActivity extends SubActivity {
         return parts;
     }
 
-    /** Potrošnja danas, samo u važećem prikazu i samo kad je ima. */
+    /** Today's usage, only in the active view and only when there is some. */
     private static String used(long ms, boolean effective) {
         return effective && ms >= 60000L ? " (danas " + Ui.fmt(ms) + ")" : "";
     }
@@ -399,12 +399,12 @@ public class RulesActivity extends SubActivity {
         content.addView(Ui.text(this, text, 13, Ui.MUTED, false), Ui.fill(this, 10));
     }
 
-    // ---------- Izmena ----------
+    // ---------- Editing ----------
 
-    /** Štikle za režime u prozoru za izmenu; vraća ih da bi se pri čuvanju pročitale. */
+    /** Checkboxes for modes in the edit window; returns them so they can be read when saving. */
     private List<CheckRow> ruleChecks(LinearLayout box, List<DailySchedule.Rule> rules, Set<String> selectedIds,
                                       Set<String> enforcedIds) {
-        // Režimi se ovde samo prikazuju: stavka se dodaje i skida u samom režimu, da postoji jedno mesto za to.
+        // Modes are only shown here: items are added and removed in the mode itself, so there is one place.
         List<CheckRow> rows = new ArrayList<>();
         List<String> names = new ArrayList<>();
         for (DailySchedule.Rule r : rules) {
@@ -421,7 +421,7 @@ public class RulesActivity extends SubActivity {
         return rows;
     }
 
-    /** Posle čuvanja: odbijeno popuštanje (van 06–10) ili podsetnik da popuštanje čeka. */
+    /** After saving: rejected loosening (outside 06–10) or a reminder that loosening is waiting. */
     private void pendingToast(boolean ok) {
         if (!ok) busy();
         else if (!store.pendingChanges(getPackageManager()).isEmpty()) {
@@ -456,7 +456,7 @@ public class RulesActivity extends SubActivity {
         }
 
         LinearLayout box = Ui.column(this);
-        // Na vrhu: šta važi sada i ceo današnji dan, kao u listi „Ceo dan“.
+        // At the top: what applies now and the whole of today, as in the „Ceo dan“ list.
         boolean spent = store.appsOverLimit().contains(pkg) || (store.dayLimitApp(pkg)
                 && DayLimit.reached(store.dayLimits.dayLimit(), store.dayLimits.guardedToday()));
         List<Line> day = dayLines(rulesNow, r -> r.apps.contains(pkg) || covers(dom, r.sites), store.appLockNow(pkg), spent,
@@ -509,7 +509,7 @@ public class RulesActivity extends SubActivity {
                     Integer wantSession = Ui.nonNegativeNumber(session);
                     if (wantSession == null) return false;
                     int before = store.appLockLinked(pkg) ? 0 : store.appLimitLinked(pkg);
-                    // Limit aplikacije van ukupnog limita se ne sabira u zbir (vidi Store.limitsTotal).
+                    // The limit of an app outside the total limit is not added to the sum (see Store.limitsTotal).
                     if (!dayFree.isChecked() && !limitFits(limit, wantLock ? 0 : wantLimit, before, store.limitsTotal(pkg, null))) {
                         return false;
                     }
@@ -534,7 +534,7 @@ public class RulesActivity extends SubActivity {
                     saveGuarding(pkg, label, adding, ownRule, () -> {
                         if (!java.util.Objects.equals(wantSite, dom)) ok[0] &= store.setLink(pkg, wantSite);
                         ok[0] &= saveRules(rules, rows, pkg, false);
-                        // Odštiklan režim skida i sajt, ako je bio u njemu.
+                        // An unchecked mode removes the site too, if it was in it.
                         if (dom != null && dom.equals(wantSite)) {
                             for (int i = 0; i < rules.size(); i++) {
                                 if (rows.get(i).isChecked()) continue;
@@ -547,7 +547,7 @@ public class RulesActivity extends SubActivity {
                                 || wantSession != store.appSession(pkg)) {
                             ok[0] &= store.setApp(pkg, wantLock, wantLimit, wantOpens, wantSession);
                         }
-                        // Sopstveno pravilo sajta prati aplikaciju, da i ekran Sajtovi pokazuje isto.
+                        // The site's own rule follows the app, so the Sites screen shows the same.
                         if (dom != null && dom.equals(wantSite)) {
                             for (String x : siteRules) {
                                 if (wantLock) ok[0] &= store.setSite(x, 0);
@@ -576,7 +576,7 @@ public class RulesActivity extends SubActivity {
         sheet.show();
     }
 
-    /** Zbir dnevnih limita ne sme preći ukupni limit (ili 4 h); greška ispod polja ako bi prešao. */
+    /** The sum of daily limits must not exceed the total limit (or 4 h); error under the field if so. */
     private boolean limitFits(EditText field, int wanted, int before, int others) {
         int budget = store.limitBudget();
         if (DayLimit.allowedItemLimit(wanted, before, others, budget)) return true;
@@ -587,7 +587,7 @@ public class RulesActivity extends SubActivity {
         return false;
     }
 
-    /** Popuštanje je odbijeno: traži se samo ujutru. */
+    /** Loosening is rejected: it can be requested only in the morning. */
     private void busy() {
         Ui.toast(this, "Popuštanje pravila može da se zatraži samo od 06:00 do 10:00, a važi sutra u 06:00.");
     }
@@ -608,7 +608,7 @@ public class RulesActivity extends SubActivity {
         String key = ItemKey.site(domain);
 
         LinearLayout box = Ui.column(this);
-        // Na vrhu: šta važi sada i ceo današnji dan.
+        // At the top: what applies now and the whole of today.
         boolean spent = store.sitesOverLimit().contains(domain) || (store.dayLimitSite(domain) != null
                 && DayLimit.reached(store.dayLimits.dayLimit(), store.dayLimits.guardedToday()));
         List<Line> day = dayLines(store.modes.schedulesNow(), r -> DailySchedule.matchDomain(domain, r.sites) != null,
@@ -639,12 +639,12 @@ public class RulesActivity extends SubActivity {
                 .primary("Sačuvaj", () -> {
                     Integer wantLimit = Ui.nonNegativeNumber(limit);
                     if (wantLimit == null) return false;
-                    // Zaključaj: 0; limit > 0: limit; inače bez sopstvenog pravila (-1).
+                    // Lock: 0; limit > 0: limit; otherwise no rule of its own (-1).
                     int want = lock.isChecked() ? 0 : wantLimit > 0 ? wantLimit : -1;
-                    // Poddomen do limita roditelja troši roditeljsko vreme, pa ne povećava zbir.
+                    // A subdomain up to the parent's limit spends the parent's time, so it does not raise the sum.
                     int parent = store.parentSiteLimit(domain);
                     boolean nested = parent > 0 && want > 0 && want <= parent;
-                    // Limit sajta van ukupnog limita se ne sabira u zbir (vidi Store.limitsTotal).
+                    // The limit of a site outside the total limit is not added to the sum (see Store.limitsTotal).
                     if (!dayFree.isChecked() && !nested
                             && !limitFits(limit, want > 0 ? want : 0, Math.max(0, current), store.limitsTotal(null, domain))) {
                         return false;
@@ -679,7 +679,7 @@ public class RulesActivity extends SubActivity {
         sheet.show();
     }
 
-    /** Jedno dugme za dodavanje: aplikacija sa liste ili upisan sajt; sajt poznate aplikacije ide uz nju. */
+    /** One add button: an app from the list or a typed site; a known app's site goes with it. */
     private void addItem() {
         LinearLayout box = Ui.column(this);
         TextView app = Ui.button(this, "Izaberi aplikaciju", false);

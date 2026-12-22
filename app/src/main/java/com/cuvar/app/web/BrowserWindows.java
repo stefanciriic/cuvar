@@ -9,7 +9,7 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Prozori na ekranu: glavni prozor pregledača sa adresom i drugi prozori aplikacija (podeljen ekran). */
+/** Windows on screen: the main browser window with the address and other app windows (split screen). */
 public final class BrowserWindows {
     private final GuardService svc;
 
@@ -30,8 +30,9 @@ public final class BrowserWindows {
     }
 
     /**
-     * Prozor pregledača u kome je adresna traka. Kad je napred oblačić, meni ili savet pregledača (poseban mali
-     * prozor bez trake), traži se glavni prozor istog pregledača na ekranu. Ako ga nema, ostaje prednji prozor.
+     * The browser window with the address bar. When a browser bubble, menu or tip (a small separate window
+     * without the bar) is in front, the main window of the same browser is looked up on screen.
+     * If there is none, the front window stays.
      */
     public AccessibilityNodeInfo browserAddressRoot(AccessibilityNodeInfo root, String raw, String urlBarId) {
         if (hasNode(root, urlBarId)) return root;
@@ -60,8 +61,9 @@ public final class BrowserWindows {
     }
 
     /**
-     * Drugi prozor istog pregledača koji je već proveren (glavni prozor pročitan umesto oblačića)
-     * ili je samo njegov oblačić/meni bez adresne trake. Pravi drugi prozor pregledača (podeljen ekran) ima traku.
+     * Another window of the same browser already checked (main window read instead of the bubble)
+     * or just its bubble/menu without an address bar. A real second browser window (split screen)
+     * has one.
      */
     public static boolean isSameBrowserWindow(AppWindow other, String raw, String urlBarId,
                                                AccessibilityNodeInfo addressRoot) {
@@ -70,20 +72,20 @@ public final class BrowserWindows {
         return !hasNode(other.root, urlBarId);
     }
 
-    /** Kad je napred naš ekran blokade: preskače se aktivan ili fokusiran prozor (aplikacija ispod blokade). */
+    /** When our block screen is in front: the active or focused window (app under the block) is skipped. */
     public static final int FOCUSED = -2;
 
     /**
-     * Ostali vidljivi prozori aplikacija; root se zadržava da bi se proverila i pravila sajtova.
-     * Preskače se samo prozor koji je check() već pročitao (frontWindowId); -1: nijedan.
-     * Na MIUI aktivan može biti početni ekran dok je fokusirana aplikacija sa pravilom, pa se fokus ne gleda.
-     * Jedini prozor aplikacije se čita samo kad nije pročitan (napred sistemski prozor preko nje, Xiaomi).
+     * Other visible app windows; root is kept so site rules can be checked too.
+     * Only the window check() already read (frontWindowId) is skipped; -1: none.
+     * On MIUI the home screen can be active while an app with a rule is focused, so focus is ignored.
+     * A sole app window is read only when not already read (a system window over it, Xiaomi).
      */
     public List<AppWindow> otherAppWindows(int frontWindowId) {
         List<AppWindow> out = new ArrayList<>();
         try {
             List<AccessibilityWindowInfo> apps = appWindows();
-            // Samo pročitana aplikacija na ekranu (uobičajeno): ne pita se aplikacija za sadržaj bez potrebe.
+            // Only the already read app is on screen (usual case): don't ask the app for content needlessly.
             if (!AppWindowScan.hasOther(apps.size(), frontWindowId, apps.size() == 1 ? apps.get(0).getId() : -1)) return out;
             for (AccessibilityWindowInfo w : apps) {
                 if (frontWindowId == FOCUSED ? (w.isActive() || w.isFocused()) : w.getId() == frontWindowId) continue;
@@ -100,8 +102,8 @@ public final class BrowserWindows {
     }
 
     /**
-     * Granice prozora aplikacije čiji paket odgovara, kad je na ekranu više aplikacija (podeljen ekran,
-     * plutajući prozor); inače null, pa blokada pokriva ceo ekran. Kad se prozor ne nađe, takođe null.
+     * Bounds of the window of the app whose package matches, when several apps are on screen (split screen,
+     * floating window); otherwise null, so the block covers the whole screen. Also null if not found.
      */
     public android.graphics.Rect boundsOf(java.util.function.Predicate<String> matches) {
         try {
@@ -121,7 +123,7 @@ public final class BrowserWindows {
         return null;
     }
 
-    /** Da li otherAppWindows(frontWindowId) ima šta da pročita; samo id i tip prozora, bez sadržaja. */
+    /** Whether otherAppWindows(frontWindowId) has anything to read; only window id and type, no content. */
     public boolean hasOtherAppWindow(int frontWindowId) {
         try {
             List<AccessibilityWindowInfo> apps = appWindows();
@@ -140,19 +142,19 @@ public final class BrowserWindows {
         return apps;
     }
 
-    /** Prozor aplikacije, ili veliki sistemski prozor (plutajući prozor preko drugih aplikacija). */
+    /** An app window, or a large system window (a floating window over other apps). */
     private boolean isAppOrLargeOverlay(AccessibilityWindowInfo w) {
         if (w == null) return false;
         if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) return true;
         if (w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) return false;
-        // površina se proverava pre getRoot(), da mali prozori (traka, navigacija) ne troše bateriju
+        // area is checked before getRoot(), so small windows (bars, navigation) don't drain the battery
         android.graphics.Rect b = new android.graphics.Rect();
         w.getBoundsInScreen(b);
         android.util.DisplayMetrics dm = svc.getResources().getDisplayMetrics();
         return AppWindowScan.largeOverlay(b.width(), b.height(), dm.widthPixels, dm.heightPixels);
     }
 
-    /** Šifra tipa aktivnog prozora za dijagnostiku (bez paketa): app|sys|ime|acc|split|none|other. */
+    /** Type code of the active window for diagnostics (no package): app|sys|ime|acc|split|none|other. */
     public String activeWindowType() {
         try {
             for (AccessibilityWindowInfo w : svc.getWindows()) {
@@ -167,12 +169,12 @@ public final class BrowserWindows {
                 }
             }
         } catch (Throwable ignored) {
-            // samo beleška: bez spiska prozora piše se "none"
+            // just a note: without a window list "none" is written
         }
         return "none";
     }
 
-    /** Broj prozora aplikacija na ekranu (podeljen ekran, plutajući prozor); ne čita sadržaj aplikacija. */
+    /** Number of app windows on screen (split screen, floating window); doesn't read app content. */
     public int appWindowCount() {
         int n = 0;
         try {
@@ -180,7 +182,7 @@ public final class BrowserWindows {
                 if (w != null && w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) n++;
             }
         } catch (Throwable ignored) {
-            // bez spiska prozora vraća 0, isto kao jedna aplikacija na ekranu (uobičajen slučaj)
+            // without a window list returns 0, same as one app on screen (the usual case)
         }
         return n;
     }

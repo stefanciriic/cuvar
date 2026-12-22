@@ -5,15 +5,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Prava adresa iza zaobilaznih oblika: Google Prevodilac (www-reddit-com.translate.goog),
- * Google AMP (google.com/amp/s/www.reddit.com/...) i poznati zamenski sajtovi (yewtu.be za YouTube).
- * Bez ovoga bi blokiran sajt prošao kroz tuđu adresu.
+ * The real address behind workaround forms: Google Translate (www-reddit-com.translate.goog),
+ * Google AMP (google.com/amp/s/www.reddit.com/...) and known substitute sites (yewtu.be for YouTube).
+ * Without this a blocked site would get through via someone else's address.
  */
 public final class WebAddress {
     private static final Pattern GOOGLE = Pattern.compile("^(www\\.)?google\\.[a-z.]+$");
     private static final Pattern AMP = Pattern.compile("^/amp/(?:s/)?([a-z0-9-]+(?:\\.[a-z0-9-]+)+)(.*)$");
     private static final Pattern AMP_CDN = Pattern.compile("^/[cv]/(?:s/)?([a-z0-9-]+(?:\\.[a-z0-9-]+)+)(.*)$");
-    /** Zamenski sajtovi (isti sadržaj pod drugim imenom): početak ili ceo naziv → pravi sajt. */
+    /** Substitute sites (same content under another name): start or full name → real site. */
     private static final String[][] ALIASES = {
             {"yewtu.be", "youtube.com"},
             {"youtu.be", "youtube.com"},
@@ -35,7 +35,7 @@ public final class WebAddress {
 
     private WebAddress() { }
 
-    /** Adresa kakva se vidi u traci pregledača → adresa sajta koji se zaista gleda. */
+    /** Address as seen in the browser bar → address of the site actually being viewed. */
     public static String real(String text) {
         if (text == null) return null;
         String s = text.trim().toLowerCase(Locale.ROOT);
@@ -52,7 +52,7 @@ public final class WebAddress {
         }
         String host = s.substring(0, cut);
         String rest = s.substring(cut);
-        // "korisnik@sajt" i tačka na kraju ("yewtu.be.") su ista adresa: bez ovoga zaobilazna adresa ne bi bila prepoznata.
+        // "user@site" and a trailing dot ("yewtu.be.") are the same address: else the workaround would be missed.
         int at = host.lastIndexOf('@');
         if (at >= 0) host = host.substring(at + 1);
         int colon = host.indexOf(':');

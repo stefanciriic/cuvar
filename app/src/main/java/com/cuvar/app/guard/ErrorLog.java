@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Uhvaćene greške, sačuvane na telefonu: mesto, vrsta, naša klasa i red, broj i poslednje vreme.
- * Nikad poruka greške, adresa, paket ni tekst sa ekrana. Čuva se najviše MAX različitih grešaka.
+ * Caught errors, saved on the phone: place, type, our class and line, count and last time.
+ * Never the error message, address, package or screen text. At most MAX different errors are kept.
  */
 public final class ErrorLog {
     public static final int MAX = 30;
@@ -36,7 +36,7 @@ public final class ErrorLog {
 
     private final Map<String, Entry> entries = new LinkedHashMap<>();
 
-    /** Čita sačuvan tekst; neispravni redovi se preskaču, a null ili prazno daje prazan dnevnik. */
+    /** Reads the saved text; invalid lines are skipped, and null or empty gives an empty log. */
     public static ErrorLog parse(String text) {
         ErrorLog log = new ErrorLog();
         if (text == null || text.isEmpty()) return log;
@@ -50,7 +50,7 @@ public final class ErrorLog {
                 Entry e = new Entry(p[0], p[1], p[2], count, last);
                 log.entries.put(e.key(), e);
             } catch (NumberFormatException ignored) {
-                // oštećen red se samo preskače
+                // a corrupted line is just skipped
             }
         }
         log.trim();
@@ -83,7 +83,7 @@ public final class ErrorLog {
         }
     }
 
-    /** Greške od najskorije. */
+    /** Errors, most recent first. */
     public List<Entry> entries() {
         List<Entry> out = new ArrayList<>(entries.values());
         Collections.sort(out, (a, b) -> Long.compare(b.last, a.last));
@@ -104,7 +104,7 @@ public final class ErrorLog {
         entries.clear();
     }
 
-    /** Prvo mesto u našem kodu gde je greška nastala ("Klasa:red"), gledajući i uzroke; "?" ako ga nema. */
+    /** First place in our code where the error arose ("Class:line"), causes included; "?" if none. */
     public static String frame(Throwable error) {
         int depth = 0;
         for (Throwable t = error; t != null && depth < 5; t = t.getCause(), depth++) {
@@ -121,7 +121,7 @@ public final class ErrorLog {
         return "?";
     }
 
-    /** Izbacuje najstarije dok ih ima više od MAX. */
+    /** Drops the oldest while there are more than MAX. */
     private void trim() {
         while (entries.size() > MAX) {
             Entry oldest = null;

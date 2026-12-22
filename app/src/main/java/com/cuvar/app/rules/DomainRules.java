@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/** Pravila roditeljskog domena važe i kada poddomen ima sopstveno pravilo. */
+/** Parent domain rules apply even when a subdomain has its own rule. */
 public final class DomainRules {
     private DomainRules() { }
 
@@ -20,7 +20,7 @@ public final class DomainRules {
         });
         return matches;
     }
-    /** Prvi domen (od najužeg) čiji ključ "site:domen" nije među izuzetima (dayFree), ili null. */
+    /** First domain (narrowest first) whose "site:domain" key is not exempt (dayFree), or null. */
     public static String firstNotFree(List<String> matches, Collection<String> freeKeys) {
         for (String d : matches) if (!freeKeys.contains(ItemKey.site(d))) return d;
         return null;

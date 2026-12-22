@@ -7,27 +7,27 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Koje blokade sada važe za aplikaciju napred i za ostale prozore na ekranu.
- * Redosled u listi je bitan: BlockKind.pick prikazuje prvu blokadu koja važi.
+ * Which blocks apply now to the front app and to the other windows on screen.
+ * The order in the list matters: BlockKind.pick shows the first block that applies.
  */
 public final class BlockRules {
     private BlockRules() {
     }
 
-    /** Stanje pravila koje se čita iz Store-a i vrste aplikacije; u testu se podmeće. */
+    /** Rule state read from Store and app kinds; the test substitutes its own. */
     public interface Facts {
-        /** Telefon, SMS, početni ekran: nikad se ne blokiraju. */
+        /** Phone, SMS, home screen: never blocked. */
         boolean exempt(String pkg);
-        /** Aplikacija pod nekim pravilom, i samo u režimu (za noć). */
+        /** An app under some rule, even only in a mode (for the night). */
         boolean guarded(String pkg);
         boolean dayLimitReached();
-        /** Aplikacija pod ukupnim dnevnim limitom: sopstveno pravilo za ceo dan i nije van limita (vidi DayLimit.coversApp). */
+        /** App under the total daily limit: own all-day rule, not outside the limit (see DayLimit.coversApp). */
         boolean dayGuarded(String pkg);
-        /** Domen sa liste sajtova (ne samo iz režima) koji pokriva host, ili null: pod ukupnim limitom. */
+        /** A domain from the site list (not only from a mode) that covers host, or null: under the total limit. */
         String daySite(String host);
         boolean nightActive();
         boolean nightBlocksApp(String pkg);
-        /** Domen sa pravilom (lista ili režim) koji pokriva host, ili null. */
+        /** A domain with a rule (list or mode) that covers host, or null. */
         String siteGuarded(String host);
         boolean focusActive();
         boolean focusAllowsApp(String pkg);
@@ -44,20 +44,20 @@ public final class BlockRules {
         boolean unknownBrowser(String pkg);
         boolean cloner(String pkg);
         boolean hasSiteRules();
-        /** Neki sajt je sada blokiran bez otključavanja (vidi BlockKind.unseenSite). */
+        /** Some site is now blocked with no unlocking (see BlockKind.unseenSite). */
         boolean hardSiteBlock();
-        /** Upozorenje pred istek limita (može da prikaže poruku). */
+        /** Warning before the limit runs out (may show a message). */
         void warnApp(String pkg, int limit, long used);
         void warnSite(String domain, int limit, long used);
     }
 
-    /** Aplikacija napred i šta se zna o sajtu u njoj. */
+    /** The front app and what is known about the site in it. */
     public static final class Front {
         public final String pkg;
-        public final String host;          // sajt koji se vidi, ili null
-        public final boolean browsing;     // pregledač, pregledač u aplikaciji ili WebAPK
-        public final boolean embedded;     // pregledač u aplikaciji ili WebAPK (adresa se ne čita iz trake)
-        public final boolean opensBlocked; // potrošena otvaranja za danas
+        public final String host;          // the visible site, or null
+        public final boolean browsing;     // browser, in-app browser or WebAPK
+        public final boolean embedded;     // in-app browser or WebAPK (the address is not read from the bar)
+        public final boolean opensBlocked; // today's opens are used up
         public final boolean addressUnresolved;
 
         public Front(String pkg, String host, boolean browsing, boolean embedded, boolean opensBlocked, boolean addressUnresolved) {
@@ -70,12 +70,12 @@ public final class BlockRules {
         }
     }
 
-    /** Drugi prozor na ekranu (podeljen ekran, plutajući prozor). */
+    /** Another window on screen (split screen, floating window). */
     public static final class Window {
         public final String pkg;
-        public final String host;            // pročitan sajt, ili null
-        public final boolean addressUnknown; // pregledač čija adresa još nije potvrđena
-        public final boolean embeddedUnknown; // pregledač u aplikaciji bez vidljive adrese
+        public final String host;            // the site that was read, or null
+        public final boolean addressUnknown; // a browser whose address is not yet confirmed
+        public final boolean embeddedUnknown; // in-app browser without a visible address
 
         public Window(String pkg, String host, boolean addressUnknown, boolean embeddedUnknown) {
             this.pkg = pkg;
@@ -86,8 +86,8 @@ public final class BlockRules {
     }
 
     /**
-     * Sva pravila za aplikaciju napred, od najstrožeg: ukupni dnevni limit, noć, fokus, otvaranja, pauza,
-     * vremenski režim, pa aplikacija i sajt.
+     * All rules for the front app, from the strictest: total daily limit, night, focus, opens, pause,
+     * time mode, then app and site.
      */
     public static List<Block> front(Facts f, Front s) {
         List<Block> out = new ArrayList<>();
@@ -105,7 +105,7 @@ public final class BlockRules {
         }
         if (f.nightActive() && !exempt) {
             String site = web ? f.siteGuarded(s.host) : null;
-            // Pregledač bez noćne blokade ne oslobađa sajtove iz pravila koji se u njemu otvaraju.
+            // A browser without a night block does not free the sites with rules that are opened in it.
             if (f.guarded(pkg) && f.nightBlocksApp(pkg)) {
                 out.add(new Block(appKey, BlockKind.NIGHT, null, false));
             } else if (site != null) {
@@ -133,7 +133,7 @@ public final class BlockRules {
         if (f.unknownBrowser(pkg)) out.add(new Block(appKey, unseen(f, BlockKind.BROWSER), null, true));
         if (f.cloner(pkg)) out.add(new Block(appKey, BlockKind.CLONER, null, true));
         if (s.embedded && s.host == null && f.hasSiteRules()) {
-            // Adresa se ne vidi, a postoje pravila za sajtove: bez ovoga bi se blokiran sajt otvorio preko linka u aplikaciji.
+            // Address not visible and there are site rules: else a blocked site would open via a link in the app.
             out.add(new Block(appKey, unseen(f, BlockKind.INAPP), null, true));
         }
         if (s.addressUnresolved && f.hasSiteRules()) out.add(new Block(appKey, unseen(f, BlockKind.ADDRESS), null, true));
@@ -141,7 +141,7 @@ public final class BlockRules {
         return out;
     }
 
-    /** Blokade ostalih prozora na ekranu; svaki se proverava i kad druga blokada već pobeđuje. */
+    /** Blocks for the other windows on screen; each is checked even when another block already wins. */
     public static List<Block> windows(Facts f, List<Window> windows, Predicate<String> unlocked) {
         List<Block> out = new ArrayList<>();
         for (Window w : windows) {
@@ -158,8 +158,8 @@ public final class BlockRules {
     }
 
     /**
-     * Blokada aplikacije koja je na ekranu, ali nije u fokusu (bez sajtova i broja otvaranja), ili null.
-     * Prva po redu; otključana stavka ne blokira, osim tvrdom blokadom.
+     * The block for an app that is on screen but not focused (without sites and open counts), or null.
+     * The first in order; an unlocked item does not block, except with a hard block.
      */
     public static Block appOnly(Facts f, String p, Predicate<String> unlocked) {
         if (f.exempt(p)) return null;
@@ -191,14 +191,14 @@ public final class BlockRules {
         return b;
     }
 
-    /** Fokus blokira sve osim izabranih aplikacija i sajtova; host je null kad se sajt ne vidi. */
+    /** Focus blocks everything except the chosen apps and sites; host is null when no site is visible. */
     static Block focus(Facts f, String pkg, String host) {
         if (!f.focusActive() || f.exempt(pkg) || f.focusAllowsApp(pkg)) return null;
         if (host != null && f.focusAllowsSite(host)) return null;
         return new Block(ItemKey.app(pkg), BlockKind.FOCUS, null, false);
     }
 
-    /** Sajt u drugom prozoru: dnevni limit, noć, režim, pa limit sajta. */
+    /** A site in another window: daily limit, night, mode, then the site limit. */
     static void windowSite(Facts f, List<Block> out, String pkg, String host) {
         if (!f.exempt(pkg)) {
             String daySite = f.dayLimitReached() ? f.daySite(host) : null;
@@ -213,7 +213,7 @@ public final class BlockRules {
         siteLimits(f, out, host, false);
     }
 
-    /** Sajtovi sa liste koji pokrivaju host: uvek blokiran ili potrošen limit; inače upozorenje pred istek. */
+    /** Listed sites covering host: always blocked or limit used up; else a warning before it runs out. */
     static void siteLimits(Facts f, List<Block> out, String host, boolean warn) {
         for (String domain : f.matchingSites(host)) {
             int limit = f.siteLimit(domain);

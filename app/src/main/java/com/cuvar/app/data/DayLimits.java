@@ -12,7 +12,7 @@ import java.util.Set;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Ukupni dnevni limit za ceo telefon. */
+/** Total daily limit for the whole phone. */
 public final class DayLimits {
     private final Store store;
 
@@ -21,12 +21,13 @@ public final class DayLimits {
     }
 
     /**
-     * Ključ u izmerenom vremenu pod kojim servis beleži vreme pod pravilima: dok je napred aplikacija
-     * sa pravilom ili se vidi sajt sa pravilom. Nije aplikacija, pa se ne prikazuje u vremenu ni statistici.
+     * The key in measured time under which the service records time under rules: while an app with
+     * a rule is in front or a site with a rule is visible. It is not an app, so it is not shown in
+     * time or statistics.
      */
     public static final String GUARDED_KEY = "limit:guarded";
 
-    /** Danas pod pravilima. Samo ovo troši ukupni dnevni limit; mape, pozivi i ostalo bez pravila ne. */
+    /** Today under rules. Only this uses the total daily limit; maps, calls, other no-rule time don't. */
     public long guardedToday() {
         synchronized (store) {
             return store.usageLog.usedToday(GUARDED_KEY);
@@ -34,9 +35,9 @@ public final class DayLimits {
     }
 
     /**
-     * Ranije je limit trošilo sve vreme na telefonu. Pri prvom pokretanju ove verzije današnje vreme
-     * pod pravilima se procenjuje iz već izmerenog, a ako po tome limit nije potrošen, današnja
-     * blokada i upozorenje se poništavaju.
+     * Before, the limit was used by all time on the phone. On the first run of this version today's time
+     * under rules is estimated from what was already measured, and if by that the limit is not used up,
+     * today's block and warning are cancelled.
      */
     void countOnlyGuarded(Context c) {
         if (store.sp.getBoolean("dayLimitGuarded", false)) return;
@@ -49,7 +50,7 @@ public final class DayLimits {
                 d.put(GUARDED_KEY, DayLimit.guardedEstimate(store.usageLog.dayMap(today), guarded, store.dayLimitSites()));
                 store.dirty = true;
             } catch (JSONException ignored) {
-                // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+                // put with a valid key and value does not throw; the data stays as it was
             }
         }
         SharedPreferences.Editor e = store.sp.edit().putBoolean("dayLimitGuarded", true);
@@ -58,13 +59,13 @@ public final class DayLimits {
         store.flush();
     }
 
-    /** Ukupni dnevni limit u minutima koji danas važi (0 = isključen); zakazana promena stupa na snagu u ponoć. */
+    /** Total daily limit in minutes that applies today (0 = off); a scheduled change starts at midnight. */
     public int dayLimit() {
         synchronized (store) {
             int cur = store.sp.getInt("dayLimit", 0);
             String from = store.sp.getString("dayLimitFrom", null);
             if (from != null && store.sp.getInt("dayLimitNext", -1) > 0) {
-                // Zakazano povećanje iz ranije verzije više ne važi: povećava se samo jednom dnevno i malo.
+                // A raise scheduled by an earlier version no longer applies: raising is only once a day and by a little.
                 store.sp.edit().remove("dayLimitNext").remove("dayLimitFrom").apply();
                 from = null;
             }
@@ -75,13 +76,13 @@ public final class DayLimits {
                 cur = eff;
             }
             int max = DayLimit.clamp(eff);
-            // Limit preko najvećeg (npr. stari 5 h) odmah postaje 4 h: to je pooštravanje.
+            // A limit above the maximum (e.g. an old 5 h) becomes 4 h at once: that is tightening.
             if (max != eff && cur == eff) store.sp.edit().putInt("dayLimit", max).apply();
             return max;
         }
     }
 
-    /** Vrednost zakazana od sutra, ili -1 ako je nema. */
+    /** The value scheduled from tomorrow, or -1 if there is none. */
     public int dayLimitNext() {
         synchronized (store) {
             dayLimit();
@@ -89,7 +90,7 @@ public final class DayLimits {
         }
     }
 
-    /** Strožiji limit (ili uključivanje) važi odmah i poništava zakazano isključivanje. Vraća false ako bi bio blaži. */
+    /** A stricter limit (or enabling) applies at once, cancels a scheduled turn-off. False if looser. */
     public boolean lowerDayLimit(int min) {
         synchronized (store) {
             int cur = dayLimit();
@@ -99,7 +100,7 @@ public final class DayLimits {
         }
     }
 
-    /** Da li danas još može da se poveća limit (jednom dnevno, samo kad je uključen i još nije potrošen). */
+    /** Whether the limit can still be raised today (once a day, only when on and not yet used up). */
     public boolean canRaiseDayLimit() {
         synchronized (store) {
             String d = store.day();
@@ -109,8 +110,9 @@ public final class DayLimits {
     }
 
     /**
-     * Da li je ukupni limit danas već potrošen; tada je sve zaključano do ponoći i povećanje ne pomaže.
-     * Proverava se i izmereno vreme: servis beleži potrošen limit tek pri sledećoj proveri aplikacije sa pravilom.
+     * Whether today's total limit is already used up; then all is locked until midnight and raising does
+     * not help. Measured time is checked too: the service records a used-up limit only at the next
+     * check of an app with a rule.
      */
     public boolean dayLimitHitToday() {
         synchronized (store) {
@@ -118,10 +120,11 @@ public final class DayLimits {
         }
     }
 
-    /** Servis beleži da je limit potrošen, pa se posle toga danas više ne može povećati. */
+    /** The service records that the limit is used up, so after that it cannot be raised again today. */
     /**
-     * Zašto bi aplikacija bila zaključana do jutra čim dobije pravilo, ili null. night: dobija prvo pravilo
-     * (noć je drži); day: dobija prvo sopstveno pravilo za ceo dan (samo njega drži ukupni limit, ne režim).
+     * Why the app would be locked until morning as soon as it gets a rule, or null. night: it gets its
+     * first rule (the night holds it); day: it gets its first own all-day rule (only that one is held
+     * by the total limit, not a mode).
      */
     public String lockedOnceGuarded(boolean night, boolean day) {
         synchronized (store) {
@@ -138,7 +141,7 @@ public final class DayLimits {
         }
     }
 
-    /** Povećava limit za najviše dozvoljeno; vraća koliko je minuta dodato (0 ako danas više ne može). */
+    /** Raises the limit by the most allowed; returns minutes added (0 if no more is possible today). */
     public int raiseDayLimit() {
         synchronized (store) {
             if (!canRaiseDayLimit()) return 0;
@@ -149,7 +152,7 @@ public final class DayLimits {
         }
     }
 
-    /** Isključivanje važi tek od sutra. */
+    /** Turning off applies only from tomorrow. */
     public void turnOffDayLimitTomorrow() {
         synchronized (store) {
             if (dayLimit() <= 0) return;
@@ -160,14 +163,14 @@ public final class DayLimits {
         }
     }
 
-    /** Poništava zakazano isključivanje. */
+    /** Cancels a scheduled turn-off. */
     public void keepDayLimit() {
         synchronized (store) {
             store.sp.edit().remove("dayLimitNext").remove("dayLimitFrom").apply();
         }
     }
 
-    /** Da li je danas već stiglo upozorenje pred kraj limita (pa se vraća true samo prvi put). */
+    /** Whether today's end-of-limit warning already came (so true is returned only the first time). */
     public boolean firstDayLimitWarning() {
         synchronized (store) {
             String d = store.day();

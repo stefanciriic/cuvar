@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.i18n.Translit;
 
-/** Latinica u ćirilicu: srpske reči se menjaju, nazivi aplikacija i adrese ostaju. */
+/** Latin to Cyrillic: Serbian words change, app names and addresses stay. */
 public final class TranslitTest {
     private static int checks;
 
@@ -19,7 +19,7 @@ public final class TranslitTest {
         eq("EON TV · ukloni", "EON TV · уклони");
         check(Translit.toLatin("линкедин.цом").equals("linkedin.com"), "Ćirilica u latinicu");
         check(Translit.toLatin("Љубав џеп").equals("Ljubav džep"), "Digrafi nazad");
-        System.out.println("TranslitTest: " + checks + " provera prošlo");
+        System.out.println("TranslitTest: " + checks + " checks passed.");
     }
 
     private static void eq(String in, String want) {

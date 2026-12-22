@@ -4,7 +4,7 @@ import com.cuvar.app.rules.NameList;
 import java.util.Arrays;
 import java.util.Collections;
 
-/** Spisak imena u zakazanim promenama. */
+/** List of names in scheduled changes. */
 public final class NameListTest {
     private static int checks;
 

@@ -10,19 +10,19 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Srpska latinica u ćirilicu i nazad. Tekst Čuvara se piše latinicom, a kad je izabrana ćirilica,
- * svaki natpis se pretvara pri prikazu. Nazivi aplikacija, adrese sajtova i strane reči
- * (WhatsApp, LinkedIn, youtube.com) ostaju latinicom.
+ * Serbian Latin to Cyrillic and back. Čuvar's text is written in Latin, and when Cyrillic is chosen,
+ * every label is converted at display time. App names, site addresses and foreign words
+ * (WhatsApp, LinkedIn, youtube.com) stay in Latin.
  */
 public final class Translit {
 
-    /** Izabrano pismo: true = ćirilica. Postavlja se iz podešavanja (Ui.loadScript). */
+    /** The chosen script: true = Cyrillic. Set from settings (Ui.loadScript). */
     public static volatile boolean cyrillic;
 
     private static final String LAT = "abcčćdđefghijklmnoprsštuvzž";
     private static final String CYR = "абцчћдђефгхијклмнопрсштувзж";
 
-    /** Nazivi koji se ne prevode: aplikacije na telefonu i poznate marke. */
+    /** Names that are not converted: apps on the phone and well-known brands. */
     private static final Set<String> KEEP = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final Set<String> BRANDS = new HashSet<>(Arrays.asList(
             "Chrome", "Google", "Brave", "Opera", "Samsung", "Android", "Facebook", "Instagram", "Viber",
@@ -33,13 +33,13 @@ public final class Translit {
     private Translit() {
     }
 
-    /** Zapamti naziv aplikacije da ostane kako ga telefon piše. Vraća isti naziv. */
+    /** Remember an app name so it stays as the phone writes it. Returns the same name. */
     public static String keep(String label) {
         if (label != null && label.length() > 1 && !hasSerbianLetter(label)) KEEP.add(label);
         return label;
     }
 
-    /** Jedna izmena: deo [start, end) se menja tekstom repl. */
+    /** One edit: the part [start, end) is replaced with the text repl. */
     public static final class Edit {
         public final int start, end;
         public final String repl;
@@ -64,7 +64,7 @@ public final class Translit {
         return out.append(s, at, s.length()).toString();
     }
 
-    /** Izmene redom od početka teksta; koristi se i za tekst sa stilovima (Ui.cyr). */
+    /** Edits in order from the start of the text; also used for styled text (Ui.cyr). */
     public static List<Edit> edits(String s) {
         List<Edit> out = new ArrayList<>();
         int n = s.length();
@@ -100,7 +100,7 @@ public final class Translit {
         return Character.isUpperCase(a) ? low.toUpperCase(Locale.ROOT) : low;
     }
 
-    /** Koji znakovi ostaju latinicom: nazivi aplikacija, marke, adrese i strane reči. */
+    /** Which characters stay in Latin: app names, brands, addresses and foreign words. */
     private static boolean[] protectedChars(String s) {
         int n = s.length();
         boolean[] keep = new boolean[n];
@@ -133,7 +133,7 @@ public final class Translit {
         }
     }
 
-    /** Reč koja nije srpska: adresa, slova q/w/x/y, VelikoSlovo usred reči, slova pomešana sa ciframa. */
+    /** Non-Serbian word: an address, letters q/w/x/y, a CapitalLetter mid-word, letters with digits. */
     public static boolean foreign(String token) {
         boolean letter = false, digit = false, lowerSeen = false;
         for (int k = 0; k < token.length(); k++) {
@@ -155,7 +155,7 @@ public final class Translit {
             }
         }
         if (letter && digit) {
-            // „1h” i „15min” su srpski; „v183” i „4G” nisu.
+            // „1h” and „15min” are Serbian; „v183” and „4G” are not.
             String t = token.replaceAll("[^\\p{L}\\p{N}]", "");
             return !t.matches("\\d+(h|min|s|d|x)?");
         }
@@ -170,7 +170,7 @@ public final class Translit {
         return false;
     }
 
-    /** Ćirilica u latinicu, za ono što korisnik ukuca (adresa sajta, pretraga). */
+    /** Cyrillic to Latin, for what the user types (site address, search). */
     public static String toLatin(String s) {
         if (s == null) return null;
         StringBuilder out = new StringBuilder(s.length());

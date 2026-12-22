@@ -4,14 +4,15 @@ import java.util.Calendar;
 import java.util.TimeZone;
 
 /**
- * Promena vremenske zone (i automatska) važi tek od sledećih 06:00 po dosadašnjoj zoni, da pomeranje zone
- * ne bi odmah pomerilo režime i dnevnu šifru. Ručna zona se ne prati. Bez Android klasa (tests/ZoneSwitchTest).
+ * A time zone change (automatic too) applies only from the next 06:00 in the previous zone, so that
+ * moving the zone does not shift the modes and the daily code at once. A manual zone is not
+ * followed. No Android classes (tests/ZoneSwitchTest).
  */
 public final class ZoneSwitch {
-    /** Sat kad nova zona počinje da važi. */
+    /** The hour when the new zone starts to apply. */
     public static final int SWITCH_HOUR = 6;
 
-    /** Zona koja važi, zona na čekanju (ili null) i kad počinje da važi. */
+    /** The zone in effect, the pending zone (or null) and when it starts to apply. */
     public static final class State {
         public final String zone;
         public final String pending;
@@ -27,7 +28,7 @@ public final class ZoneSwitch {
     private ZoneSwitch() {
     }
 
-    /** Prvi trenutak 06:00 u zoni current strogo posle now. */
+    /** The first 06:00 moment in zone current strictly after now. */
     public static long switchAt(long now, TimeZone current) {
         Calendar c = Calendar.getInstance(current);
         c.setTimeInMillis(now);
@@ -39,7 +40,7 @@ public final class ZoneSwitch {
         return c.getTimeInMillis();
     }
 
-    /** Sledeće stanje: zone važi, sys je sistemska zona, pending/pendingAt je zona na čekanju. */
+    /** Next state: zone is in effect, sys is the system zone, pending/pendingAt is the pending zone. */
     public static State next(String zone, String sys, boolean autoZone, String pending, long pendingAt,
                              long now, TimeZone current) {
         if (sys.equals(zone) || !autoZone) return new State(zone, null, 0L);

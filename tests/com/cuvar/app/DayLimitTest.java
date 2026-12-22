@@ -7,13 +7,13 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Pokretanje: javac -d .review/daylimit app/src/main/java/com/cuvar/app/rules/DayLimit.java tests/com/cuvar/app/DayLimitTest.java
+/** Run: javac -d .review/daylimit app/src/main/java/com/cuvar/app/rules/DayLimit.java tests/com/cuvar/app/DayLimitTest.java
  *  java -cp .review/daylimit com.cuvar.app.DayLimitTest */
 public final class DayLimitTest {
     private static int checks;
 
     public static void main(String[] args) {
-        // Strožiji limit (ili uključivanje) važi odmah, blaži ili isključen tek od sutra.
+        // A stricter limit (or turning it on) applies at once, a milder or disabled one only from tomorrow.
         check(DayLimit.appliesNow(0, 180), "Uključivanje važi odmah");
         check(DayLimit.appliesNow(180, 120), "Smanjenje važi odmah");
         check(DayLimit.appliesNow(180, 180), "Ista vrednost");
@@ -33,7 +33,7 @@ public final class DayLimitTest {
         check(DayLimit.warn(180, 165 * min), "Upozorenje 15 min ranije");
         check(!DayLimit.warn(180, 180 * min), "Posle limita nema upozorenja");
 
-        // Povećanje: što je limit veći, to manji procenat.
+        // Raise: the larger the limit, the smaller the percentage.
         check(DayLimit.maxRaise(0) == 0, "Bez limita nema povećanja");
         check(DayLimit.maxRaise(30) == 9, "30 min: +30 %");
         check(DayLimit.maxRaise(60) == 18, "1 h: +30 %");
@@ -48,7 +48,7 @@ public final class DayLimitTest {
         }
         for (int c : DayLimit.CHOICES) check(c <= DayLimit.MAX, "Izbor najviše 4 h");
 
-        // Ukupni limit drži sopstveno pravilo ili pregledač/kloner koji se ne prati, osim izuzetih.
+        // The total limit covers own-rule apps, except exempt ones, and unwatched browsers/cloners.
         check(DayLimit.coversApp(true, false, false), "Sopstveno pravilo je pod ukupnim limitom");
         check(!DayLimit.coversApp(false, false, false), "Samo režim nije pod ukupnim limitom");
         check(DayLimit.coversApp(false, true, false), "Nepoznat pregledač je pod ukupnim limitom");
@@ -56,13 +56,13 @@ public final class DayLimitTest {
         check(DayLimit.coversApp(false, true, true), "Izuzet nepoznat pregledač ostaje pod ukupnim limitom");
         check(DayLimit.coversApp(true, true, true), "Izuzet kloner sa pravilom ostaje pod ukupnim limitom");
 
-        // Izuzimanje iz ukupnog limita odmah: jedna aplikacija dnevno.
+        // Exemption from the total limit at once: one app per day.
         check(DayLimit.freeNow(null, null, "20261113", "com.whatsapp"), "Prvo izuzimanje važi odmah");
         check(DayLimit.freeNow("20261113", "com.whatsapp", "20261113", "com.whatsapp"), "Ista aplikacija istog dana opet odmah");
         check(!DayLimit.freeNow("20261113", "com.whatsapp", "20261113", "com.viber"), "Druga aplikacija istog dana čeka 06:00");
         check(DayLimit.freeNow("20261112", "com.whatsapp", "20261113", "com.viber"), "Sutradan opet jedna odmah");
 
-        // Gornja granica: stari 5 h postaje 4 h, isključen ostaje isključen.
+        // Upper bound: an old 5 h becomes 4 h, disabled stays disabled.
         check(DayLimit.clamp(300) == 240, "5 h postaje 4 h");
         check(DayLimit.clamp(180) == 180, "3 h ostaje");
         check(DayLimit.clamp(0) == 0, "Isključen ostaje 0");
@@ -70,7 +70,7 @@ public final class DayLimitTest {
         check(DayLimit.budget(0) == 240, "Bez ukupnog limita granica je 4 h");
         check(DayLimit.budget(300) == 240, "Granica ni tada preko 4 h");
 
-        // Zbir limita aplikacija i sajtova ne sme preći granicu.
+        // The sum of app and site limits must not exceed the bound.
         check(!DayLimit.allowedItemLimit(300, 0, 0, 120), "5 h na jednu aplikaciju uz ukupni 2 h");
         check(DayLimit.allowedItemLimit(60, 0, 60, 120), "Druga aplikacija od 1 h staje u 2 h");
         check(!DayLimit.allowedItemLimit(60, 0, 120, 120), "Treća aplikacija od 1 h ne staje");
@@ -94,7 +94,7 @@ public final class DayLimitTest {
             check(DayLimit.raisePercent(m + 1) <= DayLimit.raisePercent(m), "Procenat ne raste");
         }
 
-        // Limit troši samo vreme pod pravilima: sat vremena mapa i poruka ne ulazi u zbir.
+        // Only time under rules uses up the limit: an hour of maps and messages is not in the sum.
         Map<String, Long> day = new HashMap<>();
         day.put("com.google.android.apps.maps", 60 * min);
         day.put("com.whatsapp", 20 * min);
@@ -120,7 +120,7 @@ public final class DayLimitTest {
         check("3 h".equals(DayLimit.label(180)), "Natpis 3 h");
         check("1 h 30 min".equals(DayLimit.label(90)), "Natpis 1 h 30 min");
         check("Isključen".equals(DayLimit.label(0)), "Natpis isključen");
-        System.out.println("Prošlo: " + checks + " provera.");
+        System.out.println("DayLimitTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

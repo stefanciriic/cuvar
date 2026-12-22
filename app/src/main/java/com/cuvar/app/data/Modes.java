@@ -11,7 +11,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Vremenski režimi: podešeni i oni koji sada važe. */
+/** Time modes: the configured ones and those in effect now. */
 public final class Modes {
     private final Store store;
 
@@ -21,7 +21,7 @@ public final class Modes {
 
     final List<DailySchedule.Rule> schedules = new ArrayList<>();
 
-    /** Prebacuje stari jedini režim (pre više režima) u prvi režim liste, bez gubitka izbora. */
+    /** Moves the old single mode (before multiple modes) into the list's first mode, keeping choices. */
     void migrateSchedule() {
         if (store.sp.contains("schedules")) {
             return;
@@ -63,13 +63,13 @@ public final class Modes {
         }
     }
 
-    /** Jedan režim iz JSON-a; i je redni broj za podrazumevani naziv. */
+    /** One mode from JSON; i is the ordinal for the default name. */
     static DailySchedule.Rule parseRule(JSONObject o, int i) {
         DailySchedule.Rule r = new DailySchedule.Rule(o.optString("id", newScheduleId()),
                 o.optString("name", "Režim " + (i + 1)), o.optBoolean("enabled", false),
                 o.optInt("start", 21 * 60), o.optInt("end", 9 * 60));
         r.days = o.optInt("days", DailySchedule.ALL_DAYS);
-        r.code = o.optBoolean("code", false); // stari režim sa šifrom, samo za migraciju (Store.migrateCodeRegimes)
+        r.code = o.optBoolean("code", false); // old mode with a code, only for migration (Store.migrateCodeRegimes)
         JSONArray a = o.optJSONArray("apps");
         for (int k = 0; a != null && k < a.length(); k++) r.apps.add(a.optString(k));
         JSONArray s = o.optJSONArray("sites");
@@ -89,7 +89,7 @@ public final class Modes {
         return arr.toString();
     }
 
-    /** Režim kao JSON (isti zapis kao u "schedules"). */
+    /** Mode as JSON (same format as in "schedules"). */
     static JSONObject ruleJson(DailySchedule.Rule r) {
         JSONObject o = new JSONObject();
         try {
@@ -103,7 +103,7 @@ public final class Modes {
             o.put("apps", new JSONArray(r.apps));
             o.put("sites", new JSONArray(r.sites));
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+            // put with a valid key and value does not throw; the data stays as it was
         }
         return o;
     }
@@ -117,7 +117,7 @@ public final class Modes {
         return Long.toString(System.currentTimeMillis(), 36) + Integer.toString((int) (Math.random() * 1296), 36);
     }
 
-    /** Režim sa tim id-jem, ili null. */
+    /** The mode with that id, or null. */
     DailySchedule.Rule rule(String id) {
         for (DailySchedule.Rule r : schedules) if (r.id.equals(id)) return r;
         return null;
@@ -127,7 +127,7 @@ public final class Modes {
         return DailySchedule.copy(r);
     }
 
-    /** Kopije režima, da ih ekran i servis ne menjaju mimo Store-a. */
+    /** Copies of the modes, so the screen and service don't change them behind Store's back. */
     public List<DailySchedule.Rule> schedules() {
         synchronized (store) {
             List<DailySchedule.Rule> out = new ArrayList<>();
@@ -136,7 +136,7 @@ public final class Modes {
         }
     }
 
-    /** Važeći periodi; jedan izmenjen režim do jutra može imati više segmenata sa istim id-em. */
+    /** Periods in effect; one changed mode can have several segments with the same id until morning. */
     public List<DailySchedule.Rule> schedulesNow() {
         synchronized (store) {
             List<DailySchedule.Rule> out = new ArrayList<>();
@@ -152,7 +152,7 @@ public final class Modes {
         }
     }
 
-    /** Gotov noćni režim: uključen, bez otključavanja, aplikacije bira korisnik. */
+    /** Ready-made night mode: enabled, no unlocking, the user picks the apps. */
     public static final String NIGHT_NAME = "Noćno zaključavanje";
 
     public DailySchedule.Rule addNightSchedule() {
@@ -171,7 +171,7 @@ public final class Modes {
         }
     }
 
-    /** Gotovo radno vreme: svakog dana 09:00–17:00 bez otključavanja; van perioda ne blokira. */
+    /** Ready-made work hours: every day 09:00–17:00, no unlocking; doesn't block outside the period. */
     public static final String WORK_NAME = "Radno vreme";
 
     public DailySchedule.Rule addWorkSchedule() {
@@ -183,7 +183,7 @@ public final class Modes {
         }
     }
 
-    /** Jednom: postojeće radno vreme sa samo radnim danima važi i vikendom (dodaje dane, ne slabi režim). */
+    /** Once: existing work hours with only weekdays apply on weekends too (adds days, no weakening). */
     void workEveryDay() {
         if (store.sp.getBoolean("workEveryDay", false)) return;
         boolean changed = false;
@@ -220,7 +220,7 @@ public final class Modes {
         }
     }
 
-    /** Da li režim upravo traje (za prikaz). */
+    /** Whether the mode is running right now (for display). */
     public boolean scheduleActive(String id) {
         synchronized (store) {
             Calendar now = store.clock.calendarNow();
@@ -231,14 +231,14 @@ public final class Modes {
         }
     }
 
-    /** Podešeni režimi u pref, bez enforce() (to radi Store.change). */
+    /** Configured modes into prefs, without enforce() (Store.change does that). */
     private void writeSchedules() {
         store.sp.edit().putString("schedules", schedulesJson()).apply();
     }
 
     /**
-     * Briše režim. Kao svako popuštanje (Store.change): van 06:00–10:00 vraća false i ništa ne menja,
-     * inače staro važi do sutra u 06:00.
+     * Deletes a mode. Like any loosening (Store.change): outside 06:00–10:00 returns false and changes
+     * nothing, otherwise the old one applies until 06:00 tomorrow.
      */
     public boolean removeSchedule(String id) {
         synchronized (store) {
@@ -251,7 +251,7 @@ public final class Modes {
         }
     }
 
-    /** Vraća false (i ništa ne menja) ako je izmena popuštanje van 06:00–10:00. Dodavanje i naziv prolaze uvek. */
+    /** Returns false (changes nothing) on a loosening outside 06:00–10:00. Adding, renaming always pass. */
     public boolean setSchedule(String id, String name, boolean enabled, int start, int end) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
@@ -303,12 +303,12 @@ public final class Modes {
         return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
     }
 
-    /** 0 = ponedeljak … 6 = nedelja. */
+    /** 0 = Monday … 6 = Sunday. */
     static int dayOf(Calendar c) {
         return (c.get(Calendar.DAY_OF_WEEK) + 5) % 7;
     }
 
-    /** {minut u danu, dan u nedelji (0 = ponedeljak)} po pouzdanom satu. */
+    /** {minute of day, day of week (0 = Monday)} by the trusted clock. */
     public int[] minuteAndDay() {
         synchronized (store) {
             Calendar now = store.clock.calendarNow();
@@ -316,7 +316,7 @@ public final class Modes {
         }
     }
 
-    /** Režim koji trenutno blokira aplikaciju, ili null. */
+    /** The mode currently blocking the app, or null. */
     public DailySchedule.Rule scheduleBlockingApp(String pkg) {
         synchronized (store) {
             Calendar now = store.clock.calendarNow();
@@ -325,10 +325,11 @@ public final class Modes {
         }
     }
 
-    /** Režim koji trenutno blokira host (i poddomene), ili null. */
+    /** The mode currently blocking the host (and subdomains), or null. */
     /**
-     * Da li je neki sajt sada blokiran bez otključavanja: uključen režim sa sajtovima upravo traje
-     * ili je dnevni limit nekog sajta potrošen. Tada se ni pregledač u kome Čuvar ne vidi sajt ne otključava.
+     * Whether some site is currently blocked with no unlocking: an enabled mode with sites is running
+     * or some site's daily limit is used up. Then a browser where Čuvar can't see the site
+     * isn't unlocked either.
      */
     public boolean hardSiteBlockNow() {
         synchronized (store) {
@@ -351,7 +352,7 @@ public final class Modes {
         }
     }
 
-    /** Režimi koji upravo traju (bez obzira da li imaju aplikacije ili sajtove). */
+    /** Modes running right now (whether or not they have apps or sites). */
     public List<DailySchedule.Rule> activeSchedules() {
         synchronized (store) {
             Calendar now = store.clock.calendarNow();

@@ -39,7 +39,7 @@ Stefan explicitly says it is a trivial change and needs no review). The agents a
 7. **tester-emulator** if the change touches `GuardService`, `guard/`, `ui/` or screens and
    `adb devices` sees a device. Without a device: write "nije provereno u emulatoru" (not checked
    in the emulator) in the final message.
-8. `tools/review-stanje.sh` must say "Sve je spremno" (all ready), then `git add` all code changes
+8. `tools/review-stanje.sh` must say "All ready to commit", then `git add` all code changes
    and commit. The hook blocks a code commit while anything is missing and says exactly what.
    Next: skill `izdanje`.
 

@@ -4,8 +4,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Upozorenje 5 i 1 minut pre isteka limita aplikacije ili sajta, jednom po pragu u danu,
- * da se stigne završiti bez naglog prekida.
+ * Warning 5 and 1 minute before an app or site limit expires, once per threshold per day,
+ * so there is time to finish without an abrupt cut-off.
  */
 public final class LimitWarnings {
     public static final long FIRST_MS = 5 * 60000L;
@@ -14,7 +14,7 @@ public final class LimitWarnings {
     private final Set<String> warned = new HashSet<>();
     private String day;
 
-    /** Da li sada treba upozoriti za ovu stavku; left je koliko je ostalo do limita. */
+    /** Whether to warn now for this item; left is how much remains until the limit. */
     public boolean shouldWarn(String key, String today, long left) {
         if (left <= 0 || left > FIRST_MS) return false;
         if (!today.equals(day)) {
@@ -23,7 +23,7 @@ public final class LimitWarnings {
         }
         boolean last = left <= LAST_MS;
         if (!warned.add(key + (last ? "|1" : "|5"))) return false;
-        warned.add(key + "|5"); // posle poslednjeg upozorenja nema više ranijeg
+        warned.add(key + "|5"); // after the last warning there is no earlier one
         return true;
     }
 }

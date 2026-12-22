@@ -23,11 +23,11 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
-/** Prozori sa početnog ekrana: podešavanja (tema, jezik, privatnost) i pravila za ceo telefon (dnevni limit, noć, zaštita). */
+/** Windows from the home screen: settings (theme, language, privacy) and whole-phone rules (daily limit, night, protection). */
 public final class SettingsSheets {
     private final Activity a;
     private final Store store;
-    private final Runnable refresh; // osvežava početni ekran posle izmene
+    private final Runnable refresh; // refreshes the home screen after a change
 
     public SettingsSheets(Activity a, Store store, Runnable refresh) {
         this.a = a;
@@ -35,7 +35,7 @@ public final class SettingsSheets {
         this.refresh = refresh;
     }
 
-    /** Zupčanik: tema, privatnost i verzija. */
+    /** Gear: theme, privacy and version. */
     public void showSettings() {
         LinearLayout box = Ui.column(a);
         LinearLayout g = Ui.group(a);
@@ -88,7 +88,7 @@ public final class SettingsSheets {
 
     private static final String[] LANGS = {Ui.LANG_LATIN, Ui.LANG_CYRILLIC, Ui.LANG_ENGLISH, Ui.LANG_GERMAN};
 
-    /** Naziv jezika uvek na tom jeziku, da se nađe i kad je izabran pogrešan. */
+    /** A language name is always in that language, so it can be found when the wrong one is chosen. */
     public static String langName(String lang) {
         if (Ui.LANG_ENGLISH.equals(lang)) return "English";
         if (Ui.LANG_GERMAN.equals(lang)) return "Deutsch";
@@ -103,7 +103,7 @@ public final class SettingsSheets {
         for (int i = 0; i < LANGS.length; i++) {
             final String lang = LANGS[i];
             TextView b = Ui.button(a, "", lang.equals(current));
-            ((Ui.Label) b).setRaw(langName(lang)); // naziv je već na svom jeziku
+            ((Ui.Label) b).setRaw(langName(lang)); // the name is already in its own language
             b.setOnClickListener(v -> {
                 sheet.dismiss();
                 if (!lang.equals(Ui.langChoice(a))) {
@@ -129,7 +129,7 @@ public final class SettingsSheets {
         return "Pitalice";
     }
 
-    /** Pitalice ili igrica pre unosa šifre. */
+    /** Quizzes or a game before entering the code. */
     public void chooseChallenge() {
         LinearLayout box = Ui.column(a);
         Sheet sheet = new Sheet(a, "Pre otključavanja").view(box).secondary("Zatvori", null);
@@ -140,14 +140,14 @@ public final class SettingsSheets {
             final String ch = all[i];
             TextView b = Ui.button(a, challengeName(ch), ch.equals(current));
             buttons[i] = b;
-            // Prozor ostaje otvoren: izbor se samo označi, a zatvara se dugmetom Zatvori.
+            // The window stays open: the choice is only marked, and it closes with the Zatvori button.
             b.setOnClickListener(Safe.click("challenge", v -> {
                 Ui.setUnlockChallenge(a, ch);
                 for (int j = 0; j < all.length; j++) Ui.styleButton(a, buttons[j], all[j].equals(ch));
             }));
             box.addView(b, Ui.fill(a, i == 0 ? 0 : 10));
         }
-        // Proba izabrane igrice; kod pitalica ili nasumičnog izbora nasumična igrica.
+        // Try the chosen game; with quizzes or a random choice, a random game.
         TextView play = Ui.button(a, "Probaj igricu", false);
         play.setOnClickListener(v -> {
             sheet.dismiss();
@@ -176,13 +176,13 @@ public final class SettingsSheets {
         return s;
     }
 
-    /** Napomena kad su limiti aplikacija i sajtova zajedno veći od ukupnog limita. */
+    /** Note when app and site limits together exceed the total limit. */
     private static String overNote(int itemsTotal, int limit) {
         return itemsTotal > limit ? "\n\n" + "Limiti aplikacija i sajtova zajedno: " + DayLimit.label(itemsTotal)
                 + ", više od ukupnog limita." : "";
     }
 
-    /** Izbor ukupnog limita: manji važi odmah, povećanje jednom dnevno za deo limita, isključivanje od sutra. */
+    /** Choosing total limit: lower applies now, raising once a day by part of it, off from tomorrow. */
     public void chooseDayLimit() {
         final int limit = store.dayLimits.dayLimit();
         boolean offTomorrow = store.dayLimits.dayLimitNext() == 0;
@@ -199,7 +199,7 @@ public final class SettingsSheets {
                         + "Isključivanje važi tek od sutra."
                 : "Izaberi limit. Posle toga se može smanjiti u svako doba, a povećati jednom dnevno i samo malo.";
         intro += " Limit može biti najviše " + DayLimit.label(DayLimit.MAX) + ", ni povećanjem ne ide preko.";
-        // Zbir limita aplikacija i sajtova: smanjenje ukupnog limita se ne blokira, samo se napomene.
+        // Sum of app and site limits: lowering the total limit is not blocked, only noted.
         final int itemsTotal = store.limitsTotal(null, null);
         Sheet sheet = new Sheet(a, "Ukupni dnevni limit").message(intro).view(box).secondary("Zatvori", null);
 
@@ -289,7 +289,7 @@ public final class SettingsSheets {
         sheet.show();
     }
 
-    /** Pitanje pre promene limita koja se ne može vratiti; posle potvrde osvežava početni ekran. */
+    /** Confirmation before a limit change that can't be undone; then refreshes the home screen. */
     private void confirm(String title, String message, String yes, Runnable onYes) {
         new Sheet(a, title).message(message)
                 .secondary("Otkaži", null)
@@ -301,7 +301,8 @@ public final class SettingsSheets {
                 .show();
     }
 
-    /** Zaštita od isključivanja: uključivanje važi odmah, isključivanje se traži 06–10 i važi sutra u 06:00. */
+    /** Protection against turning Čuvar off: on applies at once,
+     *  off is requested 06–10 and applies tomorrow at 06:00. */
     public void chooseProtect() {
         boolean on = store.protectSelf();
         Sheet sheet = new Sheet(a, "Zaštita od isključivanja").message("Dok je uključena, Čuvar zatvara ekrane telefona "
@@ -321,7 +322,7 @@ public final class SettingsSheets {
         sheet.show();
     }
 
-    /** Merenje na samom telefonu: procesor celog Čuvara, memorija i provere ekrana od pokretanja servisa. */
+    /** On-phone measuring: CPU of all of Čuvar, memory and screen checks since the service started. */
     public void showLoad() {
         long now = android.os.SystemClock.elapsedRealtime();
         long procUp = now - android.os.Process.getStartElapsedRealtime();
@@ -361,7 +362,7 @@ public final class SettingsSheets {
         sheet.show();
     }
 
-    /** Uhvaćene greške: mesto, vrsta, naša klasa i red, koliko puta i kada poslednji put (bez ličnih podataka). */
+    /** Caught errors: place, type, our class and line, count and last time (no personal data). */
     private static void appendErrors(StringBuilder sb, List<ErrorLog.Entry> errors) {
         if (errors.isEmpty()) {
             sb.append("Uhvaćenih grešaka nema.");

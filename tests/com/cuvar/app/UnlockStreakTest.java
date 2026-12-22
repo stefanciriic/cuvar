@@ -5,7 +5,7 @@ import com.cuvar.app.rules.UnlockStreak;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Niz dana bez otključavanja i nedeljni zbir. */
+/** Streak of days without unlocking and the weekly total. */
 public final class UnlockStreakTest {
     private static int checks;
 
@@ -28,7 +28,7 @@ public final class UnlockStreakTest {
         check(UnlockStreak.countedThisWeek("20261030", "20261029") == 2, "Dva dana brojanja");
         check(UnlockStreak.countedThisWeek("20261030", "20261001") == 7, "Cela nedelja");
         check(UnlockStreak.current(c, "x", "20261020") == 0, "Loš datum");
-        System.out.println("Prošlo: " + checks + " provera.");
+        System.out.println("UnlockStreakTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

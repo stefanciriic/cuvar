@@ -5,14 +5,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Dan jedne stavke (aplikacije ili sajta) od 06:00 do 06:00 sutra, kako sada važi: kad je blokira režim,
- * kad je zaključana, kad se otvara šifrom i kad je slobodna. Posle ponoći važi sledeći dan u nedelji.
+ * The day of one item (app or site) from 06:00 to 06:00 tomorrow, as in effect now: when a mode
+ * blocks it, when it is locked, when it opens with the code and when it is free.
+ * After midnight the next weekday applies.
  */
 public final class DayPlan {
     public static final int FREE = 0;
-    public static final int LOCKED = 1;     // zaključano van 17–22, šifra ne otvara
-    public static final int CODE = 2;       // zaključano, otvara se dnevnom šifrom
-    public static final int BLOCKED = 3;    // režim, ne otvara se
+    public static final int LOCKED = 1;     // locked outside 17–22, the code doesn't open it
+    public static final int CODE = 2;       // locked, opens with the daily code
+    public static final int BLOCKED = 3;    // mode, doesn't open
 
     private static final int START = DailyCode.NIGHT_END_HOUR * 60;
     private static final int DAY = 24 * 60;
@@ -20,7 +21,7 @@ public final class DayPlan {
     private DayPlan() {
     }
 
-    /** Deo dana: od start do end (minuti od ponoći, end nije uključen) i naziv režima kad blokira. */
+    /** Part of a day: from start to end (minutes from midnight, end excluded) and the blocking mode's name. */
     public static final class Segment {
         public final int start;
         public final int end;
@@ -35,12 +36,12 @@ public final class DayPlan {
         }
     }
 
-    /** Minut od 06:00 dana pravila (0 … 1439). */
+    /** Minute from 06:00 of the rule day (0 … 1439). */
     static int offset(int minute) {
         return ((minute - START) % DAY + DAY) % DAY;
     }
 
-    /** Stanje u jednom minutu; rules su režimi koji sadrže stavku, day je dan u nedelji tog minuta. */
+    /** State in one minute; rules are the modes containing the item, day is that minute's weekday. */
     static Segment at(List<DailySchedule.Rule> rules, boolean locked, int minute, int day) {
         for (DailySchedule.Rule r : rules) if (r.active(minute, day)) return new Segment(minute, minute + 1, BLOCKED, r.name);
         if (!locked) return new Segment(minute, minute + 1, FREE, null);
@@ -49,8 +50,8 @@ public final class DayPlan {
     }
 
     /**
-     * Delovi dana pravila koji počinje u 06:00 dana rulesDay (0 = ponedeljak), spojeni susedni isti.
-     * Kraj poslednjeg je 06:00 (360).
+     * Parts of the rule day that starts at 06:00 of day rulesDay (0 = Monday), adjacent equal ones merged.
+     * The last one ends at 06:00 (360).
      */
     public static List<Segment> plan(List<DailySchedule.Rule> rules, boolean locked, int rulesDay) {
         List<Segment> out = new ArrayList<>();
@@ -77,13 +78,13 @@ public final class DayPlan {
         return a == null ? b == null : a.equals(b);
     }
 
-    /** Da li je stavka ceo dan slobodna (tada se red „Danas“ ne prikazuje). */
+    /** Whether the item is free all day (then the „Danas“ line is not shown). */
     public static boolean free(List<Segment> plan) {
         for (Segment s : plan) if (s.kind != FREE) return false;
         return true;
     }
 
-    /** "Danas: 06–09 zaključano · 09–17 blokira Radno vreme · …", ili null kad je ceo dan slobodno. */
+    /** "Danas: 06–09 zaključano · 09–17 blokira Radno vreme · …", or null when the whole day is free. */
     public static String today(List<Segment> plan) {
         if (free(plan)) return null;
         StringBuilder sb = new StringBuilder("Danas: ");
@@ -99,7 +100,7 @@ public final class DayPlan {
         return sb.toString();
     }
 
-    /** Šta važi u ovom minutu i do kad; limitSpent: potrošen dnevni ili ukupni limit (ne otvara se do ponoći). */
+    /** What applies this minute and until when; limitSpent: daily/total limit used up (until midnight). */
     public static String now(List<Segment> plan, int minute, boolean limitSpent) {
         int at = index(plan, minute);
         if (at < 0) return limitSpent ? "Sada: limit potrošen, do ponoći" : "Sada: slobodno";
@@ -107,7 +108,7 @@ public final class DayPlan {
         if (s.kind == BLOCKED) return "Sada: blokira " + s.rule + " do " + DailySchedule.label(s.end);
         if (limitSpent) return "Sada: limit potrošen, do ponoći";
         if (s.kind == CODE) return "Sada: otvara se šifrom do " + DailySchedule.label(s.end);
-        // Sledeći deo tražimo kružno: posle kraja plana nastavlja se od početka (npr. 03:00 -> 17:00 istog dana).
+        // The next part is searched cyclically: after the plan's end, from the start (03:00 -> 17:00 same day).
         int n = plan.size();
         if (s.kind == LOCKED) {
             for (int k = 1; k < n; k++) {
@@ -123,7 +124,7 @@ public final class DayPlan {
         return "Sada: slobodno";
     }
 
-    /** Vrsta dela dana u ovom minutu (FREE kad plan nema taj minut). */
+    /** Kind of day part in this minute (FREE when the plan lacks that minute). */
     public static int kindAt(List<Segment> plan, int minute) {
         int at = index(plan, minute);
         return at < 0 ? FREE : plan.get(at).kind;
@@ -140,12 +141,12 @@ public final class DayPlan {
         return e == 0 ? DAY : e;
     }
 
-    /** "09" za pun sat, inače "22:30". */
+    /** "09" for a full hour, otherwise "22:30". */
     public static String hm(int minute) {
         return minute % 60 == 0 ? String.format(Locale.ROOT, "%02d", minute / 60) : DailySchedule.label(minute);
     }
 
-    /** Dan pravila (0 = ponedeljak): pre 06:00 je još prethodni dan. */
+    /** Rule day (0 = Monday): before 06:00 it is still the previous day. */
     public static int rulesDay(int minute, int day) {
         return minute < START ? (day + 6) % 7 : day;
     }

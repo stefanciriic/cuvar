@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.rules.AccessibilityShortcut;
 
-/** Prepoznavanje Čuvara u prečici Pristupačnosti. */
+/** Recognizing Čuvar in the Accessibility shortcut. */
 public final class AccessibilityShortcutTest {
     private static int checks;
     private static final String S = "com.cuvar.app.GuardService";
@@ -25,7 +25,7 @@ public final class AccessibilityShortcutTest {
         check(!AccessibilityShortcut.contains("com.cuvar.app/.Other", "com.cuvar.app", S), "druga klasa");
         check(!AccessibilityShortcut.contains("com.cuvar.app", "com.cuvar.app", S), "bez klase");
         check(!AccessibilityShortcut.contains("com.cuvar.app/", "com.cuvar.app", S), "prazna klasa");
-        System.out.println("AccessibilityShortcutTest: " + checks + " provera");
+        System.out.println("AccessibilityShortcutTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

@@ -22,5 +22,5 @@ produced at display time.
 4. `tools/check.sh --no-build`: `LangTest` fails if any text has no line in en.tsv. When the
    English is the same (`" min"`), the line is still needed (Serbian, TAB, same text). Text that
    is never displayed (words for recognizing system screens, Serbian-only quiz questions) is marked
-   at the end of its line with `// bez prevoda: reason`. List:
-   `java -cp "${TMPDIR:-/tmp}/cuvar-check" com.cuvar.app.LangTest | grep 'Bez engleskog'`.
+   at the end of its line with `// no translation: reason`. List:
+   `java -cp "${TMPDIR:-/tmp}/cuvar-check" com.cuvar.app.LangTest | grep 'Missing English'`.

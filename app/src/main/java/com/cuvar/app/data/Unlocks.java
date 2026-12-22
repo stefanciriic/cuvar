@@ -17,7 +17,7 @@ import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Dnevna šifra, otključavanje sa pauzom, hitno otključavanje i brojanje otključavanja. */
+/** Daily code, unlocking with a pause, emergency unlock and counting of unlocks. */
 public final class Unlocks {
     private final Store store;
 
@@ -26,11 +26,11 @@ public final class Unlocks {
     }
 
     final CodeAttempts codeTries = new CodeAttempts();
-    JSONObject unlocks; // "app:paket" / "site:domen" -> kada je otključano PIN-om
-    JSONObject emergency; // hitno otključavanje: koliko je danas iskorišćeno i šta je otključano
-    boolean stampMoved;        // elapsed() je posle restarta pomerio žig, treba ga sačuvati
+    JSONObject unlocks; // "app:paket" / "site:domen" -> when it was unlocked with the PIN
+    JSONObject emergency; // emergency unlock: how many were used today and what is unlocked
+    boolean stampMoved;        // elapsed() moved the stamp after a restart, it needs to be saved
 
-    /** Vraća pokušaje i kratku blokadu i posle restartovanja procesa. */
+    /** Restores the attempts and the short block after the process restarts too. */
     void loadCodeLockout() {
         JSONObject o = Store.parse(store.sp.getString("codeLockout", "{}"));
         codeTries.fails = Math.max(0, o.optInt("fails", 0));
@@ -50,11 +50,11 @@ public final class Unlocks {
             o.put("boot", store.boot);
             store.sp.edit().putString("codeLockout", o.toString()).apply();
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+            // put with a valid key and value does not throw; the data stays as it was
         }
     }
 
-    /** Vraća null ako je dnevna šifra tačna, inače poruku. Važi samo od 17:00 do 22:00; 5 grešaka donosi 30 s čekanja. */
+    /** Returns null if the daily code is right, else a message. Valid 17:00-22:00; 5 errors, 30 s wait. */
     public String tryCode(String code) {
         synchronized (store) {
             long now = SystemClock.elapsedRealtime();
@@ -78,13 +78,13 @@ public final class Unlocks {
         }
     }
 
-    /** Koliko se dugo sme koristiti posle otključavanja šifrom. */
+    /** How long use is allowed after unlocking with the code. */
     public static final long UNLOCK_USE_MS = UnlockTimer.USE_MS;
 
-    /** Koliko posle toga nema nikakvog otključavanja. */
+    /** How long after that no unlocking at all is possible. */
     public static final long UNLOCK_COOLDOWN_MS = UnlockTimer.COOLDOWN_MS;
 
-    /** Pamti da je stavka upravo otključana; ponovno otključavanje dok traje pauza ne pomera vreme. */
+    /** Remembers the item was just unlocked; unlocking again during the pause does not move the time. */
     public void startUnlock(String key) {
         synchronized (store) {
             if (sinceUnlock(key) >= 0) {
@@ -95,7 +95,7 @@ public final class Unlocks {
         }
     }
 
-    /** Upisuje jedno otključavanje (šifrom ili hitno) u današnji dan; čuva se 70 dana. */
+    /** Records one unlock (by code or emergency) on today; kept for 70 days. */
     void countUnlock() {
         unlockSince();
         JSONObject o = Store.parse(store.sp.getString("unlockDays", "{}"));
@@ -111,7 +111,7 @@ public final class Unlocks {
         store.sp.edit().putString("unlockDays", o.toString()).apply();
     }
 
-    /** Koliko je puta danas otključano (šifrom ili hitno). */
+    /** How many times there was an unlock today (by code or emergency). */
     public int unlocksToday() {
         synchronized (store) {
             Integer n = unlockDays().get(store.day());
@@ -119,7 +119,7 @@ public final class Unlocks {
         }
     }
 
-    /** Broj otključavanja po danu ("yyyyMMdd"). */
+    /** Number of unlocks per day ("yyyyMMdd"). */
     public Map<String, Integer> unlockDays() {
         synchronized (store) {
             JSONObject o = Store.parse(store.sp.getString("unlockDays", "{}"));
@@ -129,7 +129,7 @@ public final class Unlocks {
         }
     }
 
-    /** Dan od kada se broje otključavanja; prvi poziv ga postavlja na danas. */
+    /** The day since which unlocks are counted; the first call sets it to today. */
     public String unlockSince() {
         synchronized (store) {
             String s = store.sp.getString("unlockSince", null);
@@ -147,7 +147,7 @@ public final class Unlocks {
         }
     }
 
-    /** Koliko je još ostalo od 5 minuta korišćenja (0 ako nije otključano). */
+    /** How much of the 5 minutes of use is left (0 if not unlocked). */
     public long unlockLeft(String key) {
         synchronized (store) {
             return UnlockTimer.useLeft(sinceUnlock(key));
@@ -155,8 +155,8 @@ public final class Unlocks {
     }
 
     /**
-     * Koliko je još ostalo do kraja pauze u kojoj se ne može otključati (0 ako pauze nema).
-     * Pauza važi za sve: dok traje otključavanje ili pauza bilo čega, ništa drugo se ne otključava PIN-om.
+     * How much is left until the end of the pause in which unlocking is not possible (0 if no pause).
+     * The pause covers everything: while any unlock or pause runs, the PIN unlocks nothing else.
      */
     public long cooldownLeft(String key) {
         synchronized (store) {
@@ -168,7 +168,7 @@ public final class Unlocks {
         }
     }
 
-    /** Koliko još traju otključavanje i pauza bilo čega; dotle se postojeća pravila ne mogu menjati. */
+    /** How long any unlock and pause still last; until then existing rules cannot be changed. */
     public long unlockBusyLeft() {
         synchronized (store) {
             long left = 0;
@@ -179,7 +179,7 @@ public final class Unlocks {
         }
     }
 
-    /** Najduže preostalo vreme korišćenja posle otključavanja bilo čega (0 ako ništa nije otključano). */
+    /** The longest remaining use time after unlocking anything (0 if nothing is unlocked). */
     public long unlockUseLeft() {
         synchronized (store) {
             long left = 0;
@@ -191,9 +191,10 @@ public final class Unlocks {
     }
 
     /**
-     * Koliko je prošlo od otključavanja, ili -1 ako je i pauza završena.
-     * U istom paljenju telefona meri se vremenom od paljenja, pa pomeranje sata ne pomaže.
-     * Posle restarta meri se pouzdanim vremenom (vidi now()), pa ni pomeranje sata pa restart ne pomaže.
+     * How much time has passed since the unlock, or -1 if the pause is over too.
+     * Within the same phone boot it is measured by time since boot, so moving the clock does not help.
+     * After a restart it is measured by trusted time (see now()), so moving the clock and restarting
+     * does not help either.
      */
     long sinceUnlock(String key) {
         JSONObject o = unlocks.optJSONObject(key);
@@ -205,7 +206,7 @@ public final class Unlocks {
             since = SystemClock.elapsedRealtime() - o.optLong("el", 0L);
         } else {
             since = UnlockTimer.sinceAfterRestart(store.now(), o.optLong("wall", 0L));
-            saveUnlock(key, since); // od sada opet meri vremenom od paljenja
+            saveUnlock(key, since); // from now on it is measured by time since boot again
         }
         since = Math.max(0L, since);
         if (UnlockTimer.finished(since)) {
@@ -216,20 +217,20 @@ public final class Unlocks {
         return since;
     }
 
-    /** Koliko traje hitno otključavanje. Jedini izuzetak od pauze posle otključavanja. */
+    /** How long an emergency unlock lasts. The only exception to the pause after unlocking. */
     public static final long EMERGENCY_MS = 10 * 60000L;
 
-    /** Koliko puta dnevno sme hitno otključavanje; brojač se vraća u ponoć. */
+    /** How many emergency unlocks are allowed per day; the counter resets at midnight. */
     public static final int EMERGENCY_PER_DAY = 1;
 
-    /** Da li danas još ima hitnog otključavanja. */
+    /** Whether an emergency unlock is still left today. */
     public boolean emergencyAvailable() {
         synchronized (store) {
             return emergency().optInt("used", 0) < EMERGENCY_PER_DAY;
         }
     }
 
-    /** Koliko je još ostalo od hitnog otključavanja ove stavke (0 ako ga nema). */
+    /** How much is left of this item's emergency unlock (0 if there is none). */
     public long emergencyLeft(String key) {
         synchronized (store) {
             JSONObject o = emergency();
@@ -251,7 +252,7 @@ public final class Unlocks {
         }
     }
 
-    /** Troši jedno hitno otključavanje za stavku; vraća false ako ga danas više nema. */
+    /** Uses up one emergency unlock for the item; returns false if none is left today. */
     public boolean startEmergency(String key) {
         synchronized (store) {
             if (!emergencyAvailable()) {
@@ -260,8 +261,8 @@ public final class Unlocks {
             JSONObject o = emergency();
             try {
                 if (!o.has("day")) {
-                    // Pamti se koliko je ostalo do ponoći, pa pomeranje sata ne donosi novi dan ranije.
-                    Calendar midnight = store.clock.calendarNow(); // pouzdano vreme, ne sat telefona
+                    // The time left until midnight is stored, so moving the clock does not bring the new day sooner.
+                    Calendar midnight = store.clock.calendarNow(); // trusted time, not the phone clock
                     midnight.add(Calendar.DAY_OF_MONTH, 1);
                     midnight.set(Calendar.HOUR_OF_DAY, 0);
                     midnight.set(Calendar.MINUTE, 0);
@@ -282,7 +283,7 @@ public final class Unlocks {
         }
     }
 
-    /** Zapis o hitnom otključavanju; posle ponoći brojač kreće ispočetka, a započeto otključavanje traje. */
+    /** The emergency unlock record; after midnight the counter starts over, a started unlock continues. */
     JSONObject emergency() {
         JSONObject day = emergency.optJSONObject("day");
         if (day != null) {
@@ -303,7 +304,7 @@ public final class Unlocks {
         store.sp.edit().putString("emergency", emergency.toString()).apply();
     }
 
-    /** Vremenski žig koji se meri isto kao otključavanje: od paljenja telefona, a posle restarta po pouzdanom vremenu. */
+    /** A timestamp measured the same way as unlocking: since phone boot, after a restart by trusted time. */
     JSONObject stamp() throws JSONException {
         JSONObject o = new JSONObject();
         o.put("wall", store.now());
@@ -313,8 +314,8 @@ public final class Unlocks {
     }
 
     /**
-     * Koliko je prošlo od žiga; posle restarta žig se pomera da opet meri od paljenja.
-     * Ako je sat u međuvremenu vraćen unazad, uzima se ifBack.
+     * How much time has passed since the stamp; after a restart the stamp is moved
+     * to measure from boot again. If the clock was set back in the meantime, ifBack is used.
      */
     long elapsed(JSONObject t, long ifBack) {
         stampMoved = false;
@@ -332,7 +333,7 @@ public final class Unlocks {
                 t.put("boot", store.boot);
                 stampMoved = true;
             } catch (JSONException ignored) {
-                // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+                // put with a valid key and value does not throw; the data stays as it was
             }
         }
         return Math.max(0L, since);
@@ -346,12 +347,12 @@ public final class Unlocks {
             o.put("boot", store.boot);
             unlocks.put(key, o);
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+            // put with a valid key and value does not throw; the data stays as it was
         }
         store.sp.edit().putString("unlocks", unlocks.toString()).apply();
     }
 
-    /** Šifra se prikazuje i važi samo od 17:00 do 22:00. */
+    /** The code is shown and valid only from 17:00 to 22:00. */
     public boolean dailyCodeVisible() {
         synchronized (store) {
             int h = store.clock.calendarNow().get(Calendar.HOUR_OF_DAY);
@@ -359,7 +360,7 @@ public final class Unlocks {
         }
     }
 
-    /** Šifra koja važi sada (od 17:00 do 17:00 sledećeg dana, po pouzdanom vremenu). */
+    /** The code valid now (from 17:00 to 17:00 the next day, by trusted time). */
     public String dailyCode() {
         synchronized (store) {
             return DailyCode.code(codeKey(), codeDay(), codeUse());
@@ -370,7 +371,7 @@ public final class Unlocks {
         return DailyCode.dayKey(store.now(), store.clock.zone());
     }
 
-    /** Koliko je šifri tekućeg dana šifre već iskorišćeno; novi dan kreće od 0. */
+    /** How many codes of the current code day have already been used; a new day starts from 0. */
     private int codeUse() {
         JSONObject o = Store.parse(store.sp.getString("codeUse", "{}"));
         return codeDay().equals(o.optString("day")) ? Math.max(0, o.optInt("n", 0)) : 0;
@@ -383,11 +384,11 @@ public final class Unlocks {
             o.put("n", n);
             store.sp.edit().putString("codeUse", o.toString()).apply();
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku; ostaje prethodna šifra
+            // put with a valid key and value does not throw; the previous code stays
         }
     }
 
-    /** Tajni ključ za dnevnu šifru, nasumičan i samo na ovom telefonu (bez rezervne kopije). */
+    /** Secret key for the daily code, random and only on this phone (no backup). */
     byte[] codeKey() {
         String hex = store.sp.getString("codeKey", null);
         if (hex == null || hex.length() != 64) {

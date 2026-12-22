@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.guard.LoadMeter;
 
-/** Merenje opterećenja: broj provera, prosek, najduža i deo vremena. */
+/** Load measuring: number of checks, average, longest and share of time. */
 public final class LoadMeterTest {
     private static int checks;
 
@@ -30,7 +30,7 @@ public final class LoadMeterTest {
 
         check(LoadMeter.percent(30, 3000) == 1.0, "1 %");
         check(LoadMeter.percent(5, 0) == 0, "Bez vremena 0 %");
-        System.out.println("LoadMeterTest: " + checks + " provera prošlo.");
+        System.out.println("LoadMeterTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

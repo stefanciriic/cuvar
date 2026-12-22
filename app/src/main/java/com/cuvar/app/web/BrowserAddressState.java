@@ -16,9 +16,9 @@ public final class BrowserAddressState {
     private static final java.util.regex.Pattern INTERNAL_ADDRESS = java.util.regex.Pattern.compile(
             "(?i)^\\s*(chrome|chrome-native|chrome-search|edge|brave|vivaldi|kiwi|samsung|internet-native|about):.*");
     private String host;
-    private boolean noSite; // traka je pročitana i u njoj nije sajt (nova kartica, tekst pretrage)
-    private boolean inherited; // preuzeto iz prozora ispod (inheritFrom), nije pročitano u ovom prozoru
-    private String screen;  // ekran pregledača na kome je traka poslednji put pročitana
+    private boolean noSite; // the bar was read and it holds no site (new tab, search text)
+    private boolean inherited; // taken over from the window below (inheritFrom), not read in this window
+    private String screen;  // the browser screen on which the bar was last read
     private long missingSince = -1;
     private boolean missing;
 
@@ -30,21 +30,22 @@ public final class BrowserAddressState {
         missingSince = -1;
     }
 
-    /** Traka se vidi, ali u njoj nije sajt: nova kartica, tekst pretrage ili interna stranica pregledača. */
+    /** The bar is visible but holds no site: new tab, search text or the browser's internal page. */
     public void noWebsite() {
         readable(null);
         noSite = true;
     }
 
-    /** Ekran na kome je traka upravo pročitana; nazivi prozorčića (dijalog, meni) se preskaču. */
+    /** The screen on which the bar was just read; names of small windows (dialog, menu) are skipped. */
     public void readOn(String activity) {
         if (isActivity(activity)) screen = activity;
     }
 
     /**
-     * Iskačući prozor istog pregledača nema svoju traku: preuzima ono što je potvrđeno u prozoru ispod njega.
-     * Drugi ekran (npr. link otvoren u novom prozoru) ne preuzima ništa, jer može da prikaže drugi sajt. Naziv ekrana
-     * ponekad stigne posle prve provere, pa se preuzeto tada briše i čekanje na traku kreće iznova.
+     * A popup window of the same browser has no bar of its own: it takes over what was confirmed in the
+     * window below it. A different screen (e.g. a link opened in a new window) takes over nothing,
+     * since it can show another site. The screen name sometimes arrives after the first check, so what
+     * was taken over is then erased and the wait for the bar restarts.
      */
     public void inheritFrom(BrowserAddressState below, String activity) {
         if (verified() && !inherited) return;
@@ -57,7 +58,7 @@ public final class BrowserAddressState {
         inherited = true;
     }
 
-    /** Traka u ovom prozoru još nije pročitana, niti je nešto preuzeto iz prozora ispod. */
+    /** The bar in this window has not been read yet, nor was anything taken over from the window below. */
     public boolean unverified() {
         return !verified();
     }
@@ -100,8 +101,8 @@ public final class BrowserAddressState {
     }
 
     /**
-     * Pregledač je ponovo otvoren: čekanje na adresnu traku kreće iznova. Inače bi „nema trake“ zapamćeno
-     * pre izlaska odmah zaključalo pregledač pri povratku, pre nego što se traka stigne nacrtati.
+     * The browser was opened again: the wait for the address bar starts over. Otherwise „nema trake“
+     * remembered before leaving would lock the browser right on return, before the bar is drawn.
      */
     public void reopened() {
         if (host != null) return;

@@ -25,10 +25,10 @@ public final class GuardOverlayWindow {
     private final AudioManager audio;
     private final Context context;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    /** Zavesa pre blokade (vidi QuickCover): prazna pozadina dok ekran blokade ne bude nacrtan. */
+    /** Curtain before a block (see QuickCover): empty background until the block screen is drawn. */
     private View shield;
     private AudioFocusRequest silence;
-    /** Da li je muzika svirala pri poslednjoj proveri, i koja je aplikacija bila napred kad je muzika krenula. */
+    /** Whether music was playing at the last check, and which app was in front when it started. */
     private boolean musicPlaying;
     private String musicOwner;
     private boolean musicSeen;
@@ -40,9 +40,9 @@ public final class GuardOverlayWindow {
     }
 
     /**
-     * Beleži da li muzika svira dok nema ekrana blokade. Muzika koja je krenula dok je napred bila neka druga
-     * aplikacija (npr. Spotify u pozadini) ne pripada zaključanoj aplikaciji, pa je ekran blokade ne prekida,
-     * ni kad limit istekne dok se aplikacija koristi uz tu muziku.
+     * Records whether music plays while there is no block screen. Music started while some other app was
+     * in front (e.g. Spotify in the background) isn't the locked app's, so the block screen doesn't stop
+     * it, not even when the limit runs out while the app is used with that music.
      */
     public void noteMusic(String front) {
         boolean playing;
@@ -56,7 +56,7 @@ public final class GuardOverlayWindow {
         musicSeen = true;
     }
 
-    /** bounds: samo taj deo ekrana (prozor jedne aplikacije u podeljenom ekranu), ili null za ceo ekran. */
+    /** bounds: only that part of the screen (one app's window in split screen), or null for all. */
     public void show(View view, boolean catchBack, String front, android.graphics.Rect bounds) {
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -71,7 +71,7 @@ public final class GuardOverlayWindow {
         if (!MusicOwner.belongsToOther(musicPlaying, musicOwner, front)) silenceMedia();
     }
 
-    /** Pozadina ide ispod statusne trake i kamere, a sadržaj (dugmad, tekst) ostaje ispod njih. */
+    /** The background goes under the status bar and camera; content (buttons, text) stays below them. */
     private static void keepClearOfBars(View view) {
         final int left = view.getPaddingLeft(), top = view.getPaddingTop();
         final int right = view.getPaddingRight(), bottom = view.getPaddingBottom();
@@ -93,8 +93,8 @@ public final class GuardOverlayWindow {
     }
 
     /**
-     * Odmah prekriva ceo ekran pozadinom ekrana blokade, bez sadržaja. Ne prima dodir ni fokus, pa ni greška
-     * ne može da zaključa telefon; skida se sa uncover (najkasnije posle QuickCover.MAX_MS).
+     * Instantly covers the whole screen with the block background, without content. It takes no touch
+     * or focus, so even a bug can't lock the phone; removed with uncover (at most after QuickCover.MAX_MS).
      */
     public void cover() {
         if (shield != null) return;
@@ -108,7 +108,7 @@ public final class GuardOverlayWindow {
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                     PixelFormat.OPAQUE);
             params.gravity = Gravity.TOP | Gravity.START;
-            params.windowAnimations = 0; // bez animacije: zavesa mora da se vidi odmah
+            params.windowAnimations = 0; // no animation: the curtain must show at once
             place(params, null);
             windows.addView(v, params);
             shield = v;
@@ -137,13 +137,13 @@ public final class GuardOverlayWindow {
     }
 
     /**
-     * Skida zavesu tek kad je ekran blokade nacrtan; inače bi se između njih na trenutak videla aplikacija.
-     * Ako crtanje ne stigne, zavesa se ipak skida posle kratkog vremena.
+     * Removes the curtain only once the block screen is drawn; else the app would flash between them.
+     * If drawing doesn't arrive, the curtain is still removed after a short time.
      */
     public void uncoverAfterDraw(View view) {
         final View s = shield;
         if (s == null || s.getTag() != null) return;
-        s.setTag(Boolean.TRUE); // skidanje je već zakazano
+        s.setTag(Boolean.TRUE); // removal is already scheduled
         final Runnable lift = Safe.task("uncoverDrawn", () -> {
             if (shield == s) uncover();
         });
@@ -153,9 +153,9 @@ public final class GuardOverlayWindow {
                 try {
                     view.getViewTreeObserver().removeOnDrawListener(drawn[0]);
                 } catch (Throwable ignored) {
-                    // prozor je već skinut
+                    // the window is already removed
                 }
-                // Još dva kadra da sistem prikaže nacrtano.
+                // Two more frames so the system shows what was drawn.
                 handler.postDelayed(lift, 40L);
             }));
             view.getViewTreeObserver().addOnDrawListener(drawn[0]);
@@ -166,7 +166,7 @@ public final class GuardOverlayWindow {
         handler.postDelayed(lift, 500L);
     }
 
-    /** Pomera blokadu na nove granice prozora (pomerena granica podeljenog ekrana). */
+    /** Moves the block to the new window bounds (split screen divider moved). */
     public void move(View view, android.graphics.Rect bounds) {
         try {
             WindowManager.LayoutParams params = (WindowManager.LayoutParams) view.getLayoutParams();
@@ -178,7 +178,7 @@ public final class GuardOverlayWindow {
     }
 
     private static void place(WindowManager.LayoutParams params, android.graphics.Rect bounds) {
-        // Blokada ide preko celog ekrana, i preko statusne trake i izreza kamere (inače se tu vidi aplikacija).
+        // The block covers the whole screen, also the status bar and camera cutout (else the app shows).
         params.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
         if (Build.VERSION.SDK_INT >= 28) {
             params.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
@@ -186,12 +186,12 @@ public final class GuardOverlayWindow {
                     : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         if (Build.VERSION.SDK_INT >= 30) {
-            // Podrazumevano sistem skraćuje prozor za statusnu i donju traku.
+            // By default the system shortens the window for the status and bottom bars.
             params.setFitInsetsTypes(0);
             params.setFitInsetsSides(0);
         }
         if (bounds == null) return;
-        // Granice prozora su u koordinatama celog ekrana, pa se blokada tako i postavlja.
+        // Window bounds are in full-screen coordinates, so the block is placed the same way.
         params.x = bounds.left;
         params.y = bounds.top;
         params.width = bounds.width();

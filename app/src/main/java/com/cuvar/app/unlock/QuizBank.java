@@ -1,11 +1,11 @@
 package com.cuvar.app.unlock;
 
 /**
- * Banka pitanja za otključavanje. Svako pitanje je jedan red:
- *   "Pitanje|tačan odgovor|netačan|netačan|netačan"  (ponuđeni odgovori, redosled se meša)
- *   "Pitanje|broj"                                    (odgovor je broj koji se kuca)
- * Novo pitanje se dodaje kao novi red u odgovarajuću grupu. Nova grupa se dodaje u NAMES i GROUPS.
- * tests/com/cuvar/app/QuizTest.java proverava da je svaki red ispravno zapisan.
+ * Question bank for unlocking. Each question is one line:
+ *   "Question|correct answer|wrong|wrong|wrong"  (offered answers, order is shuffled)
+ *   "Question|number"                            (the answer is a number that is typed)
+ * A new question is a new line in the right group. A new group is added to NAMES and GROUPS.
+ * tests/com/cuvar/app/QuizTest.java checks that every line is written correctly.
  */
 public final class QuizBank {
 
@@ -606,7 +606,7 @@ public final class QuizBank {
     };
 
     public static final String[] JAVA = {
-            // Java jezik
+            // Java language
             "Koja je podrazumevana vrednost polja tipa int u Java klasi?|0|null|-1|nedefinisana",
             "Šta poredi operator == kada su u pitanju objekti?|da li su reference iste|da li su vrednosti iste|hash kodove objekata|nazive klasa",
             "Koju metodu treba prepisati uvek kad se prepiše equals()?|hashCode()|toString()|compareTo()|clone()",
@@ -645,7 +645,7 @@ public final class QuizBank {
             "Koja je razlika između StringBuffer i StringBuilder?|StringBuffer je sinhronizovan, StringBuilder nije|StringBuilder je nepromenljiv|StringBuffer je uvek brži|nema razlike",
             "Šta proverava instanceof?|da li je objekat date klase ili interfejsa|da li su dva objekta jednaka|da li je promenljiva inicijalizovana|da li klasa postoji",
             "Šta vraća \"java\".length()?|4",
-            // Kolekcije
+            // Collections
             "Koja kolekcija ne dozvoljava duplikate?|Set|List|Queue|ArrayList",
             "Kolika je složenost get(i) kod ArrayList?|O(1)|O(n)|O(log n)|O(n²)",
             "Kolika je prosečna složenost get(ključ) kod HashMap?|O(1)|O(n)|O(log n)|O(n²)",
@@ -661,7 +661,7 @@ public final class QuizBank {
             "Koji element PriorityQueue podrazumevano vraća prvi?|najmanji|najveći|prvi ubačeni|nasumičan",
             "Koliki je početni kapacitet HashMap po podrazumevanju?|16",
             "Koliki je podrazumevani load factor kod HashMap?|0.75|0.5|1.0|0.9",
-            // Lambda i stream
+            // Lambdas and streams
             "Šta je funkcionalni interfejs?|interfejs sa tačno jednom apstraktnom metodom|interfejs bez metoda|interfejs sa samo default metodama|klasa sa jednom metodom",
             "Koja operacija nad stream-om je terminalna?|collect|map|filter|sorted",
             "Koja operacija nad stream-om je intermedijarna (lenja)?|map|forEach|collect|count",
@@ -671,7 +671,7 @@ public final class QuizBank {
             "Koji funkcionalni interfejs prima argument i ništa ne vraća?|Consumer|Supplier|Function|Predicate",
             "Šta radi flatMap nad stream-om?|spaja ugnežđene stream-ove u jedan|filtrira elemente|sortira elemente|broji elemente",
             "Da li stream može da se iskoristi dva puta?|ne, posle terminalne operacije je potrošen|da, uvek|samo paralelni|samo sortirani",
-            // Niti
+            // Threads
             "Šta garantuje volatile?|da promene vide sve niti|da je i++ atomično|zaključavanje objekta|brže izvršavanje",
             "Da li je count++ atomična operacija u Javi?|ne|da|samo za int|samo za volatile polje",
             "Koja klasa daje atomično povećanje brojača bez synchronized?|AtomicInteger|Integer|ThreadLocal|Thread",
@@ -705,7 +705,7 @@ public final class QuizBank {
             "Kako se u Spring Security čuvaju lozinke?|heširane, npr. BCrypt-om|kao običan tekst|kodirane Base64|u kolačiću",
             "Šta je Spring Data JPA repository?|interfejs za koji Spring sam pravi implementaciju|klasa za HTTP pozive|tabela u bazi|keš",
             "Šta Spring Data pravi od imena metode findByEmail?|upit koji traži po koloni email|novu tabelu|REST rutu|indeks",
-            // JPA i Hibernate
+            // JPA and Hibernate
             "Koja anotacija označava JPA entitet?|@Entity|@Column|@Id|@Repository",
             "Koja anotacija označava primarni ključ entiteta?|@Id|@Key|@Primary|@Column",
             "Šta je N+1 problem?|jedan upit za listu, pa još po jedan za svaki element|upit vraća jedan red viška|N+1 otvorenih konekcija|greška u brojanju redova",
@@ -716,7 +716,7 @@ public final class QuizBank {
             "Šta označava mappedBy u vezi između entiteta?|stranu veze koja nije vlasnik stranog ključa|ime tabele|ime kolone|redosled sortiranja",
             "Šta je dirty checking u Hibernate-u?|automatsko snimanje izmenjenih entiteta pri commit-u|provera loših podataka u bazi|provera unosa korisnika|čišćenje keša",
             "Kojom anotacijom se u JPA radi optimističko zaključavanje?|@Version|@Lock|@Transactional|@Id",
-            // SQL i baze
+            // SQL and databases
             "Koja SQL klauzula filtrira grupe posle GROUP BY?|HAVING|WHERE|ORDER BY|LIMIT",
             "Koji JOIN vraća sve redove leve tabele i poklapanja iz desne?|LEFT JOIN|INNER JOIN|RIGHT JOIN|CROSS JOIN",
             "Koji JOIN vraća samo redove koji se poklapaju u obe tabele?|INNER JOIN|LEFT JOIN|FULL JOIN|CROSS JOIN",
@@ -731,7 +731,7 @@ public final class QuizBank {
             "Šta je normalizacija baze?|uklanjanje ponavljanja podataka deljenjem na tabele|pravljenje indeksa|šifrovanje tabela|pravljenje rezervne kopije",
             "Koja SQL naredba menja postojeće redove?|UPDATE|INSERT|ALTER|SELECT",
             "Koja SQL naredba menja strukturu tabele?|ALTER TABLE|UPDATE|INSERT|MODIFY ROW",
-            // REST i HTTP
+            // REST and HTTP
             "Koji HTTP metod je idempotentan?|PUT|POST|PATCH|CONNECT",
             "Koji HTTP metod je bezbedan, odnosno ne menja stanje?|GET|POST|DELETE|PUT",
             "Koji HTTP status znači da je resurs uspešno napravljen?|201",
@@ -746,14 +746,14 @@ public final class QuizBank {
             "Šta je JWT?|potpisan token sa podacima o korisniku|vrsta baze|Java web server|format logova",
             "U kom zaglavlju se obično šalje JWT?|Authorization: Bearer|Content-Type|Accept|User-Agent",
             "Čemu služi CORS?|određuje kojim drugim domenima browser dozvoljava da zovu API|šifruje saobraćaj|kešira odgovore|deli opterećenje",
-            // Testiranje
+            // Testing
             "Koja anotacija označava test metodu u JUnit 5?|@Test|@Case|@Check|@Run",
             "Koja anotacija u JUnit 5 pokreće metodu pre svakog testa?|@BeforeEach|@BeforeAll|@Setup|@Init",
             "Čemu služi Mockito?|pravi lažne (mock) zavisnosti za testove|meri pokrivenost koda|pokreće bazu|piše dokumentaciju",
             "Koja Spring Boot anotacija podiže ceo kontekst aplikacije za test?|@SpringBootTest|@WebMvcTest|@DataJpaTest|@JsonTest",
             "Koja Spring Boot anotacija testira samo web sloj (kontrolere)?|@WebMvcTest|@SpringBootTest|@DataJpaTest|@JsonTest",
             "Šta radi Testcontainers?|pokreće pravu bazu ili servis u Docker-u za vreme testa|kešira testove|pravi mock objekte|je CI server",
-            // Paterni i arhitektura
+            // Patterns and architecture
             "Koji patern obezbeđuje samo jednu instancu klase?|Singleton|Factory|Observer|Adapter",
             "Koji patern pravi složen objekat korak po korak?|Builder|Singleton|Proxy|Strategy",
             "Koji patern menja algoritam u toku rada preko zajedničkog interfejsa?|Strategy|Builder|Singleton|Facade",
@@ -767,15 +767,15 @@ public final class QuizBank {
             "Šta je DTO?|objekat za prenos podataka između slojeva|tabela u bazi|vrsta testa|bezbednosni token",
             "Šta radi circuit breaker u mikroservisima?|privremeno prekida pozive ka servisu koji ne radi|šifruje komunikaciju|deli opterećenje|beleži logove",
             "Šta znači da je API poziv idempotentan?|ponovljen poziv ima isti efekat kao jedan|poziv je uvek brz|poziv nema parametre|poziv uvek vraća 200",
-            // Alati
+            // Tools
             "Koji fajl opisuje Maven projekat?|pom.xml|build.gradle|package.json|settings.gradle",
             "Koji Maven scope važi samo za testove?|test|provided|runtime|compile",
             "Koja Maven komanda pravi JAR i usput pokreće testove?|mvn package|mvn clean|mvn validate|mvn site",
     };
 
-    /** Priprema za Claude Certified Architect – Foundations: agenti, Claude Code, promptovi, alati i MCP, kontekst. */
+    /** Claude Certified Architect – Foundations prep: agents, Claude Code, prompts, tools, MCP, context. */
     public static final String[] CLAUDE = {
-            // Agenti i orkestracija
+            // Agents and orchestration
             "Koji stop_reason znači da Claude želi da pozove alat?|tool_use|end_turn|max_tokens|stop_sequence",
             "Koji stop_reason znači da je Claude prirodno završio odgovor?|end_turn|tool_use|max_tokens|pause_turn",
             "Koji stop_reason znači da je odgovor presečen zbog limita tokena?|max_tokens|end_turn|tool_use|refusal",
@@ -825,7 +825,7 @@ public final class QuizBank {
             "Šta radi komanda /compact?|sažima dosadašnji razgovor da oslobodi kontekst|briše fajlove|komprimuje repozitorijum|zatvara sesiju",
             "Šta radi komanda /clear?|briše istoriju razgovora i kreće iz čistog konteksta|briše git istoriju|briše fajlove projekta|menja model",
             "Zašto review koda raditi u novoj sesiji, a ne u onoj koja je kod pisala?|nova sesija ne nosi pretpostavke autora pa lakše vidi greške|jeftinije je|brže je|tako zahteva git",
-            // Promptovi i strukturisan izlaz
+            // Prompts and structured output
             "Koje tool_choice podešavanje tera Claude da pozove bilo koji alat?|any|auto|none|required",
             "Koje tool_choice podešavanje važi kad se zadaju alati, a ništa ne izabere?|auto|any|none|tool",
             "Kako naterati Claude da pozove tačno određeni alat?|tool_choice tipa tool sa imenom alata|tool_choice auto|staviti alat prvi na listu|zamoliti ga u promptu",
@@ -843,7 +843,7 @@ public final class QuizBank {
             "Šta kontroliše temperature?|koliko je izbor reči nasumičan|dužinu odgovora|brzinu|cenu",
             "Koji parametar ograničava dužinu odgovora?|max_tokens|temperature|top_k|stop_reason",
             "Šta je extended thinking?|model dobija prostor da razmisli pre konačnog odgovora|više odgovora odjednom|keširanje promptova|grupna obrada",
-            // Alati i MCP
+            // Tools and MCP
             "Na osnovu čega Claude najviše bira koji alat da pozove?|imena i opisa alata|redosleda u listi|veličine šeme|nasumično",
             "Claude meša dva slična alata. Najjednostavnije rešenje?|jasniji opisi alata, kada se koji koristi|poseban klasifikator za rutiranje|još alata|drugi model",
             "Zašto ne dati jednom agentu pedeset alata?|previše alata otežava izbor i troši kontekst|API to ne dozvoljava|sporiji je internet|alati se plaćaju po komadu",
@@ -864,7 +864,7 @@ public final class QuizBank {
             "Alat vraća ogroman odgovor sa nebitnim poljima. Šta je dobro?|da alat vraća samo polja potrebna za zadatak|veći kontekst|ignorisati to|dodati još alata",
             "Kakva je dobra poruka greške iz alata?|kaže šta nije uspelo i šta može da se uradi|samo „Error“|prazna|stack trace bez objašnjenja",
             "Pretraga ne nađe ništa. Kako to alat treba da vrati?|kao uspešan rezultat sa praznom listom, ne kao grešku|kao grešku|da ne vrati ništa|da izmisli rezultat",
-            // Kontekst, cena i pouzdanost
+            // Context, cost and reliability
             "Šta je „lost in the middle“?|model slabije koristi podatke iz sredine dugog konteksta|gubitak poruka u mreži|brisanje konteksta|greška API-ja",
             "Gde Anthropic preporučuje da stoje dugi dokumenti u promptu?|na vrhu, a pitanje na kraju|na kraju, posle pitanja|u sredini|u posebnoj poruci posle odgovora",
             "U dugoj sesiji agent zaboravlja utvrđene činjenice (iznose, datume). Rešenje?|držati ih u posebnom bloku koji se šalje uz svaki zahtev|duži system prompt|veća temperatura|još alata",
@@ -888,7 +888,7 @@ public final class QuizBank {
             "Koja porodica Claude modela je najbrža i najjeftinija?|Haiku|Opus|Sonnet|Gemini",
     };
 
-    /** Nazivi grupa, istim redom kao GROUPS. */
+    /** Group names, in the same order as GROUPS. */
     public static final String[] NAMES = {
             "Zagonetka", "Pitalica", "Opšta kultura", "Književnost", "Priroda i nauka",
             "Gde se nalazi", "Srbija", "Sport", "Jezik", "Valute", "Istorija", "Muzika, film i umetnost",
@@ -901,7 +901,7 @@ public final class QuizBank {
             JAVA, CLAUDE,
     };
 
-    /** Prvih GENERAL grupa je opšte znanje; JAVA i CLAUDE na kraju imaju svoj udeo u Quiz.any. */
+    /** First GENERAL groups are general knowledge; JAVA and CLAUDE at the end have a share in Quiz.any. */
     public static final int GENERAL = 12;
 
     public static final String[] CONTINENTS = {
@@ -909,9 +909,9 @@ public final class QuizBank {
     };
 
     /**
-     * „Država|glavni grad|kontinent“. Kontinent se izostavlja kod država koje su na dva kontinenta,
-     * pa se za njih ne postavlja pitanje o kontinentu. Izostavljene su države čiji se glavni grad
-     * zove isto kao država ili oko kog postoji spor.
+     * „Country|capital|continent“. The continent is left out for countries on two continents,
+     * so no continent question is asked for them. Countries whose capital has the same name as the
+     * country, or whose capital is disputed, are left out.
      */
     public static final String[] COUNTRIES = {
             "Srbija|Beograd|Evropa",

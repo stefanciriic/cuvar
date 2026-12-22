@@ -11,7 +11,7 @@ import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Zajednička osnova za ekrane sa listama. */
+/** Common base for screens with lists. */
 public abstract class SubActivity extends Activity {
 
     protected Store store;
@@ -35,7 +35,7 @@ public abstract class SubActivity extends Activity {
         }
     }
 
-    /** Zaglavlje sa strelicom nazad, naslovom i kratkim objašnjenjem. */
+    /** Header with a back arrow, a title and a short explanation. */
     protected LinearLayout header(String title, String sub) {
         return header(title, sub, true);
     }
@@ -62,9 +62,10 @@ public abstract class SubActivity extends Activity {
     }
 
     /**
-     * Kad traje noćna blokada, aplikacija bez pravila se zaključava čim dobije pravilo; kad je ukupni limit potrošen,
-     * čim dobije sopstveno pravilo (samo režim ne). Pravilo se skida tek sutra, pa se pre toga
-     * pita, da se to ne desi slučajno. adding: ostaje neko pravilo (i režim); ownRule: sopstveno pravilo.
+     * During a night block, an app without a rule is locked as soon as it gets a rule; when the total
+     * limit is used up, as soon as it gets its own rule (a mode alone does not). A rule is removed
+     * only tomorrow, so the user is asked first, so this does not happen by accident.
+     * adding: some rule remains (a mode too); ownRule: own rule.
      */
     protected void saveGuarding(String pkg, String label, boolean adding, boolean ownRule, Runnable save) {
         String why = store.dayLimits.lockedOnceGuarded(adding && !store.appGuarded(pkg),

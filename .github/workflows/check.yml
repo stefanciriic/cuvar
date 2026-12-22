@@ -1,6 +1,6 @@
 name: Provera
-# Provera grana i PR-ova pre spajanja u main (main pravi izdanje u apk.yml).
-# Bez tajni i bez prava pisanja: radi i za Dependabot i fork PR-ove.
+# Checks branches and PRs before they are merged into main (main makes a release in apk.yml).
+# No secrets and no write access: works for Dependabot and fork PRs too.
 on:
   pull_request:
   push:
@@ -20,7 +20,7 @@ jobs:
       - name: Java 17
         run: echo "JAVA_HOME=${JAVA_HOME_17_X64}" >> "$GITHUB_ENV"
 
-      - name: Gradle keš
+      - name: Gradle cache
         uses: actions/cache@v6
         with:
           path: |
@@ -29,7 +29,7 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Proveri pravila, vreme i pitanja
+      - name: Test rules, time and quiz
         run: |
           out="$RUNNER_TEMP/core-tests"
           javac --release 11 -encoding UTF-8 -d "$out" $(grep -v '^#' tests/sources.txt) tests/com/cuvar/app/*Test.java
@@ -37,14 +37,14 @@ jobs:
             java -Dfile.encoding=UTF-8 -cp "$out" "com.cuvar.app.$(basename "$t" .java)"
           done
 
-      # lintRelease hvata skrivene API-je koje lokalni javac prihvata.
-      - name: Build i lint
+      # lintRelease catches hidden APIs that a local javac accepts.
+      - name: Build and lint
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null 2>&1 || true
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug lintRelease
 
-      - name: Lint izveštaj
+      - name: Lint report
         if: failure()
         uses: actions/upload-artifact@v6
         with:

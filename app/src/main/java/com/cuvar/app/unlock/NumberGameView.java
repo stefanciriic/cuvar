@@ -16,24 +16,24 @@ import android.widget.TextView;
 
 import java.util.Random;
 
-/** Ekran igrice „Brojevi redom“ (tamni, kao blokada): na ekranu blokade i za probu iz Podešavanja. */
+/** Screen of the game „Brojevi redom“ (dark, like the block): on block screen and for Settings trial. */
 public final class NumberGameView {
     private static final Random RANDOM = new Random();
 
     private NumberGameView() {
     }
 
-    /** Prikaz igrice u zadatom prostoru; posle pobede se zove onPass. */
+    /** The game view in the given space; onPass is called after a win. */
     public interface Game {
         void show(Context c, Handler h, LinearLayout area, Runnable onPass);
     }
 
-    /** Proba iz Podešavanja: ista igrica preko celog ekrana, bez blokade i bez šifre. */
+    /** Trial from Settings: the same game full screen, without a block and without a code. */
     public static void practice(Activity a) {
         practice(a, (c, h, area, onPass) -> show(c, h, area, onPass, null));
     }
 
-    /** Proba bilo koje igrice (brojevi ili kratke igrice). */
+    /** Trial of any game (numbers or quick games). */
     public static void practice(Activity a, final Game game) {
         final Dialog d = new Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen);
         ScrollView scroll = new ScrollView(a);
@@ -82,23 +82,23 @@ public final class NumberGameView {
         return b;
     }
 
-    /** Igrica „Brojevi redom“ umesto pitanja: pobeda vodi dalje, greška ili isteklo vreme daje novu partiju. */
+    /** The game „Brojevi redom“ instead of questions: a win moves on, mistake or timeout, new round. */
     public static void show(final Context c, final Handler h, final LinearLayout area, final Runnable onPass, String notice) {
         show(c, h, area, onPass, notice, NumberGame.SIDE, NumberGame.TIME_MS);
     }
 
-    /** Poraz u igrici (pogrešan tap ili isteklo vreme); late je true kad je isteklo vreme. */
+    /** Losing the game (wrong tap or timeout); late is true when time ran out. */
     public interface Lost {
         void lost(boolean late);
     }
 
-    /** Igrica sa zadatom veličinom mreže i vremenom (teža za svako sledeće otključavanje u danu). */
+    /** Game with the given grid size and time (harder for each further unlock in a day). */
     public static void show(final Context c, final Handler h, final LinearLayout area, final Runnable onPass, String notice,
                      final int side, final long timeMs) {
         show(c, h, area, onPass, notice, side, timeMs, null);
     }
 
-    /** Kao gore; kad lost nije null, poraz zove lost umesto nove partije iste igrice. */
+    /** As above; when lost is not null, a loss calls lost instead of a new round of the same game. */
     public static void show(final Context c, final Handler h, final LinearLayout area, final Runnable onPass, String notice,
                      final int side, final long timeMs, final Lost lost) {
         area.removeAllViews();
@@ -151,7 +151,7 @@ public final class NumberGameView {
         area.addView(grid, Ui.fill(c, 12));
         status.setText(numbersStatus(game));
 
-        // Odbrojavanje dok je igrica na ekranu; posle isteka nova partija (ili lost).
+        // Countdown while the game is on screen; after it expires a new round (or lost).
         h.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -161,7 +161,7 @@ public final class NumberGameView {
             private void tick() {
                 if (game.over() || grid.getParent() != area) return;
                 if (game.leftMs(SystemClock.elapsedRealtime()) == 0) {
-                    // Zatvoren ekran blokade: samo stani.
+                    // The block screen is closed: just stop.
                     if (!area.isAttachedToWindow()) return;
                     if (lost != null) lost.lost(true);
                     else show(c, h, area, onPass, "Vreme je isteklo. Kreni ispočetka.", side, timeMs, null);

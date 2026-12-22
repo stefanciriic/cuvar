@@ -23,7 +23,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** Spisak instaliranih aplikacija sa pretragom, za prozore izbora aplikacija. */
+/** List of installed apps with search, for app selection windows. */
 public final class AppPicker {
     private AppPicker() {
     }
@@ -40,7 +40,7 @@ public final class AppPicker {
         }
     }
 
-    /** Učitava aplikacije sa početnog ekrana (bez Čuvara) u pozadini, po abecedi; rezultat stiže na glavnu nit. */
+    /** Loads launcher apps (without Čuvar) in the background, alphabetically; result comes on the main thread. */
     public static void load(Activity a, Consumer<List<App>> done) {
         new Thread(() -> {
             List<App> out = new ArrayList<>();
@@ -53,11 +53,11 @@ public final class AppPicker {
                     String pkg = info.activityInfo.packageName;
                     if (pkg == null || pkg.equals(a.getPackageName()) || !seen.add(pkg)) continue;
                     Drawable icon = null;
-                    try { icon = info.loadIcon(pm); } catch (Throwable ignored) { /* ikona nije obavezna */ }
+                    try { icon = info.loadIcon(pm); } catch (Throwable ignored) { /* the icon is not required */ }
                     out.add(new App(pkg, Translit.keep(String.valueOf(info.loadLabel(pm))), icon));
                 }
             } catch (Throwable error) {
-                GuardDiagnostics.report("appList", error); // prazan spisak umesto pada
+                GuardDiagnostics.report("appList", error); // an empty list instead of a crash
             }
             out.sort((x, y) -> x.label.compareToIgnoreCase(y.label));
             a.runOnUiThread(() -> {
@@ -68,8 +68,8 @@ public final class AppPicker {
     }
 
     /**
-     * Dodaje u box polje za pretragu, pa header (može null), pa po red za svaku aplikaciju.
-     * Vraća redove istim redom kao apps, da pozivalac podesi štikliranje i klik.
+     * Adds to box a search field, then header (may be null), then a row for each app.
+     * Returns the rows in the same order as apps, so the caller can set up ticking and clicks.
      */
     public static List<CheckRow> addList(Context c, LinearLayout box, List<App> apps, View header) {
         EditText search = Sheet.input(c, "Pretraži aplikacije", false);

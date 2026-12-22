@@ -18,7 +18,7 @@ import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Izmereno vreme, broj otvaranja i notifikacija po danu. */
+/** Measured time, number of opens and notifications per day. */
 public final class UsageLog {
     private final Store store;
 
@@ -26,8 +26,8 @@ public final class UsageLog {
         this.store = store;
     }
 
-    JSONObject usage;  // dan -> {ključ: ms}
-    JSONObject opens;  // dan -> {"app:paket" ili "try:ključ": koliko puta}
+    JSONObject usage;  // day -> {key: ms}
+    JSONObject opens;  // day -> {"app:package" or "try:key": how many times}
 
     void prune() {
         List<String> days = Store.keysOf(usage);
@@ -39,8 +39,8 @@ public final class UsageLog {
     }
 
     /**
-     * Istorija sajtova se ne čuva: brišu se svi zapisi "web:" (ranije se merio svaki sajt) i vreme
-     * sajtova sa pravilom iz ranijih dana. Današnje vreme sajtova sa pravilom ostaje jer ga troši limit.
+     * Site history is not kept: all "web:" records are deleted (every site used to be measured), as is time
+     * of ruled sites from earlier days. Today's time of ruled sites stays because the limit uses it.
      */
     void dropSiteHistory() {
         String today = store.day();
@@ -58,7 +58,7 @@ public final class UsageLog {
         if (changed) store.sp.edit().putString("usage", usage.toString()).apply();
     }
 
-    /** Interval po pouzdanom vremenu: deo pre ponoći pripada prethodnom danu. */
+    /** Interval in trusted time: the part before midnight belongs to the previous day. */
     public void addUsageBetween(String key, long from, long to) {
         synchronized (store) {
             if (from >= to) return;
@@ -71,7 +71,7 @@ public final class UsageLog {
                     }
                     d.put(key, d.optLong(key, 0L) + part.getValue());
                 } catch (JSONException ignored) {
-                    // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+                    // put with a valid key and value does not throw; the data stays as it was
                 }
             }
             prune();
@@ -102,7 +102,7 @@ public final class UsageLog {
         }
     }
 
-    /** Ključevi poslednjih n kalendarskih dana zaključno sa danas (najstariji prvi), i dani bez korišćenja. */
+    /** Keys of the last n calendar days up to today (oldest first), including days with no use. */
     public List<String> lastDays(int n) {
         synchronized (store) {
             Calendar c = store.clock.calendarNow();
@@ -116,7 +116,7 @@ public final class UsageLog {
         }
     }
 
-    /** Da li za dan postoji ijedan zapis (pre instalacije Čuvara ih nema). */
+    /** Whether there is any record for the day (there is none before Čuvar was installed). */
     public boolean hasDay(String dayKey) {
         synchronized (store) {
             return usage.has(dayKey);
@@ -136,7 +136,7 @@ public final class UsageLog {
         }
     }
 
-    /** Dan kao "pet 3.10." za prikaz u statistici. */
+    /** A day as "pet 3.10." for display in statistics. */
     public static String dayLabel(String dayKey) {
         try {
             Date d = new SimpleDateFormat("yyyyMMdd", Locale.US).parse(dayKey);
@@ -146,7 +146,7 @@ public final class UsageLog {
         }
     }
 
-    /** Koliko je danas puta otvoreno ("app:paket") ili pokušano ("try:ključ"). */
+    /** How many times today it was opened ("app:package") or attempted ("try:key"). */
     public int opensToday(String key) {
         synchronized (store) {
             JSONObject d = opens.optJSONObject(store.day());
@@ -154,7 +154,7 @@ public final class UsageLog {
         }
     }
 
-    /** Broji jedno otvaranje ili pokušaj; vraća novi broj za danas. */
+    /** Counts one open or attempt; returns the new count for today. */
     public int countOpen(String key) {
         synchronized (store) {
             String k = store.day();
@@ -169,7 +169,7 @@ public final class UsageLog {
                 }
                 d.put(key, d.optInt(key, 0) + 1);
             } catch (JSONException ignored) {
-                // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+                // put with a valid key and value does not throw; the data stays as it was
             }
             store.sp.edit().putString("opens", opens.toString()).apply();
             return d.optInt(key, 0);

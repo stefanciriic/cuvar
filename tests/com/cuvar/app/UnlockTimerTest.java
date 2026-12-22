@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.rules.UnlockTimer;
 
-/** Otključavanje šifrom: 5 minuta korišćenja, pa sat vremena bez novog otključavanja. */
+/** Unlocking with the code: 5 minutes of use, then an hour with no new unlock. */
 public final class UnlockTimerTest {
     private static int checks;
     private static final long MIN = 60000L;
@@ -17,7 +17,7 @@ public final class UnlockTimerTest {
         check(UnlockTimer.busyLeft(0) == 65 * MIN, "Korišćenje i pauza traju 65 min");
         check(UnlockTimer.busyLeft(30 * MIN) == 35 * MIN, "Usred pauze");
 
-        // Druga stavka čeka odmah, ista tek kad njenih 5 minuta istekne.
+        // Another item waits right away, the same one only when its 5 minutes run out.
         check(UnlockTimer.cooldownFor(2 * MIN, true) == 0, "Ista stavka se koristi bez pauze");
         check(UnlockTimer.cooldownFor(2 * MIN, false) == 63 * MIN, "Druga stavka čeka");
         check(UnlockTimer.cooldownFor(10 * MIN, true) == 55 * MIN, "Ista stavka posle 5 min čeka");
@@ -26,10 +26,10 @@ public final class UnlockTimerTest {
         check(!UnlockTimer.finished(64 * MIN), "Pauza još traje");
         check(UnlockTimer.finished(65 * MIN), "Pauza je gotova");
 
-        // Sat vraćen unazad pa restart: ne dobija se novih 5 minuta.
+        // Clock moved back then restart: no new 5 minutes.
         check(UnlockTimer.sinceAfterRestart(1000, 5000) == 5 * MIN, "Sat vraćen unazad: kreće pauza");
         check(UnlockTimer.sinceAfterRestart(10 * MIN, 0) == 10 * MIN, "Normalan restart");
-        System.out.println("UnlockTimerTest: " + checks + " provera prošlo.");
+        System.out.println("UnlockTimerTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

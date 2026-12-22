@@ -8,7 +8,7 @@ import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Tastatura za PIN i za brojčane odgovore. Radi i u prozoru za blokadu, gde obična tastatura nije dostupna. */
+/** Keypad for PIN and numeric answers. Works in the block window too, with no regular keyboard. */
 public final class PinPad extends LinearLayout {
 
     public interface Listener {
@@ -76,7 +76,7 @@ public final class PinPad extends LinearLayout {
         listener = l;
     }
 
-    /** Prikazuje otkucane cifre umesto tačkica (za odgovor na pitanje). */
+    /** Shows the typed digits instead of dots (for answering a question). */
     public void showDigits() {
         showDigits = true;
         render();

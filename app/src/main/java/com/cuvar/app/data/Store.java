@@ -35,7 +35,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Sva podešavanja i izmereno vreme. Čuva se samo na telefonu. */
+/** All settings and measured time. Stored only on the phone. */
 public final class Store {
     private static Store instance;
 
@@ -55,28 +55,28 @@ public final class Store {
     public final GuardLog guardLog = new GuardLog(this);
     public final Sessions sessions = new Sessions(this);
     final SharedPreferences sp;
-    final JSONObject apps;   // paket -> {lock, limit}
-    final JSONObject sites;  // domen -> {limit}
-    // Pravila koja servis zaista primenjuje. Pooštravanje važi odmah, a popuštanje tek od sledećeg dana:
-    // ovde ostaje strožija verzija dok se dan ne promeni (vidi enforce()).
+    final JSONObject apps;   // package -> {lock, limit}
+    final JSONObject sites;  // domain -> {limit}
+    // The rules the service actually applies. Tightening applies at once, loosening only from the next day:
+    // the stricter version stays here until the day changes (see enforce()).
     JSONObject eApps;
     JSONObject eSites;
     final List<DailySchedule.Rule> eSchedules = new ArrayList<>();
-    /** Zatražena popuštanja: podešavanje od pre zahteva važi do sutra u 06:00 (vidi ModeHolds). */
+    /** Requested loosenings: the setting from before the request holds until tomorrow 06:00 (ModeHolds). */
     final List<ModeHolds.Hold> holds = new ArrayList<>();
-    final JSONObject links;   // paket -> domen njegovog sajta; "" = razdvojen poznat par (vidi Links)
-    final Set<String> eLinks = new HashSet<>(); // parovi "paket|domen" koji sada važe
-    List<DailySchedule.Rule> expanded;           // važeći režimi sa povezanim stavkama
+    final JSONObject links;   // package -> domain of its site; "" = a known pair that was split (see Links)
+    final Set<String> eLinks = new HashSet<>(); // "package|domain" pairs that apply now
+    List<DailySchedule.Rule> expanded;           // modes in effect, with linked items
     String eDay;
     boolean eNight;
     boolean eProtect;
-    /** Aplikacije koje noćna blokada ne zaključava, kako sada važi. */
+    /** Apps the night block does not lock, as currently in effect. */
     final Set<String> eNightFree = new HashSet<>();
-    /** Aplikacije van ukupnog dnevnog limita, kako sada važi. */
+    /** Apps outside the total daily limit, as currently in effect. */
     final Set<String> eDayFree = new HashSet<>();
     boolean dirty;
     long lastSave;
-    final int boot;          // redni broj paljenja telefona, -1 ako nije poznat
+    final int boot;          // phone boot number, -1 if unknown
 
     private Store(Context c) {
         sp = c.getSharedPreferences("cuvar", Context.MODE_PRIVATE);
@@ -101,8 +101,8 @@ public final class Store {
         loadEnforced();
         migrateRemovals();
         dayLimits.countOnlyGuarded(c);
-        if (sp.contains("pin")) sp.edit().remove("pin").apply(); // PIN više ne postoji, otključava samo dnevna šifra
-        if (sp.contains("notifDays")) sp.edit().remove("notifDays").remove("notifSince").apply(); // brojanje notifikacija je uklonjeno
+        if (sp.contains("pin")) sp.edit().remove("pin").apply(); // the PIN no longer exists, only the daily code unlocks
+        if (sp.contains("notifDays")) sp.edit().remove("notifDays").remove("notifSince").apply(); // notification counting has been removed
     }
 
     static JSONObject parse(String s) {
@@ -122,12 +122,12 @@ public final class Store {
         return out;
     }
 
-    /** Pouzdano trenutno vreme u milisekundama (vidi Clock). Pravila uzimaju vreme samo odavde. */
+    /** Trusted current time in milliseconds (see Clock). Rules take time only from here. */
     public long now() {
         return clock.now();
     }
 
-    // ---------- Paljenje telefona ----------
+    // ---------- Phone boot ----------
 
     static int bootCount(Context c) {
         try {
@@ -137,9 +137,9 @@ public final class Store {
         }
     }
 
-    // ---------- Aplikacije ----------
+    // ---------- Apps ----------
 
-    /** Pravilo aplikacije iz sačuvanog JSON-a (null = bez pravila). */
+    /** App rule from the saved JSON (null = no rule). */
     static AppRule appRule(JSONObject o) {
         if (o == null) return AppRule.NONE;
         return new AppRule(o.optBoolean("lock", false), o.optInt("limit", 0), o.optInt("opens", 0), o.optInt("session", 0));
@@ -149,12 +149,12 @@ public final class Store {
         return new JSONObject().put("lock", r.lock).put("limit", r.limit).put("opens", r.opens).put("session", r.session);
     }
 
-    /** Podešeno pravilo aplikacije. */
+    /** The configured app rule. */
     public synchronized AppRule appRule(String pkg) {
         return appRule(apps.optJSONObject(pkg));
     }
 
-    /** Pravilo aplikacije koje sada važi (bez povezanog sajta). */
+    /** The app rule in effect now (without the linked site). */
     synchronized AppRule appRuleNow(String pkg) {
         return appRule(enforcedApps().optJSONObject(pkg));
     }
@@ -167,17 +167,17 @@ public final class Store {
         return appRule(pkg).limit;
     }
 
-    /** Koliko puta dnevno sme da se otvori aplikacija (0 = bez ograničenja). */
+    /** How many times a day the app may be opened (0 = unlimited). */
     public synchronized int appOpens(String pkg) {
         return appRule(pkg).opens;
     }
 
-    /** Najduže korišćenje u komadu, u minutima (0 = bez ograničenja). */
+    /** Longest use in one stretch, in minutes (0 = unlimited). */
     public synchronized int appSession(String pkg) {
         return appRule(pkg).session;
     }
 
-    /** Aplikacije kojima je danas potrošen dnevni limit. */
+    /** Apps whose daily limit is used up today. */
     public synchronized List<String> appsOverLimit() {
         List<String> out = new ArrayList<>();
         for (String pkg : appKeysNow()) {
@@ -188,7 +188,7 @@ public final class Store {
         return out;
     }
 
-    /** Sajtovi sa liste kojima je danas potrošen dnevni limit (bez onih koji su uvek blokirani). */
+    /** Listed sites whose daily limit is used up today (without the always blocked ones). */
     public synchronized List<String> sitesOverLimit() {
         List<String> out = new ArrayList<>();
         for (String d : siteKeysNow()) {
@@ -202,7 +202,7 @@ public final class Store {
         return apps.has(pkg);
     }
 
-    /** Aplikacije sa PIN-om ili dnevnim limitom. */
+    /** Apps with a PIN or a daily limit. */
     public synchronized List<String> appList() {
         return keysOf(apps);
     }
@@ -211,7 +211,7 @@ public final class Store {
         return keysOf(enforcedApps());
     }
 
-    /** Vraća false (i ništa ne menja) ako je to popuštanje van 06:00–10:00 (vidi change). */
+    /** Returns false (and changes nothing) if it is a loosening outside 06:00–10:00 (see change). */
     public synchronized boolean setApp(String pkg, boolean lock, int limitMin, int maxOpens, int sessionMin) {
         return change(() -> {
             AppRule r = new AppRule(lock, limitMin, maxOpens, sessionMin);
@@ -221,33 +221,33 @@ public final class Store {
                 try {
                     apps.put(pkg, toJson(r));
                 } catch (JSONException ignored) {
-                    // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+                    // put with a valid key and value does not throw; the data stays as it was
                 }
             }
             sp.edit().putString("apps", apps.toString()).apply();
         });
     }
 
-    // ---------- Zaštita od isključivanja ----------
+    // ---------- Protection against turning off ----------
 
-    /** Podešena zaštita: Čuvar ne da da se otvore njegova podešavanja u Pristupačnosti, podaci o aplikaciji i brisanje. */
+    /** Configured protection: Čuvar won't let its Accessibility settings, app info or uninstall open. */
     public synchronized boolean protectSelf() {
         return sp.getBoolean("protect", false);
     }
 
-    /** Uključivanje važi odmah; isključivanje se traži 06:00–10:00 i važi sutra (inače false). */
+    /** Turning on applies at once; turning off is requested 06:00–10:00, applies tomorrow (else false). */
     public synchronized boolean setProtectSelf(boolean on) {
         return change(() -> sp.edit().putBoolean("protect", on).apply());
     }
 
-    /** Da li zaštita sada važi. */
+    /** Whether the protection is in effect now. */
     public synchronized boolean protectNow() {
         roll();
         return eApps == null ? protectSelf() : eProtect;
     }
 
-    // Servis ova pravila pita više puta pri svakoj proveri ekrana, a menjaju se retko: računaju se jednom
-    // i brišu kad se važeća pravila promene (saveEnforced). Pre učitavanja važećih pravila (eApps == null) ne pamte se.
+    // The service asks for these rules several times per screen check, and they rarely change: computed
+    // once, cleared when rules in effect change (saveEnforced). Not cached before load (eApps == null).
     Set<String> cacheAppKeys, cacheSiteKeys, cacheGuarded;
     Boolean cacheSiteRules;
 
@@ -259,7 +259,7 @@ public final class Store {
         cacheSiteRules = null;
     }
 
-    /** Sve aplikacije koje sada imaju neko pravilo (zaključavanje, limit ili vremenski režim). */
+    /** All apps that currently have some rule (lock, limit or time mode). */
     public synchronized Set<String> guardedApps() {
         roll();
         if (eApps != null && cacheGuarded != null) return new HashSet<>(cacheGuarded);
@@ -269,7 +269,7 @@ public final class Store {
         return new HashSet<>(out);
     }
 
-    /** Da li postoji ijedno pravilo za sajtove (lista ili uključen režim sa sajtovima). */
+    /** Whether there is any rule for sites (the list or an enabled mode with sites). */
     public synchronized boolean hasSiteRules() {
         roll();
         if (eApps != null && cacheSiteRules != null) return cacheSiteRules;
@@ -279,20 +279,20 @@ public final class Store {
         return any;
     }
 
-    // ---------- Pozivi uvek prolaze ----------
+    // ---------- Calls always get through ----------
 
-    /** Aplikacije za poruke kojima pozivi (glasovni i video) uvek prolaze, ni jedno pravilo ih ne zaustavlja. */
+    /** Messaging apps whose calls (voice and video) always get through, no rule stops them. */
     public static final Set<String> CALL_APPS_DEFAULT = new java.util.HashSet<>(java.util.Arrays.asList(
             "com.whatsapp", "com.whatsapp.w4b", "com.viber.voip", "org.telegram.messenger",
             "org.thoughtcrime.securesms", "com.facebook.orca", "com.facebook.mlite"));
 
-    /** Da li ekran poziva ove aplikacije prolazi kroz sva pravila (noć, limit, režim, pauza). */
+    /** Whether this app's call screen gets through all rules (night, limit, mode, pause). */
     public synchronized boolean callsPass(String pkg) {
         Set<String> s = sp.getStringSet("callsPass", null);
         return s == null ? CALL_APPS_DEFAULT.contains(pkg) : s.contains(pkg);
     }
 
-    /** Važi odmah u oba smera: propušta se samo ekran poziva, poruke ostaju pod pravilima. */
+    /** Applies at once both ways: only the call screen gets through, messages stay under the rules. */
     public synchronized void setCallsPass(String pkg, boolean on) {
         Set<String> s = sp.getStringSet("callsPass", null);
         Set<String> next = new java.util.HashSet<>(s == null ? CALL_APPS_DEFAULT : s);
@@ -300,11 +300,12 @@ public final class Store {
         sp.edit().putStringSet("callsPass", next).apply();
     }
 
-    // ---------- Noćna blokada ----------
+    // ---------- Night block ----------
 
     /**
-     * Opšta noćna blokada (sve iz pravila 22–06) je ukinuta 11. 11. 2026: noću važi samo režim
-     * „Noćno zaključavanje“. Stara uključena blokada važi još do prvih 06:00 (eNight), kao svako popuštanje.
+     * The general night block (everything under rules 22–06) was removed on 11. 11. 2026: at night only
+     * the „Noćno zaključavanje“ mode applies. An old enabled block still applies until the first 06:00
+     * (eNight), like any loosening.
      */
     public synchronized boolean nightBlock() {
         return false;
@@ -315,12 +316,12 @@ public final class Store {
         return eApps == null ? nightBlock() : eNight;
     }
 
-    /** Podešene aplikacije bez noćne blokade. */
+    /** Configured apps without the night block. */
     public synchronized Set<String> nightFree() {
         return new HashSet<>(sp.getStringSet("nightFree", Collections.emptySet()));
     }
 
-    /** Vraćanje blokade važi odmah; izuzetak se traži 06:00–10:00 i važi sutra (inače false). */
+    /** Restoring the block applies at once; an exception is asked 06–10:00, applies tomorrow (else false). */
     public synchronized boolean setNightFree(String pkg, boolean free) {
         return change(() -> {
             Set<String> next = nightFree();
@@ -329,19 +330,20 @@ public final class Store {
         });
     }
 
-    /** Podešene aplikacije (paket) i sajtovi ("site:domen") van ukupnog dnevnog limita. */
+    /** Configured apps (package) and sites ("site:domain") outside the total daily limit. */
     public synchronized Set<String> dayFree() {
         return new HashSet<>(sp.getStringSet("dayFree", Collections.emptySet()));
     }
 
-    /** Rezultat setDayFree: odbijeno van 06:00–10:00. */
+    /** setDayFree result: refused outside 06:00–10:00. */
     public static final int REFUSED = -1;
     public static final int LATER = 0;
     public static final int NOW = 1;
 
     /**
-     * Skidanje izuzetka od ukupnog limita važi odmah. Izuzetak se traži 06:00–10:00 (inače REFUSED); važi odmah
-     * za jednu aplikaciju dnevno (DayLimit.freeNow, dan po pouzdanom satu, NOW), ostali kasnije (LATER).
+     * Removing an exception from the total limit applies at once. An exception is requested 06:00–10:00
+     * (else REFUSED); it applies at once for one app a day (DayLimit.freeNow, day by the trusted clock,
+     * NOW), the others later (LATER).
      */
     public synchronized int setDayFree(String pkg, boolean free) {
         boolean ok = change(() -> {
@@ -351,7 +353,7 @@ public final class Store {
         });
         if (!ok) return REFUSED;
         if (!dayFreeNow(pkg, free)) return LATER;
-        // Izuzetak već važi odmah: svi snimci ga sadrže, da ga sledeće jutro presek ne skine do sutra.
+        // The exception already applies: all snapshots get it, so the morning cut doesn't drop it for a day.
         if (free && !holds.isEmpty()) {
             List<ModeHolds.Hold> next = new ArrayList<>();
             for (ModeHolds.Hold h : holds) next.add(new ModeHolds.Hold(h.until, ModeHolds.withDayFree(h.rules, pkg)));
@@ -366,40 +368,40 @@ public final class Store {
         if (!free || eApps == null || eDayFree.contains(pkg)) return true;
         String today = day();
         if (!DayLimit.freeNow(sp.getString("dayFreeNowDay", null), sp.getString("dayFreeNowPkg", null), today, pkg)) return false;
-        // I u podešenom je, pa ga enforce() (presek) ne skida.
+        // It is in the configured set too, so enforce() (the cut) doesn't remove it.
         eDayFree.add(pkg);
         sp.edit().putString("dayFreeNowDay", today).putString("dayFreeNowPkg", pkg).apply();
         saveEnforced();
         return true;
     }
 
-    /** Aplikacije van ukupnog dnevnog limita, kako sada važi. */
+    /** Apps outside the total daily limit, as currently in effect. */
     public synchronized Set<String> dayFreeNow() {
         roll();
         return new HashSet<>(eApps == null ? dayFree() : eDayFree);
     }
 
-    /** Da li je aplikacija sada van ukupnog dnevnog limita. */
+    /** Whether the app is currently outside the total daily limit. */
     public synchronized boolean dayLimitFree(String pkg) {
         roll();
         return (eApps == null ? dayFree() : eDayFree).contains(pkg);
     }
 
-    /** Da li noćna blokada sada zaključava ovu aplikaciju. */
+    /** Whether the night block currently locks this app. */
     public synchronized boolean nightBlocksApp(String pkg) {
         if (!nightActive()) return false;
         roll();
         return !(eApps == null ? nightFree() : eNightFree).contains(pkg);
     }
 
-    /** Da li noćna blokada upravo traje: od 22:00 do 06:00 sve iz pravila je zaključano. */
+    /** Whether the night block is running: from 22:00 to 06:00 everything under rules is locked. */
     public synchronized boolean nightActive() {
         boolean on = nightBlockNow();
         int h = clock.calendarNow().get(Calendar.HOUR_OF_DAY);
         return on && (h >= DailyCode.LOCK_HOUR || h < DailyCode.NIGHT_END_HOUR);
     }
 
-    // ---------- Sajtovi ----------
+    // ---------- Sites ----------
 
     public synchronized List<String> siteList() {
         List<String> l = keysOf(sites);
@@ -413,13 +415,13 @@ public final class Store {
         return out;
     }
 
-    /** Limit u minutima; 0 = uvek blokiran; -1 = sajt nije na listi. */
+    /** Limit in minutes; 0 = always blocked; -1 = the site is not on the list. */
     public synchronized int siteLimit(String domain) {
         JSONObject o = sites.optJSONObject(domain);
         return o == null ? -1 : o.optInt("limit", 0);
     }
 
-    /** Vraća false (i ništa ne menja) ako je to popuštanje van 06:00–10:00. */
+    /** Returns false (and changes nothing) if it is a loosening outside 06:00–10:00. */
     public synchronized boolean setSite(String domain, int limitMin) {
         return change(() -> {
             try {
@@ -427,13 +429,13 @@ public final class Store {
                 o.put("limit", Math.max(0, limitMin));
                 sites.put(domain, o);
             } catch (JSONException ignored) {
-                // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+                // put with a valid key and value does not throw; the data stays as it was
             }
             sp.edit().putString("sites", sites.toString()).apply();
         });
     }
 
-    /** Vraća false (i ništa ne menja) van 06:00–10:00. */
+    /** Returns false (and changes nothing) outside 06:00–10:00. */
     public synchronized boolean removeSite(String domain) {
         return change(() -> {
             sites.remove(domain);
@@ -442,8 +444,9 @@ public final class Store {
     }
 
     /**
-     * „Ukloni iz pravila“: skida aplikaciju i sajtove iz svih pravila i režima u podešavanju. Kao svako popuštanje,
-     * traži se 06:00–10:00 (inače false, ništa se ne menja) i važi sutra; vidi se u „Zakazane promene“.
+     * „Ukloni iz pravila“: removes the app and sites from all configured rules and modes. Like any
+     * loosening, it is requested 06:00–10:00 (else false, nothing changes) and applies tomorrow;
+     * shown in „Zakazane promene“.
      */
     public synchronized boolean removeFromRules(String pkg, java.util.Collection<String> domains) {
         return change(() -> removeNoSave(pkg, domains), true);
@@ -460,7 +463,7 @@ public final class Store {
                 .putString("schedules", modes.schedulesJson()).apply();
     }
 
-    /** Prelaz: stari zahtevi za uklanjanje (čekali su potvrdu) postaju uklanjanje od sledećih 06:00. */
+    /** Migration: old removal requests (awaiting confirmation) become removal from the next 06:00. */
     private void migrateRemovals() {
         JSONArray a = parseArray(sp.getString("removals", null));
         for (int i = 0; a != null && i < a.length(); i++) {
@@ -474,7 +477,7 @@ public final class Store {
             }
             String pkg = o.optString("pkg", "");
             if (!pkg.isEmpty() || !doms.isEmpty()) {
-                // Stari zahtev je već čekao: prihvata se bez provere prozora, uz isto čekanje.
+                // The old request has already waited: accepted without the window check, with the same wait.
                 String p = pkg.isEmpty() ? null : pkg;
                 change(() -> removeNoSave(p, doms), false);
             }
@@ -482,24 +485,24 @@ public final class Store {
         if (sp.contains("removals")) sp.edit().remove("removals").apply();
     }
 
-    // ---------- Dan ----------
+    // ---------- Day ----------
 
-    /** Ključ današnjeg dana ("yyyyMMdd") po pouzdanom vremenu, pa pomeranje sata ne vraća dnevne limite. */
+    /** Key of today ("yyyyMMdd") by trusted time, so moving the clock doesn't reset daily limits. */
     public synchronized String day() {
         Calendar c = clock.calendarNow();
         return UsageCalendar.dayKey(c);
     }
 
-    // ---------- Da li je stavka pod pravilom ----------
+    // ---------- Whether an item is under a rule ----------
 
-    /** Da li je aplikacija u nekom pravilu: zaključana, sa limitom ili u uključenom režimu. */
+    /** Whether the app is under some rule: locked, with a limit or in an enabled mode. */
     public synchronized boolean appGuarded(String pkg) {
         if (appKeysNow().contains(pkg)) return true;
         for (DailySchedule.Rule r : enforced()) if (r.enabled && r.apps.contains(pkg)) return true;
         return false;
     }
 
-    /** Domen sa liste ili iz uključenog režima koji pokriva host, ili null. */
+    /** Domain from the list or from an enabled mode that covers the host, or null. */
     public synchronized String siteGuarded(String host) {
         String best = matchSiteNow(host);
         for (DailySchedule.Rule r : enforced()) {
@@ -511,21 +514,21 @@ public final class Store {
     }
 
     /**
-     * Da li ukupni dnevni limit troši i zaključava aplikaciju: sopstveno pravilo sada (zaključavanje, limit…),
-     * a nije van limita. Aplikacija samo u režimu nije.
+     * Whether the total daily limit counts and locks the app: it has its own rule now (lock, limit…)
+     * and is not outside the limit. An app that is only in a mode is not.
      */
     public synchronized boolean dayLimitApp(String pkg) {
         return appKeysNow().contains(pkg) && !dayLimitFree(pkg);
     }
 
-    /** Aplikacije pod ukupnim dnevnim limitom (sopstveno pravilo, bez onih van limita). */
+    /** Apps under the total daily limit (own rule, without those outside the limit). */
     public synchronized Set<String> dayLimitApps() {
         Set<String> out = new HashSet<>(appKeysNow());
         out.removeAll(dayFreeNow());
         return out;
     }
 
-    /** Sajtovi pod ukupnim dnevnim limitom: lista sajtova i povezani sajtovi stavki sa pravilom, bez sajtova van limita (za procenu). */
+    /** Sites under the total limit: site list and linked sites of ruled items, not exempt (estimate). */
     Set<String> dayLimitSites() {
         Set<String> out = new HashSet<>(siteKeysNow());
         Set<String> free = dayFreeSet();
@@ -533,26 +536,27 @@ public final class Store {
         return out;
     }
 
-    /** Izuzeci od ukupnog limita kako sada važe, bez kopije (za proveru u servisu). */
+    /** Total limit exceptions as currently in effect, without a copy (for the service's check). */
     private Set<String> dayFreeSet() {
         roll();
         return eApps == null ? dayFree() : eDayFree;
     }
 
-    /** Domen pod ukupnim limitom koji pokriva host, ili null: sa liste sajtova. Sajt samo u režimu nije. */
+    /** Domain under the total limit covering the host, or null: from the site list, not mode-only. */
     public synchronized String dayLimitSite(String host) {
-        // Sajt van ukupnog limita ("site:domen" u dayFree) ga ne troši i ne zaključava se; roditelj sa liste i dalje važi.
+        // A site outside the total limit ("site:domain" in dayFree) doesn't use it up and isn't locked;
+        // a listed parent still applies.
         return DomainRules.firstNotFree(matchingSitesNow(host), dayFreeSet());
     }
 
-    // ---------- Pravila koja važe sada (popuštanje od sutra) ----------
+    // ---------- Rules in effect now (loosening from tomorrow) ----------
 
     void loadEnforced() {
         migrateCodeConfigured();
         loadHolds();
         eDay = sp.getString("eDay", null);
         if (eDay == null) {
-            // Prvo pokretanje ove verzije: važi ono što je podešeno.
+            // First run of this version: what is configured applies.
             copyToEnforced();
             return;
         }
@@ -577,9 +581,9 @@ public final class Store {
     }
 
     /**
-     * Jednom (i kad god se nađe režim sa šifrom): režim više ne zaključava van svog perioda. Ono što je
-     * zaključavao postaje „Zaključaj“ (aplikacija) ili „uvek blokiran“ (sajt), posebno u podešenom i u
-     * važećem stanju, pa se ništa ne olakšava i ništa se ne pojavljuje kao zakazano popuštanje.
+     * Once (and whenever a mode with a code is found): a mode no longer locks outside its period. What it
+     * was locking becomes „Zaključaj“ (app) or "always blocked" (site), separately in the configured and
+     * the effective state, so nothing gets looser and nothing shows up as a scheduled loosening.
      */
     private boolean migrateCodeRegimes(List<DailySchedule.Rule> rules, JSONObject appsJson, JSONObject sitesJson,
                                     Set<String> codeFree, Collection<String> pairs) {
@@ -593,12 +597,12 @@ public final class Store {
             }
             for (String d : m.blockSites) sitesJson.put(d, new JSONObject().put("limit", 0));
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku
+            // put with a valid key and value does not throw
         }
         return true;
     }
 
-    /** Podešeno stanje: migracija režima sa šifrom (vidi migrateCodeRegimes), pre prvog enforce(). */
+    /** Configured state: migration of code modes (see migrateCodeRegimes), before the first enforce(). */
     private void migrateCodeConfigured() {
         Set<String> free = new HashSet<>(sp.getStringSet("codeFree", Collections.emptySet()));
         if (migrateCodeRegimes(modes.schedules, apps, sites, free, linkPairs())) {
@@ -609,8 +613,8 @@ public final class Store {
     }
 
     void copyToEnforced() {
-        // Staro važeće stanje pre prepisivanja: režim koji upravo traje ostaje do kraja svog perioda,
-        // a zatražena popuštanja čekaju do svog dana (ModeHolds).
+        // The old effective state before overwriting: a mode running now stays until its period ends,
+        // and requested loosenings wait until their day (ModeHolds).
         List<DailySchedule.Rule> old = eApps == null ? new ArrayList<>() : new ArrayList<>(eSchedules);
         Calendar now = clock.calendarNow();
         String day = rulesDay();
@@ -642,7 +646,7 @@ public final class Store {
             JSONObject o = a.optJSONObject(i);
             JSONObject r = o == null ? null : o.optJSONObject("rules");
             String until = o == null ? "" : o.optString("until", "");
-            if (r == null || until.length() != 8) continue; // oštećen zapis se preskače
+            if (r == null || until.length() != 8) continue; // a corrupted record is skipped
             holds.add(new ModeHolds.Hold(until, rulesFromJson(r)));
         }
     }
@@ -653,7 +657,7 @@ public final class Store {
             try {
                 a.put(new JSONObject().put("until", h.until).put("rules", rulesJson(h.rules)));
             } catch (JSONException ignored) {
-                // put sa ispravnim ključem i vrednošću ne baca grešku
+                // put with a valid key and value does not throw
             }
         }
         sp.edit().putString("holds", a.toString()).apply();
@@ -690,12 +694,12 @@ public final class Store {
         return out;
     }
 
-    /** Da li sada (06:00–10:00 po pouzdanom satu) može da se zatraži popuštanje. */
+    /** Whether a loosening can be requested now (06:00–10:00 by the trusted clock). */
     public synchronized boolean loosenAllowed() {
         return ModeHolds.inWindow(Modes.minuteOf(clock.calendarNow()));
     }
 
-    /** Podešavanje pre izmene, da se vrati kad se popuštanje odbije. */
+    /** Settings from before the change, to restore when a loosening is refused. */
     private final class Configured {
         final String apps0 = apps.toString(), sites0 = sites.toString(), links0 = links.toString();
         final List<DailySchedule.Rule> schedules0 = modes.schedules();
@@ -724,18 +728,19 @@ public final class Store {
         try {
             for (String k : keysOf(from)) target.put(k, from.get(k));
         } catch (JSONException ignored) {
-            // kopija ispravnog JSON-a ne baca grešku
+            // a copy of valid JSON does not throw
         }
     }
 
-    /** Svaka izmena podešavanja pravila: popuštanje se traži 06:00–10:00 (inače false i ništa se ne menja). */
+    /** Every rule setting change: loosening is requested 06:00–10:00 (else false and nothing changes). */
     boolean change(Runnable edit) {
         return change(edit, true);
     }
 
     /**
-     * Izmena (bez enforce) pa provera: ako je podešeno sada blaže od starog, to je popuštanje. Van prozora se
-     * staro vraća; inače se staro čuva kao hold do sutra u 06:00. Pooštravanje važi odmah.
+     * Change (without enforce), then check: if the configured state is now looser than the old one, it is
+     * a loosening. Outside the window the old is restored; otherwise the old is kept as a hold until
+     * 06:00 tomorrow. Tightening applies at once.
      */
     synchronized boolean change(Runnable edit, boolean checkWindow) {
         EnforcedRules before = wantedRules();
@@ -753,7 +758,7 @@ public final class Store {
         return true;
     }
 
-    /** Sačuvan niz, ili null kad ga nema ili je oštećen. */
+    /** The saved array, or null when it is missing or corrupted. */
     static JSONArray parseArray(String s) {
         if (s == null) return null;
         try {
@@ -763,18 +768,18 @@ public final class Store {
         }
     }
 
-    /** Dan za odložena popuštanja: menja se u 06:00, kad se završi noćna blokada, a ne u ponoć dok ona traje. */
+    /** Day for deferred loosenings: changes at 06:00, when the night block ends, not at midnight. */
     String rulesDay() {
         return UsageCalendar.rulesDay(clock.now(), clock.zone(), DailyCode.NIGHT_END_HOUR);
     }
 
-    /** U 06:00 važi tačno ono što je podešeno, i sva odložena popuštanja stupaju na snagu. */
+    /** At 06:00 exactly what is configured applies, and all deferred loosenings take effect. */
     void roll() {
         if (eApps == null) return;
         if (!rulesDay().equals(eDay)) copyToEnforced();
     }
 
-    /** Posle svake izmene: ono što važi sada postaje strožije od starog i novog podešavanja (vidi EnforcedRules). */
+    /** After every change: what applies becomes the stricter of old and new settings (EnforcedRules). */
     void enforce() {
         if (eApps == null) return;
         if (!rulesDay().equals(eDay)) {
@@ -785,12 +790,12 @@ public final class Store {
         saveEnforced();
     }
 
-    /** Ono što sada važi. */
+    /** What applies now. */
     EnforcedRules nowRules() {
         return new EnforcedRules(appMap(eApps), siteMap(eSites), eSchedules, eNight, eProtect, eNightFree, eDayFree, eLinks);
     }
 
-    /** Ono što je podešeno. */
+    /** What is configured. */
     EnforcedRules wantedRules() {
         return new EnforcedRules(appMap(apps), siteMap(sites), modes.schedules, nightBlock(), protectSelf(),
                 nightFree(), dayFree(), new HashSet<>(linkPairs()));
@@ -802,7 +807,7 @@ public final class Store {
             for (Map.Entry<String, AppRule> e : r.apps.entrySet()) na.put(e.getKey(), toJson(e.getValue()));
             for (Map.Entry<String, Integer> e : r.sites.entrySet()) ns.put(e.getKey(), new JSONObject().put("limit", e.getValue()));
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku
+            // put with a valid key and value does not throw
         }
         eApps = na;
         eSites = ns;
@@ -818,7 +823,7 @@ public final class Store {
         eLinks.addAll(r.links);
     }
 
-    /** Pravila aplikacija iz JSON-a; stavka koja nije objekat (oštećena) se ne računa. */
+    /** App rules from JSON; an entry that is not an object (corrupted) is not counted. */
     static Map<String, AppRule> appMap(JSONObject o) {
         Map<String, AppRule> out = new HashMap<>();
         for (String k : keysOf(o)) {
@@ -828,7 +833,7 @@ public final class Store {
         return out;
     }
 
-    /** Limiti sajtova iz JSON-a (0 = uvek blokiran); stavka koja nije objekat se ne računa. */
+    /** Site limits from JSON (0 = always blocked); an entry that is not an object is not counted. */
     static Map<String, Integer> siteMap(JSONObject o) {
         Map<String, Integer> out = new HashMap<>();
         for (String k : keysOf(o)) {
@@ -838,7 +843,7 @@ public final class Store {
         return out;
     }
 
-    /** Važeći režimi, uz aplikaciju i njen povezan sajt (i obrnuto). */
+    /** Modes in effect, with each app's linked site (and the other way around). */
     List<DailySchedule.Rule> enforced() {
         roll();
         if (eApps == null) return modes.schedules;
@@ -846,7 +851,7 @@ public final class Store {
         return expanded;
     }
 
-    /** Važeći režimi tačno kako su podešeni, za prikaz. */
+    /** Modes in effect exactly as configured, for display. */
     List<DailySchedule.Rule> enforcedRaw() {
         roll();
         return eApps == null ? modes.schedules : eSchedules;
@@ -872,12 +877,12 @@ public final class Store {
         return eApps == null ? new HashSet<>(linkPairs()) : eLinks;
     }
 
-    /** Zaključana i kad je njen povezan sajt (ili poddomen) uvek blokiran. */
+    /** Locked also when its linked site (or subdomain) is always blocked. */
     public synchronized boolean appLockNow(String pkg) {
         return groupLock(pkg, true);
     }
 
-    /** Najmanji limit aplikacije i njenog povezanog sajta (sa poddomenima). */
+    /** The smallest limit of the app and its linked site (with subdomains). */
     public synchronized int appLimitNow(String pkg) {
         return groupLimit(pkg, true);
     }
@@ -894,7 +899,7 @@ public final class Store {
         return now ? linksNow() : linkPairs();
     }
 
-    /** Sajtovi sa pravilom koje pokriva povezan sajt aplikacije (npr. youtube.com i m.youtube.com). */
+    /** Sites with a rule that the app's linked site covers (e.g. youtube.com and m.youtube.com). */
     List<String> coveredSites(String pkg, boolean now) {
         List<String> out = new ArrayList<>();
         List<String> bases = Links.domainsOf(pairsOf(now), pkg);
@@ -915,7 +920,7 @@ public final class Store {
         return limit;
     }
 
-    /** Sajt dobija i pravilo cele stavke: aplikacije, njenog sajta i poddomena. */
+    /** The site also gets the rule of the whole item: the app, its site and subdomains. */
     int groupSite(String domain, boolean now) {
         JSONObject o = sitesOf(now).optJSONObject(domain);
         int limit = o == null ? -1 : o.optInt("limit", 0);
@@ -935,12 +940,12 @@ public final class Store {
         return appRuleNow(pkg).session;
     }
 
-    /** Sajt nasleđuje zaključavanje (kao stalnu blokadu sa šifrom) i limit povezane aplikacije. */
+    /** The site inherits the linked app's lock (as a permanent block with a code) and limit. */
     public synchronized int siteLimitNow(String domain) {
         return groupSite(domain, true);
     }
 
-    /** Sajtovi sa sopstvenim pravilom i povezani sajtovi stavki koje imaju pravilo. */
+    /** Sites with their own rule and linked sites of items that have a rule. */
     Set<String> siteKeysNow() {
         roll();
         if (eApps != null && cacheSiteKeys != null) return cacheSiteKeys;
@@ -954,7 +959,7 @@ public final class Store {
         return result;
     }
 
-    /** Aplikacije sa sopstvenim pravilom i aplikacije čiji sajt (ili poddomen) ima pravilo. */
+    /** Apps with their own rule and apps whose site (or subdomain) has a rule. */
     Set<String> appKeysNow() {
         roll();
         if (eApps != null && cacheAppKeys != null) return cacheAppKeys;
@@ -969,8 +974,8 @@ public final class Store {
     }
 
     /**
-     * Vreme danas, zajedno za celu stavku ("paket" ili "site:domen"): aplikacija i povezan sajt.
-     * Povezan sajt beleži i vreme na poddomenima, pa se poddomeni ne sabiraju posebno.
+     * Time today, together for the whole item ("package" or "site:domain"): the app and the linked site.
+     * The linked site also records time on subdomains, so subdomains are not added separately.
      */
     public synchronized long usedShared(String key) {
         Set<String> pairs = linksNow();
@@ -993,14 +998,14 @@ public final class Store {
         return matches.isEmpty() ? null : matches.get(0);
     }
 
-    /** Svaki roditeljski limit mora da se proveri i dobije vreme, i uz posebno pravilo poddomena. */
+    /** Every parent limit must be checked and get the time, even with a separate subdomain rule. */
     public synchronized List<String> matchingSitesNow(String host) {
         return DomainRules.matching(host, siteKeysNow());
     }
 
-    // ---------- Aplikacija i sajt kao jedna stavka ----------
+    // ---------- App and site as one item ----------
 
-    /** Podešeni parovi "paket|domen": poznati parovi, osim razdvojenih, i oni koje je korisnik povezao. */
+    /** Configured "package|domain" pairs: known pairs, except split ones, and those the user linked. */
     List<String> linkPairs() {
         List<String> out = new ArrayList<>();
         for (Map.Entry<String, String> e : Links.KNOWN.entrySet()) {
@@ -1013,18 +1018,18 @@ public final class Store {
         return out;
     }
 
-    /** Sajt povezan sa aplikacijom (podešeno), ili null. */
+    /** Site linked with the app (configured), or null. */
     public synchronized String linkedSite(String pkg) {
         List<String> d = Links.domainsOf(linkPairs(), pkg);
         return d.isEmpty() ? null : d.get(0);
     }
 
-    /** Aplikacije povezane sa sajtom (podešeno). */
+    /** Apps linked with the site (configured). */
     public synchronized List<String> linkedApps(String domain) {
         return Links.appsOf(linkPairs(), domain);
     }
 
-    /** Podešeno zaključavanje cele stavke (važi od sledećih 06:00). */
+    /** Configured lock of the whole item (applies from the next 06:00). */
     public synchronized boolean appLockLinked(String pkg) {
         return groupLock(pkg, false);
     }
@@ -1037,15 +1042,15 @@ public final class Store {
         return groupSite(domain, false);
     }
 
-    /** Podešeni sajtovi sa pravilom koje pokriva povezan sajt aplikacije. */
+    /** Configured sites with a rule that the app's linked site covers. */
     public synchronized List<String> linkedSiteRules(String pkg) {
         return coveredSites(pkg, false);
     }
 
     /**
-     * Zbir podešenih dnevnih limita aplikacija i sajtova, svaka stavka jednom (aplikacija sa povezanim
-     * sajtom je jedna stavka). Stavka skipPkg / skipDomain (ona koja se menja) i aplikacije van ukupnog
-     * limita (dayFree, i sajtovi "site:domen") se ne računaju.
+     * Sum of configured daily limits of apps and sites, each item once (an app with a linked
+     * site is one item). The item skipPkg / skipDomain (the one being changed) and apps outside the total
+     * limit (dayFree, and "site:domain" sites) are not counted.
      */
     public synchronized int limitsTotal(String skipPkg, String skipDomain) {
         Set<String> pkgs = new HashSet<>(keysOf(apps));
@@ -1056,7 +1061,7 @@ public final class Store {
         Set<String> free = dayFree();
         int total = 0;
         for (String pkg : pkgs) {
-            // Izuzeta aplikacija ne troši ukupni limit; njen sajt u pregledaču troši, pa se broji kao sajt.
+            // An exempt app doesn't use the total limit; its site in the browser does, so it counts as a site.
             if (free.contains(pkg)) continue;
             List<String> covered = coveredSites(pkg, false);
             counted.addAll(covered);
@@ -1068,7 +1073,7 @@ public final class Store {
         for (String d : siteKeys) {
             if (counted.contains(d) || d.equals(skipDomain) || free.contains(ItemKey.site(d))) continue;
             boolean nested = false;
-            // Poddomen izuzetog roditelja se broji sam.
+            // A subdomain of an exempt parent counts on its own.
             for (String parent : siteKeys) nested |= d.endsWith("." + parent) && !free.contains(ItemKey.site(parent));
             if (nested) continue;
             int l = sites.optJSONObject(d) == null ? 0 : sites.optJSONObject(d).optInt("limit", 0);
@@ -1077,44 +1082,44 @@ public final class Store {
         return total;
     }
 
-    /** Najmanji podešeni limit (> 0) roditeljskih sajtova domena koji nisu van ukupnog limita, ili 0. */
+    /** Smallest configured limit (> 0) of the domain's parent sites not outside the total limit, or 0. */
     public synchronized int parentSiteLimit(String domain) {
         Map<String, Integer> limits = new HashMap<>();
         Set<String> free = dayFree();
         for (String d : keysOf(sites)) {
-            // Roditelj van ukupnog limita se ne sabira (limitsTotal), pa poddomen ispod njega nije "u njemu".
+            // A parent outside the total limit isn't summed (limitsTotal), so a subdomain under it isn't "inside" it.
             if (free.contains(ItemKey.site(d))) continue;
             limits.put(d, sites.optJSONObject(d) == null ? 0 : sites.optJSONObject(d).optInt("limit", 0));
         }
         return DayLimit.parentLimit(domain, limits);
     }
 
-    /** Granica za zbir limita aplikacija i sajtova. */
+    /** Cap for the sum of app and site limits. */
     public synchronized int limitBudget() {
         return DayLimit.budget(dayLimits.dayLimit());
     }
 
-    /** Povezivanje važi odmah; razdvajanje se traži 06:00–10:00 i važi sutra (inače false). */
+    /** Linking applies at once; splitting is requested 06:00–10:00 and applies tomorrow (else false). */
     public synchronized boolean setLink(String pkg, String domain) {
         return change(() -> {
             try {
                 links.put(pkg, domain == null ? "" : domain);
             } catch (JSONException ignored) {
-                // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+                // put with a valid key and value does not throw; the data stays as it was
             }
             sp.edit().putString("links", links.toString()).apply();
         });
     }
 
-    /** Naziv aplikacije, ili domen za ključ "site:domen". */
+    /** App name, or the domain for a "site:domain" key. */
     private static String itemName(android.content.pm.PackageManager pm, String key) {
         return ItemKey.isSite(key) ? ItemKey.name(key) : AppLabels.of(pm, key);
     }
 
-    /** Početak poslednjeg reda pendingChanges: kad najkasnije važe zatražena popuštanja. */
+    /** Start of the last line of pendingChanges: by when requested loosenings apply at the latest. */
     public static final String PENDING_UNTIL = "Zatražena popuštanja važe najkasnije od ";
 
-    /** Popuštanja koja čekaju, opisana rečima (poslednji red: do kada se čeka); prazno ako ih nema. */
+    /** Pending loosenings in words (last line: how long the wait is); empty if there are none. */
     public synchronized List<String> pendingChanges(android.content.pm.PackageManager pm) {
         roll();
         List<String> out = new ArrayList<>();
@@ -1161,7 +1166,7 @@ public final class Store {
         return out;
     }
 
-    /** Popuštanja jednog režima (svi njegovi važeći segmenti prema podešenom). */
+    /** Loosenings of one mode (all its segments in effect compared to the configured one). */
     private void describeMode(android.content.pm.PackageManager pm, DailySchedule.Rule e,
                               List<DailySchedule.Rule> segments, List<String> out) {
         DailySchedule.Rule d = modes.rule(e.id);
@@ -1192,7 +1197,7 @@ public final class Store {
         }
     }
 
-    /** Važeći segmenti režima bez zadržanih delova koji su već prošli (ModeHolds.expiredCarry); samo za prikaz. */
+    /** Mode segments in effect without already past retained parts (ModeHolds.expiredCarry); display only. */
     private List<DailySchedule.Rule> pendingSegments() {
         Calendar now = clock.calendarNow();
         int m = Modes.minuteOf(now), d = Modes.dayOf(now);
@@ -1202,7 +1207,7 @@ public final class Store {
         return out;
     }
 
-    /** Odustaje od popuštanja koja čekaju sutra: podešavanje se vraća na ono što sada važi. */
+    /** Cancels loosenings waiting for tomorrow: the settings revert to what applies now. */
     public synchronized void cancelPending() {
         roll();
         if (eApps == null) return;
@@ -1214,11 +1219,11 @@ public final class Store {
             for (String k : keysOf(sites)) sites.remove(k);
             for (String k : keysOf(s)) sites.put(k, s.get(k));
         } catch (JSONException ignored) {
-            // kopija ispravnog JSON-a ne baca grešku; inače ostaje podešavanje kakvo je bilo
+            // a copy of valid JSON does not throw; otherwise the settings stay as they were
         }
         modes.schedules.clear();
         Set<String> ids = new HashSet<>();
-        // Ceo eSchedules: prošao zadržani deo postaje strožiji jednodnevni režim, ali se pravi režim nikad ne gubi.
+        // All of eSchedules: a past retained part becomes a stricter one-day mode, a real mode is never lost.
         for (DailySchedule.Rule r : eSchedules) {
             String id = r.id;
             while (!ids.add(id)) id = Modes.newScheduleId();
@@ -1228,20 +1233,20 @@ public final class Store {
         try {
             for (String p : eLinks) if (!want.contains(p)) links.put(Links.pkgOf(p), Links.domainOf(p));
         } catch (JSONException ignored) {
-            // put sa ispravnim ključem i vrednošću ne baca grešku; podaci ostaju kakvi su bili
+            // put with a valid key and value does not throw; the data stays as it was
         }
         sp.edit().putString("apps", apps.toString()).putString("sites", sites.toString()).putString("links", links.toString())
                 .putString("schedules", modes.schedulesJson()).putBoolean("night", eNight).putBoolean("protect", eProtect)
                 .putStringSet("nightFree", new HashSet<>(eNightFree))
                 .putStringSet("dayFree", new HashSet<>(eDayFree))
                 .apply();
-        // Podešeno sada sadrži sve što važi, pa zatražena popuštanja otpadaju.
+        // The configured state now has everything in effect, so requested loosenings are dropped.
         holds.clear();
         saveHolds();
         copyToEnforced();
     }
 
-    // ---------- Čuvanje ----------
+    // ---------- Saving ----------
 
     public synchronized void flush() {
         if (!dirty) {

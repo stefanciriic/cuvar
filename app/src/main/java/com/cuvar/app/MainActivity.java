@@ -43,7 +43,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Početni ekran: podešavanje, pregled vremena za danas i ulaz u liste aplikacija i sajtova. */
+/** Home screen: setup, today's time overview and the way into the app and site lists. */
 public class MainActivity extends Activity {
 
     private static final class Row {
@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     private Store store;
     private SettingsSheets sheets;
     private boolean dark;
-    private LinearLayout nowBox; // sadržaj kartice „Sada“, osvežava se dok je ekran otvoren
+    private LinearLayout nowBox; // content of the „Sada“ card, refreshed while the screen is open
     private LinearLayout todaySlot;
     private LinearLayout codeSlot;
     private TextView subtitle;
@@ -98,9 +98,9 @@ public class MainActivity extends Activity {
         h.removeCallbacks(refreshNow);
     }
 
-    // ---------- Ekrani ----------
+    // ---------- Screens ----------
 
-    /** Izabrana kartica donje trake: 0 = Danas, 1 = Pravila (Statistika je poseban ekran). */
+    /** Selected bottom bar tab: 0 = Danas, 1 = Pravila (Statistics is a separate screen). */
     public static int tab;
 
     private void setScreen(LinearLayout content) {
@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
         showDashboard();
     }
 
-    // ---------- Glavni ekran ----------
+    // ---------- Main screen ----------
 
     private void showDashboard() {
         if (tab == 1) {
@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         h.postDelayed(refreshNow, nextRefreshDelay());
     }
 
-    /** Naslov kartice sa zupčanikom za podešavanja desno. */
+    /** Tab title with a settings gear on the right. */
     private LinearLayout titled(String title, String sub) {
         LinearLayout col = Ui.column(this);
         col.setPadding(Ui.dp(this, 20), Ui.dp(this, 28), Ui.dp(this, 20), Ui.dp(this, 28));
@@ -157,7 +157,7 @@ public class MainActivity extends Activity {
         return col;
     }
 
-    /** Kartica Danas: šta važi sada, vreme danas i dnevna šifra. */
+    /** Danas tab: what applies now, today's time and the daily code. */
     private void showToday() {
         shownDate = dateLabel();
         LinearLayout col = titled("Čuvar", shownDate);
@@ -198,7 +198,7 @@ public class MainActivity extends Activity {
         setScreen(col);
     }
 
-    /** Kartica Pravila: ukupni limit i noćna blokada na vrhu, pa pravila po aplikaciji i sajtu. */
+    /** Pravila tab: total limit and night block on top, then rules per app and site. */
     private void showRules() {
         nowBox = null;
         todaySlot = null;
@@ -239,7 +239,7 @@ public class MainActivity extends Activity {
         return "Uključen · još " + Ui.fmt(store.focus.focusLeft()) + " · samo izabrano je dostupno";
     }
 
-    // ---------- Kartica „Sada“ ----------
+    // ---------- „Sada“ card ----------
 
     private static long nextRefreshDelay() {
         return Math.min(30000L, 60000L - System.currentTimeMillis() % 60000L);
@@ -253,7 +253,7 @@ public class MainActivity extends Activity {
         return store.unlock.dailyCodeVisible() ? "visible:" + store.unlock.dailyCode() : "unavailable";
     }
 
-    /** Menja samo kartice čiji je vremenski sadržaj promenjen; dijalozi i skrol ostaju otvoreni. */
+    /** Replaces only cards whose time-based content changed; dialogs and scroll stay open. */
     private void refreshTimedCards() {
         if (todaySlot == null || codeSlot == null) return;
         String date = dateLabel();
@@ -279,7 +279,7 @@ public class MainActivity extends Activity {
         return card;
     }
 
-    /** Šta upravo važi: da li Čuvar radi, režimi, otključavanje i pauza, potrošeni limiti, hitno otključavanje. */
+    /** What applies now: is Čuvar running, modes, unlock and pause, used-up limits, emergency unlock. */
     private void fillNow() {
         if (nowBox == null) return;
         nowBox.removeAllViews();
@@ -382,7 +382,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Koje prečice Pristupačnosti su dodeljene Čuvaru: [0] tasteri za jačinu, [1] dugme ili pokret. */
+    /** Which Accessibility shortcuts are assigned to Čuvar: [0] volume keys, [1] button or gesture. */
     private boolean[] shortcutAssigned() {
         String cls = GuardService.class.getName();
         boolean keys = shortcutHas("accessibility_shortcut_target_service", cls);
@@ -396,18 +396,18 @@ public class MainActivity extends Activity {
             String v = Settings.Secure.getString(getContentResolver(), key);
             return AccessibilityShortcut.contains(v, getPackageName(), cls);
         } catch (Throwable t) {
-            return false; // čitanje zabranjeno ili ključ ne postoji: nema upozorenja
+            return false; // reading is forbidden or the key doesn't exist: no warning
         }
     }
 
-    /** Upozorenje: prečica gasi Čuvara bez ulaska u podešavanja; Čuvar je ne gasi sam. */
+    /** Warning: the shortcut turns Čuvar off without opening settings; Čuvar doesn't remove it itself. */
     private View shortcutCard(boolean[] shortcut) {
         String which = shortcut[0] && shortcut[1] ? "oba tastera za jačinu i dugme Pristupačnosti"
                 : shortcut[0] ? "oba tastera za jačinu" : "dugme ili pokret Pristupačnosti";
         String body = "Čuvar je dodeljen prečici Pristupačnosti (" + which + "). "
                 + "Tom prečicom se Čuvar gasi bez ulaska u podešavanja. ";
         if (store.protectNow() && !store.protectSelf()) {
-            // isključivanje zaštite je već zakazano: prečica se gasi tek kad zaštita prestane da važi
+            // turning protection off is already scheduled: the shortcut is removed only when protection ends
             return setupCard("UPOZORENJE", "Prečica može da isključi Čuvara",
                     body + "Isključivanje zaštite od isključivanja je zakazano. Kad prestane da važi, isključi prečicu: "
                             + "Podešavanja → Pristupačnost → Čuvar → isključi „Prečica za Čuvar“. Čuvar prečicu ne gasi sam.",
@@ -455,7 +455,7 @@ public class MainActivity extends Activity {
         return card;
     }
 
-    /** Dnevna šifra za zaključane aplikacije i sajtove; vidi se samo od 17:00 do 22:00. */
+    /** Daily code for locked apps and sites; visible only from 17:00 to 22:00. */
     private View codeCard() {
         LinearLayout card = Ui.card(this);
         TextView eyebrow = Ui.text(this, "DNEVNA ŠIFRA", 12, Ui.MUTED, true);
@@ -491,7 +491,7 @@ public class MainActivity extends Activity {
         return ids.size() + " režima · uključeno " + enabled.size();
     }
 
-    /** Popuštanja pravila koja čekaju sutra, sa dugmetom da se od njih odustane; null ako ih nema. */
+    /** Loosenings waiting for tomorrow, with a button to cancel them; null if there are none. */
     public static View pendingCard(android.app.Activity a, Store store, Runnable refresh) {
         List<String> items = store.pendingChanges(a.getPackageManager());
         if (items.isEmpty()) return null;
@@ -523,8 +523,8 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Današnje vreme po aplikaciji iz Androidovih zapisa (isto što pokazuje Digital Wellbeing), ili null dok se
-     * računa. Čuvarovo merenje je za limite i ne broji sve (pauze u merenju), pa je pokazivalo manje.
+     * Today's time per app from Android's records (same as Digital Wellbeing shows), or null while being
+     * computed. Čuvar's own measuring is for limits and doesn't count all (gaps), so it showed less.
      */
     private Map<String, Long> todayFromAndroid() {
         String today = store.usageLog.lastDays(1).get(0);
@@ -567,7 +567,7 @@ public class MainActivity extends Activity {
         if (fromAndroid) card.addView(Ui.text(this, "Po zapisima Androida, kao Digital Wellbeing.", 12, Ui.MUTED, false));
         int limit = store.dayLimits.dayLimit();
         if (limit > 0) {
-            // Limit troši samo vreme pod pravilima, pa je manje od ukupnog vremena iznad.
+            // The limit is spent only by time under rules, so it is less than the total time above.
             long counted = store.dayLimits.guardedToday();
             String line = DayLimit.reached(limit, counted)
                     ? "Dnevni limit od " + DayLimit.label(limit).toLowerCase(Locale.ROOT) + " je potrošen. Zaključano je do ponoći."
@@ -623,16 +623,16 @@ public class MainActivity extends Activity {
                 return r.activityInfo.packageName;
             }
         } catch (Throwable ignored) {
-            // nema podrazumevane aplikacije: vraća se null
+            // there is no default app: null is returned
         }
         return "";
     }
 
-    // ---------- Dozvole ----------
+    // ---------- Permissions ----------
 
     /**
-     * Objašnjenje i pristanak pre uključivanja Pristupačnosti, kako traže pravila Google Play-a:
-     * šta Čuvar vidi, zašto, i da ništa ne napušta telefon.
+     * Explanation and consent before enabling Accessibility, as Google Play policy requires:
+     * what Čuvar sees, why, and that nothing leaves the phone.
      */
     private void openAccessibility() {
         if (GuardService.isEnabled(this) || getSharedPreferences("ui", MODE_PRIVATE).getBoolean("a11yConsent", false)) {
@@ -659,7 +659,7 @@ public class MainActivity extends Activity {
     }
 
     private void openAccessibilitySettings() {
-        // Android 13+: odmah Čuvarov prekidač u Pristupačnosti, bez traženja po listi.
+        // Android 13+: straight to Čuvar's switch in Accessibility, without searching the list.
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             try {
                 startActivity(new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
@@ -667,7 +667,7 @@ public class MainActivity extends Activity {
                                 new android.content.ComponentName(this, GuardService.class).flattenToString()));
                 return;
             } catch (Throwable ignored) {
-                // ovaj Android nema direktan ekran za servis: ispod se otvara opšti ekran Pristupačnosti
+                // this Android has no direct screen for the service: the general Accessibility screen opens below
             }
         }
         try {
@@ -692,7 +692,7 @@ public class MainActivity extends Activity {
                         startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 Uri.parse("package:" + getPackageName())));
                     } catch (Throwable ignored) {
-                        // nema ni ekrana sa podacima o aplikaciji: korisnik ostaje na Čuvaru
+                        // there is no app info screen either: the user stays in Čuvar
                     }
                     return true;
                 })

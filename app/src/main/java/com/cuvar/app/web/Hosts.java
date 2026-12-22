@@ -4,17 +4,17 @@ import com.cuvar.app.i18n.Translit;
 
 import java.util.Locale;
 
-/** Host iz ukucane ili pročitane adrese. */
+/** Host from a typed or read address. */
 public final class Hosts {
     private Hosts() {
     }
 
-    /** Iz adrese vadi čist domen: "https://www.Facebook.com/x" -> "facebook.com"; null kad to nije adresa. */
+    /** Extracts the clean domain: "https://www.Facebook.com/x" -> "facebook.com"; null if not an address. */
     public static String hostOf(String url) {
         if (url == null) {
             return null;
         }
-        // Adresa ukucana ćirilicom (линкедин.цом) postaje latinica (linkedin.com).
+        // An address typed in Cyrillic (линкедин.цом) becomes Latin (linkedin.com).
         String s = Translit.toLatin(url).replaceAll("[\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069]", "")
                 .trim().toLowerCase(Locale.ROOT);
         if (s.isEmpty() || s.contains(" ")) {

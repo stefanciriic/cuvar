@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.rules.SessionLimit;
 
-/** Najduže u komadu: posle limita pauza od 15 min; kratak izlazak ne prekida komad. */
+/** Longest in one stretch: after the limit a 15 min pause; a short exit does not end the stretch. */
 public final class SessionLimitTest {
     private static int checks;
     private static final long MIN = 60000L;
@@ -30,7 +30,7 @@ public final class SessionLimitTest {
         check(!SessionLimit.stale(false, t + MIN, t, t), "Tokom pauze ostaje");
         check(!SessionLimit.stale(false, 0, t, t + 10 * MIN), "Skoro korišćena ostaje");
         check(SessionLimit.stale(false, 0, 0, t), "Nikad korišćena: briše se");
-        System.out.println("SessionLimitTest: " + checks + " provera prošlo.");
+        System.out.println("SessionLimitTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

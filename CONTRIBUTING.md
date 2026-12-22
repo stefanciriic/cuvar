@@ -68,8 +68,7 @@ in a small class without Android in `rules/` with a test, and keep only the call
   the process.
 - Keep battery use low: `GuardService` runs all the time; apps without rules are not
   read.
-- Code comments are in Serbian and short. If you do not write Serbian, an English
-  comment is fine; the maintainer may translate it.
+- Code comments and build and tool messages are in English and short.
 
 ## The loosening rule (important for any new setting)
 

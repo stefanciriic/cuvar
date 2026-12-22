@@ -9,22 +9,23 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Sva pravila na jednom mestu: ono što sada važi ili ono što je podešeno.
- * tighten() je srce aplikacije: pooštravanje važi odmah, popuštanje tek kad se u 06:00 podešeno prepiše preko važećeg.
+ * All rules in one place: what is in force now or what is set.
+ * tighten() is the heart of the app: tightening applies at once, loosening only when the settings
+ * are copied over the rules in force at 06:00.
  */
 public final class EnforcedRules {
-    /** paket -> pravilo aplikacije */
+    /** package -> app rule */
     public final Map<String, AppRule> apps;
-    /** domen -> limit u minutima, 0 = uvek blokiran (domen bez pravila nije u mapi) */
+    /** domain -> limit in minutes, 0 = always blocked (a domain without a rule is not in the map) */
     public final Map<String, Integer> sites;
     public final List<DailySchedule.Rule> schedules;
     public final boolean night;
     public final boolean protect;
-    /** aplikacije bez noćne blokade */
+    /** apps without the night block */
     public final Set<String> nightFree;
-    /** aplikacije van ukupnog dnevnog limita */
+    /** apps outside the total daily limit */
     public final Set<String> dayFree;
-    /** parovi "paket|domen" (aplikacija i njen sajt idu zajedno) */
+    /** "package|domain" pairs (an app and its site go together) */
     public final Set<String> links;
 
     public EnforcedRules(Map<String, AppRule> apps, Map<String, Integer> sites, List<DailySchedule.Rule> schedules,
@@ -43,9 +44,9 @@ public final class EnforcedRules {
     }
 
     /**
-     * Ono što važi posle izmene podešavanja: strožije od onoga što sada važi i novog podešavanja, deo po deo.
-     * removeNow: aplikacija, sajt ili stavka režima potpuno skinuta iz podešavanja odmah prestaje da važi.
-     * Aplikacija prosleđuje false: i „Ukloni iz pravila“ važi tek od 06:00. Ulazi se ne menjaju.
+     * What is in force after a settings change: the stricter of what is in force now and the new setting,
+     * part by part. removeNow: an app, site or mode item fully removed from settings stops applying at once.
+     * The app passes false: „Ukloni iz pravila“ also applies only from 06:00. Inputs are not modified.
      */
     public static EnforcedRules tighten(EnforcedRules now, EnforcedRules wanted, boolean removeNow) {
         Map<String, AppRule> apps = new HashMap<>();
@@ -70,7 +71,7 @@ public final class EnforcedRules {
 
         List<DailySchedule.Rule> schedules = DailySchedule.tighten(now.schedules, wanted.schedules);
         if (removeNow) {
-            // Stavka skinuta iz režima ne čeka 06:00.
+            // An item removed from a mode does not wait for 06:00.
             for (DailySchedule.Rule r : schedules) {
                 DailySchedule.Rule d = byId(wanted.schedules, r.id);
                 if (d == null) continue;
@@ -89,7 +90,7 @@ public final class EnforcedRules {
                 links);
     }
 
-    /** Da li bi after bilo blaže od before u bilo čemu (tada je to popuštanje: samo 06–10, važi sutra). */
+    /** Whether after is milder than before in anything (then it is loosening: 06–10 only, from tomorrow). */
     public static boolean loosens(EnforcedRules before, EnforcedRules after) {
         for (Map.Entry<String, AppRule> e : before.apps.entrySet()) {
             AppRule a = after.apps.get(e.getKey());
@@ -110,14 +111,14 @@ public final class EnforcedRules {
         return !after.links.containsAll(before.links);
     }
 
-    /** Popuštanje limita sajta rečima, ili null kad se ništa ne popušta (wanted: NO_SITE = skida se sa liste). */
+    /** A site limit loosening in words, or null if nothing is loosened (wanted: NO_SITE = removed from list). */
     public static String siteRelaxation(String domain, int now, int wanted) {
         if (now == wanted) return null;
         return domain + ": " + (wanted < 0 ? "skida se sa liste" : wanted == 0 ? "uvek blokiran" : "limit " + wanted + " min"
                 + (now == 0 ? " umesto stalne blokade" : " umesto " + now));
     }
 
-    /** Režim sa tim id-jem, ili null. */
+    /** The mode with that id, or null. */
     public static DailySchedule.Rule byId(List<DailySchedule.Rule> rules, String id) {
         for (DailySchedule.Rule r : rules) if (r.id.equals(id)) return r;
         return null;

@@ -1,9 +1,9 @@
-# Zajedničko za check, review i emulator (učitava se sa "source", ne pokreće se samo).
-# Oznaka = stablo radnog direktorijuma koje je prošlo korak. Porede se samo putanje koda,
-# pa izmena .md fajla ne poništava oznake, a izmena jednog reda koda poništava.
+# Shared by check, review and emulator (loaded with "source", not run on its own).
+# Marker = the working tree that passed a step. Only code paths are compared, so editing a .md
+# file does not invalidate markers, but changing one line of code does.
 KOD="app tests build.gradle settings.gradle gradle.properties gradle"
 
-# Stablo radnog direktorijuma, sa novim fajlovima (pravi index se ne dira).
+# The working tree, including new files (the real index is not touched).
 radno_stablo() {
   local idx; idx=$(mktemp)
   cp "$(git rev-parse --git-path index)" "$idx" 2>/dev/null
@@ -12,11 +12,11 @@ radno_stablo() {
   rm -f "$idx"
 }
 oznaka() { git rev-parse --git-path "cuvar-$1-ok"; }
-# Da li dva stabla imaju isti kod.
+# Whether two trees have the same code.
 isti_kod() { [ -n "$1" ] && [ -n "$2" ] && git diff --quiet "$1" "$2" -- $KOD 2>/dev/null; }
 
-# Ko mora da pregleda trenutnu izmenu koda (u odnosu na HEAD). Ispis: imena, jedno po redu;
-# "tester-emulator" znači da izmena traži i proveru u emulatoru (ako je uređaj pokrenut).
+# Who must review the current code change (against HEAD). Output: names, one per line;
+# "tester-emulator" means the change also needs an emulator check (if a device is running).
 obim_pregleda() {
   { git diff --name-only HEAD -- $KOD; git ls-files -o --exclude-standard -- $KOD; } 2>/dev/null | sort -u |
   while read -r f; do
@@ -34,13 +34,13 @@ obim_pregleda() {
         printf '%s\n' pregled-prikaza pregled-stabilnosti ;;
       tests/*)
         printf '%s\n' pregled-pravila ;;
-      *)  # manifest, gradle, ostalo: nismo sigurni, pa sva četiri
+      *)  # manifest, gradle, the rest: not sure, so all four
         printf '%s\n' pregled-pravila pregled-bezbednosti pregled-stabilnosti pregled-prikaza ;;
     esac
   done | sort -u
 }
 
-# Pokrenut emulator ili telefon (adb može da ne bude u PATH-u u Git Bash-u).
+# A running emulator or phone (adb may not be on PATH in Git Bash).
 ima_uredjaj() {
   local adb
   for adb in adb "${ANDROID_HOME:-}/platform-tools/adb" "${ANDROID_SDK_ROOT:-}/platform-tools/adb" \
@@ -53,28 +53,28 @@ ima_uredjaj() {
   return 1
 }
 
-# Nalazi koji još nisu rešeni (bilo koji pregledač).
+# Findings not yet resolved (any reviewer).
 otvoreni_nalazi() { grep -il '^Status: *otvoreno' .review/nalazi/*.md 2>/dev/null; }
 
-# Šta još fali da bi trenutno stanje koda smelo u commit. Ispis: jedan red po koraku koji fali,
-# prazno = sve je u redu. Red "upozorenje: ..." ne blokira (nema pokrenutog emulatora).
+# What is still missing before the current code may be committed. Output: one line per missing
+# step, empty = all good. A "warning: ..." line does not block (no emulator running).
 sta_fali() {
   local tree t ko p ok obim
   tree=$(radno_stablo)
   obim=$(obim_pregleda)
   [ -z "$obim" ] && return 0
-  [ -n "$(otvoreni_nalazi)" ] && echo "nalazi: ima otvorenih nalaza u .review/nalazi/ (ispraviti ili odbiti uz razlog)"
+  [ -n "$(otvoreni_nalazi)" ] && echo "findings: open findings in .review/nalazi/ (fix them or reject with a reason)"
   for p in $(echo "$obim" | grep -v tester-emulator); do
     ok=0
     while read -r t ko; do [ "$ko" = "$p" ] && isti_kod "$t" "$tree" && ok=1; done < <(cat "$(oznaka review)" 2>/dev/null)
-    [ $ok = 1 ] || echo "review: $p nije odobrio ovo stanje koda"
+    [ $ok = 1 ] || echo "review: $p has not approved this code state"
   done
-  isti_kod "$(cat "$(oznaka check)" 2>/dev/null)" "$tree" || echo "check: tools/check.sh nije prošao na ovom stanju koda"
+  isti_kod "$(cat "$(oznaka check)" 2>/dev/null)" "$tree" || echo "check: tools/check.sh has not passed on this code state"
   if echo "$obim" | grep -q tester-emulator; then
     if ima_uredjaj; then
-      isti_kod "$(cat "$(oznaka emulator)" 2>/dev/null)" "$tree" || echo "emulator: tester-emulator nije potvrdio ovo stanje (tools/emulator-ok.sh)"
+      isti_kod "$(cat "$(oznaka emulator)" 2>/dev/null)" "$tree" || echo "emulator: tester-emulator has not confirmed this state (tools/emulator-ok.sh)"
     else
-      echo "upozorenje: izmena dira GuardService/guard/ui/ekrane, a emulator nije pokrenut. U završnoj poruci napiši: nije provereno u emulatoru."
+      echo "warning: the change touches GuardService/guard/ui/screens and no emulator is running. Say in the final message that it was not checked in the emulator."
     fi
   fi
 }

@@ -1,18 +1,18 @@
 package com.cuvar.app.rules;
 
 /**
- * Pokušaji unosa dnevne šifre: posle 5 pogrešnih ide 30 s čekanja. Vreme je "vreme od paljenja"
- * (SystemClock.elapsedRealtime), pa pomeranje sata ne skraćuje čekanje.
+ * Attempts to enter the daily code: after 5 wrong ones there is a 30 s wait. Time is "time since boot"
+ * (SystemClock.elapsedRealtime), so moving the clock does not shorten the wait.
  */
 public final class CodeAttempts {
     public static final int MAX_FAILS = 5;
     public static final long WAIT_MS = 30000L;
 
     public int fails;
-    /** Do kada se čeka (vreme od paljenja), 0 kad se ne čeka. */
+    /** Until when to wait (time since boot), 0 when not waiting. */
     public long blockedUntil;
 
-    /** Čekanje je isteklo: briše se. Vraća true kad se stanje promenilo i treba ga sačuvati. */
+    /** The wait has expired: it is cleared. Returns true when the state changed and needs saving. */
     public boolean expire(long now) {
         if (blockedUntil > 0L && now >= blockedUntil) {
             blockedUntil = 0L;
@@ -21,12 +21,12 @@ public final class CodeAttempts {
         return false;
     }
 
-    /** Koliko je još ostalo čekanja (0 ako se ne čeka). */
+    /** How much of the wait is left (0 if not waiting). */
     public long waitLeft(long now) {
         return Math.max(0L, blockedUntil - now);
     }
 
-    /** Sekunde za poruku: zaokruženo naviše, nikad 0 dok se čeka. */
+    /** Seconds for the message: rounded up, never 0 while waiting. */
     public static long waitSeconds(long left) {
         return left / 1000 + 1;
     }
@@ -35,7 +35,7 @@ public final class CodeAttempts {
         fails = 0;
     }
 
-    /** Pogrešna šifra. Vraća true kad je ovo bila peta greška i počinje čekanje. */
+    /** Wrong code. Returns true when this was the fifth mistake and the wait begins. */
     public boolean fail(long now) {
         fails++;
         if (fails >= MAX_FAILS) {
@@ -47,8 +47,8 @@ public final class CodeAttempts {
     }
 
     /**
-     * Čekanje sačuvano pre restarta procesa ili telefona. U istom paljenju telefona važi sačuvano vreme
-     * od paljenja; posle restarta telefona ostatak se računa po pouzdanom vremenu.
+     * The wait saved before a process or phone restart. Within the same phone boot the saved time since
+     * boot applies; after a phone restart the remainder is computed by trusted time.
      */
     public static long restore(long savedWall, long savedEl, boolean sameBoot, long wallNow, long elNow) {
         if (savedWall <= wallNow) return 0L;

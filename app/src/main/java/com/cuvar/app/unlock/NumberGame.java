@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Igrica „Brojevi redom“ pre otključavanja: brojevi 1..SIZE razbacani po mreži,
- * tapkaju se redom pre isteka vremena. Greška ili isteklo vreme = nova partija.
- * Bez Android klasa (tests/NumberGameTest).
+ * The „Brojevi redom“ mini game before unlocking: numbers 1..SIZE scattered over a grid,
+ * tapped in order before time runs out. A mistake or timeout = new game.
+ * No Android classes (tests/NumberGameTest).
  */
 public final class NumberGame {
     public static final int SIDE = 5;
@@ -17,7 +17,7 @@ public final class NumberGame {
 
     public enum Tap { OK, WRONG, DONE, LATE, IGNORED }
 
-    /** Broj u svakom polju mreže, red po red. */
+    /** The number in each grid cell, row by row. */
     public final int side;
     public final int size;
     public final int[] cells;
@@ -42,7 +42,7 @@ public final class NumberGame {
         started = nowMs;
     }
 
-    /** Sledeći broj koji treba tapnuti. */
+    /** The next number to tap. */
     public int next() {
         return next;
     }
@@ -55,14 +55,14 @@ public final class NumberGame {
         return Math.max(0L, timeMs - (nowMs - started));
     }
 
-    /** Tap na broj; posle kraja partije tapovi se ne broje. */
+    /** Tap on a number; after the game ends taps don't count. */
     public Tap tap(int number, long nowMs) {
         if (over) return Tap.IGNORED;
         if (leftMs(nowMs) == 0) {
             over = true;
             return Tap.LATE;
         }
-        if (number < next) return Tap.IGNORED; // već tapnut
+        if (number < next) return Tap.IGNORED; // already tapped
         if (number != next) {
             over = true;
             return Tap.WRONG;

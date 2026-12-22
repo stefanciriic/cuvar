@@ -8,14 +8,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Poznati pregledači i prepoznavanje adrese iz teksta, bez Android-a (testira se na računaru). */
+/** Known browsers and recognizing an address from text, without Android (tested on the computer). */
 public final class Browsers {
     private static final Pattern IN_APP_BROWSER = Pattern.compile(
             "(?i).*(browserlite|inappbrowser|browseractivity|webviewactivity|webbrowser|customtab).*");
     private static final Pattern DOMAIN = Pattern.compile(
             "(?i)^(https?://)?([a-z0-9-]+\\.)+[a-z]{2,}(:[0-9]+)?([/?#]\\S*)?$");
 
-    /** paket pregledača -> ID polja za adresu */
+    /** browser package -> ID of the address field */
     public static final Map<String, String> BROWSERS;
     public static final Set<String> BROWSER_PACKAGES;
 
@@ -31,7 +31,7 @@ public final class Browsers {
         browsers.put("com.chrome.dev", "com.chrome.dev:id/url_bar");
         browsers.put("com.chrome.canary", "com.chrome.canary:id/url_bar");
         browsers.put("com.kiwibrowser.browser", "com.kiwibrowser.browser:id/url_bar");
-        // Adrese za ove pregledače nisu proverene na telefonu; ako se ne nađu, važi isto što i bez pročitane adrese.
+        // Addresses for these browsers are not checked on a phone; if not found, same as with no address read.
         browsers.put("org.mozilla.firefox_beta", "org.mozilla.firefox_beta:id/mozac_browser_toolbar_url_view");
         browsers.put("org.mozilla.fenix", "org.mozilla.fenix:id/mozac_browser_toolbar_url_view");
         browsers.put("org.mozilla.focus", "org.mozilla.focus:id/mozac_browser_toolbar_url_view");
@@ -50,8 +50,9 @@ public final class Browsers {
     }
 
     /**
-     * Poznat pregledač bez svog pravila deli pravila sa prvim (po redu iz spiska) poznatim pregledačem koji ih ima.
-     * Vraća taj pregledač, ili null kad pkg nije poznat pregledač, sam ima pravilo ili nijedan drugi nema.
+     * A known browser without its own rule shares the rules of the first (in list order) known browser
+     * that has them. Returns that browser, or null when pkg is not a known browser, has its own rule,
+     * or no other has one.
      */
     public static String ruledBrowserFor(String pkg, Collection<String> guarded) {
         if (!isBrowser(pkg) || guarded == null || guarded.contains(pkg)) return null;
@@ -59,13 +60,14 @@ public final class Browsers {
         return null;
     }
 
-    /** ID polja za adresu u pregledaču, ili null kad paket nije poznat pregledač. */
+    /** ID of the address field in a browser, or null when the package is not a known browser. */
     public static String addressViewId(String pkg) {
         return pkg == null ? null : BROWSERS.get(pkg);
     }
 
     /**
-     * Polje za pretragu na stranici „Nova kartica“ (Chrome i srodni), gde adresne trake nema; null za ostale.
+     * The search field on the „Nova kartica“ page (Chrome and relatives), which has no address bar;
+     * null for others.
      */
     public static String newTabViewId(String addressViewId) {
         String bar = ":id/url_bar";
@@ -73,7 +75,7 @@ public final class Browsers {
         return addressViewId.substring(0, addressViewId.length() - bar.length()) + ":id/search_box_text";
     }
 
-    /** Ekran aplikacije koji je ugrađen pregledač (Facebook, Instagram, Custom Tabs...). */
+    /** An app screen that is an embedded browser (Facebook, Instagram, Custom Tabs...). */
     public static boolean isInAppBrowserActivity(String activity) {
         return activity != null && IN_APP_BROWSER.matcher(activity).matches();
     }
@@ -82,7 +84,7 @@ public final class Browsers {
         return text != null && DOMAIN.matcher(text).matches();
     }
 
-    /** Domen iz teksta sa trake ugrađenog pregledača, ili null kad tekst nije adresa (ili je predugačak). */
+    /** Domain from an embedded browser's bar text, or null if it is not an address (or is too long). */
     public static String hostFromText(CharSequence value) {
         if (value == null || value.length() > 200) return null;
         String text = value.toString().trim();

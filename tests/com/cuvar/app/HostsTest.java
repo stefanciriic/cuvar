@@ -2,7 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.web.Hosts;
 
-/** Čist domen iz adrese i glavni domen hosta. */
+/** Clean domain from an address and the main domain of a host. */
 public final class HostsTest {
     private static int checks;
 
@@ -16,7 +16,7 @@ public final class HostsTest {
         eq(Hosts.hostOf("ovo nije adresa"), null, "Tekst sa razmakom");
         eq(Hosts.hostOf(""), null, "Prazno");
         eq(Hosts.hostOf(null), null, "Ništa");
-        System.out.println("HostsTest: " + checks + " provera prošlo.");
+        System.out.println("HostsTest: " + checks + " checks passed.");
     }
 
     private static void eq(String got, String want, String what) {

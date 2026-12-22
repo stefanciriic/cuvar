@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Srce pravila: pooštravanje važi odmah, popuštanje (i „Ukloni iz pravila“) tek u 06:00; removeNow skida odmah. */
+/** Rule core: tightening is instant, loosening (and „Ukloni iz pravila“) at 06:00; removeNow is instant. */
 public final class EnforcedRulesTest {
     private static int checks;
 
@@ -26,30 +26,30 @@ public final class EnforcedRulesTest {
         removedFromRules();
         inputsUnchanged();
         siteRelaxation();
-        System.out.println("EnforcedRulesTest: " + checks + " provera prošlo.");
+        System.out.println("EnforcedRulesTest: " + checks + " checks passed.");
     }
 
     private static void apps() {
         AppRule now = new AppRule(false, 30, 0, 0);
-        // Kraći limit važi odmah, duži čeka.
+        // A shorter limit applies at once, a longer one waits.
         check(tight(apps("yt", now), apps("yt", new AppRule(false, 20, 0, 0))).apps.get("yt").limit == 20, "Kraći limit odmah");
         check(tight(apps("yt", now), apps("yt", new AppRule(false, 60, 0, 0))).apps.get("yt").limit == 30, "Duži limit čeka");
         check(tight(apps("yt", now), apps("yt", new AppRule(false, 0, 0, 0))).apps.get("yt").limit == 30, "Bez limita čeka");
-        // Zaključavanje: uključivanje odmah, isključivanje čeka.
+        // Locking: turning on at once, turning off waits.
         check(tight(apps("yt", now), apps("yt", new AppRule(true, 30, 0, 0))).apps.get("yt").lock, "Zaključavanje odmah");
         check(tight(apps("yt", new AppRule(true, 0, 0, 0)), apps("yt", new AppRule(false, 0, 0, 0))).apps.get("yt").lock,
                 "Otključavanje čeka");
-        // Otvaranja i najduže u komadu se spajaju deo po deo.
+        // Opens and longest at a stretch are merged part by part.
         AppRule r = tight(apps("yt", new AppRule(false, 0, 5, 20)), apps("yt", new AppRule(false, 0, 3, 40))).apps.get("yt");
         check(r.opens == 3 && r.session == 20, "Deo po deo: manje otvaranja odmah, duži komad čeka");
-        // Nova aplikacija odmah dobija pravilo.
+        // A new app gets the rule at once.
         check(tight(none(), apps("ig", new AppRule(false, 15, 0, 0))).apps.get("ig").limit == 15, "Nova aplikacija odmah");
-        // Pravilo bez ograničenja se ne čuva.
+        // A rule with no restriction is not saved.
         check(!tight(none(), apps("ig", AppRule.NONE)).apps.containsKey("ig"), "Prazno pravilo se ne čuva");
-        // Potpuno skidanje aplikacije: sa removeNow odmah, bez njega čeka.
+        // Removing an app completely: with removeNow at once, without it waits.
         check(!EnforcedRules.tighten(apps("yt", now), none(), true).apps.containsKey("yt"), "Skidanje aplikacije odmah (removeNow)");
         check(EnforcedRules.tighten(apps("yt", now), none(), false).apps.get("yt").limit == 30, "Skidanje aplikacije čeka bez removeNow");
-        // Postaviti 0 nije skidanje: aplikacija je i dalje na listi, pa popuštanje čeka.
+        // Setting 0 is not removal: the app is still on the list, so loosening waits.
         check(EnforcedRules.tighten(apps("yt", now), apps("yt", AppRule.NONE), true).apps.get("yt").limit == 30,
                 "Nula nije skidanje: čeka i sa removeNow");
     }
@@ -90,35 +90,35 @@ public final class EnforcedRulesTest {
 
     private static void schedules() {
         DailySchedule.Rule work = rule("m1", true, 9 * 60, 17 * 60, set("yt"), set("x.com"));
-        // Nov režim važi odmah.
+        // A new mode applies at once.
         EnforcedRules r = tight(none(), mode(work));
         check(r.schedules.size() == 1 && r.schedules.get(0).enabled, "Nov režim odmah");
-        // Isključivanje režima čeka.
+        // Turning off a mode waits.
         DailySchedule.Rule off = rule("m1", false, 9 * 60, 17 * 60, set("yt"), set("x.com"));
         r = tight(mode(work), mode(off));
         check(anyEnabled(r.schedules, "m1"), "Isključivanje režima čeka");
-        // Kraći period: stari (širi) i dalje važi.
+        // Shorter period: the old (wider) one still applies.
         DailySchedule.Rule shorter = rule("m1", true, 10 * 60, 12 * 60, set("yt"), set("x.com"));
         r = tight(mode(work), mode(shorter));
         check(covers(r.schedules, "m1", 9 * 60, 17 * 60), "Skraćen period čeka");
-        // Duži period važi odmah.
+        // A longer period applies at once.
         DailySchedule.Rule longer = rule("m1", true, 8 * 60, 18 * 60, set("yt"), set("x.com"));
         r = tight(mode(work), mode(longer));
         check(covers(r.schedules, "m1", 8 * 60, 18 * 60), "Produžen period odmah");
-        // Aplikacija skinuta iz režima: sa removeNow odmah.
+        // An app removed from a mode: with removeNow at once.
         DailySchedule.Rule fewer = rule("m1", true, 9 * 60, 17 * 60, set(), set("x.com"));
         r = EnforcedRules.tighten(mode(work), mode(fewer), true);
         check(!anyHas(r.schedules, "m1", "yt"), "Skidanje aplikacije iz režima odmah (removeNow)");
         r = EnforcedRules.tighten(mode(work), mode(fewer), false);
         check(anyHas(r.schedules, "m1", "yt"), "Skidanje aplikacije iz režima čeka bez removeNow");
-        // Dodata aplikacija važi odmah.
+        // An added app applies at once.
         DailySchedule.Rule more = rule("m1", true, 9 * 60, 17 * 60, set("yt", "ig"), set("x.com"));
         check(anyHas(tight(mode(work), mode(more)).schedules, "m1", "ig"), "Dodata aplikacija u režim odmah");
-        // Obrisan režim čeka (i sa removeNow: brisanje celog režima je popuštanje).
+        // A deleted mode waits (even with removeNow: deleting a whole mode is loosening).
         check(anyEnabled(EnforcedRules.tighten(mode(work), none(), true).schedules, "m1"), "Brisanje režima čeka");
     }
 
-    /** „Ukloni iz pravila“ skida stavku samo iz podešavanja: aplikacija, sajt i stavka režima važe do 06:00. */
+    /** „Ukloni iz pravila“ removes the item only from settings: app, site, mode item apply until 06:00. */
     private static void removedFromRules() {
         DailySchedule.Rule work = rule("m1", true, 9 * 60, 17 * 60, set("yt"), set("youtube.com"));
         Map<String, Integer> s = new HashMap<>();
@@ -160,10 +160,10 @@ public final class EnforcedRulesTest {
         check("x.com: limit 60 min umesto stalne blokade".equals(EnforcedRules.siteRelaxation("x.com", 0, 60)), "Umesto stalne blokade");
     }
 
-    // ---------- pomoćno ----------
+    // ---------- helpers ----------
 
     private static EnforcedRules tight(EnforcedRules now, EnforcedRules wanted) {
-        // Isto kao u aplikaciji: i potpuno skidanje („Ukloni iz pravila“) čeka 06:00.
+        // Same as in the app: complete removal („Ukloni iz pravila“) also waits for 06:00.
         return EnforcedRules.tighten(now, wanted, false);
     }
 
@@ -214,7 +214,7 @@ public final class EnforcedRulesTest {
         return false;
     }
 
-    /** Da li je svaki minut od start do end (ponedeljak) pokriven nekim uključenim delom režima. */
+    /** Whether every minute from start to end (Monday) is covered by some enabled part of a mode. */
     private static boolean covers(List<DailySchedule.Rule> rules, String id, int start, int end) {
         for (int m = start; m < end; m++) {
             boolean any = false;

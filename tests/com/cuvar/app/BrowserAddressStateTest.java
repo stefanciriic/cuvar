@@ -95,7 +95,7 @@ public final class BrowserAddressStateTest {
         fresh.missing(0);
         check(fresh.unresolved(3000), "nothing verified, nothing inherited");
 
-        // Naziv novog ekrana stigne tek posle prve provere: preuzeto se briše.
+        // The name of the new screen arrives only after the first check: what was taken over is erased.
         String webApp = "org.chromium.chrome.browser.webapps.SameTaskWebApkActivity";
         BrowserAddressState under = new BrowserAddressState();
         under.readable("example.com");
@@ -133,7 +133,7 @@ public final class BrowserAddressStateTest {
         under.internalScreen();
         under.missing(0);
         check(under.unresolved(3000), "internal screen clears the confirmation");
-        System.out.println("Prošlo: " + checks + " provera BrowserAddressState.");
+        System.out.println("BrowserAddressStateTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String message) {

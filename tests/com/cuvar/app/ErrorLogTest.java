@@ -4,7 +4,7 @@ import com.cuvar.app.guard.ErrorLog;
 
 import java.util.List;
 
-/** Dnevnik grešaka: brojanje, čuvanje, oštećen tekst, ograničenje broja i mesto u našem kodu. */
+/** Error log: counting, saving, corrupted text, count limit and the place in our code. */
 public final class ErrorLogTest {
     private static int checks;
 
@@ -57,7 +57,7 @@ public final class ErrorLogTest {
 
         log.clear();
         check(log.isEmpty() && log.serialize().isEmpty(), "Brisanje");
-        System.out.println("ErrorLogTest: " + checks + " provera prošlo.");
+        System.out.println("ErrorLogTest: " + checks + " checks passed.");
     }
 
     private static void check(boolean ok, String what) {

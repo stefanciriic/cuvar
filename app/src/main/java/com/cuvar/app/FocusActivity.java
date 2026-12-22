@@ -18,7 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Ručno pokrenut režim u kome su dozvoljene samo izabrane aplikacije i sajtovi. */
+/** A manually started mode in which only the chosen apps and sites are allowed. */
 public class FocusActivity extends SubActivity {
 
     private final List<AppPicker.App> apps = new ArrayList<>();
@@ -72,7 +72,7 @@ public class FocusActivity extends SubActivity {
         }
 
         root.addView(header("Fokus režim", "Dozvoli samo izabrano · ne menja trajna pravila"));
-        // Sadržaj ima isti razmak od ivica kao zaglavlje, da tekst i dugmad ne budu uz ivicu ekrana.
+        // Content has the same edge margin as the header, so text and buttons are not at the screen edge.
         LinearLayout box = Ui.column(this);
         box.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), Ui.dp(this, 24));
         root.addView(box);
