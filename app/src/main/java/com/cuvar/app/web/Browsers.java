@@ -64,6 +64,15 @@ public final class Browsers {
         return pkg == null ? null : BROWSERS.get(pkg);
     }
 
+    /**
+     * Polje za pretragu na stranici „Nova kartica“ (Chrome i srodni), gde adresne trake nema; null za ostale.
+     */
+    public static String newTabViewId(String addressViewId) {
+        String bar = ":id/url_bar";
+        if (addressViewId == null || !addressViewId.endsWith(bar)) return null;
+        return addressViewId.substring(0, addressViewId.length() - bar.length()) + ":id/search_box_text";
+    }
+
     /** Ekran aplikacije koji je ugrađen pregledač (Facebook, Instagram, Custom Tabs...). */
     public static boolean isInAppBrowserActivity(String activity) {
         return activity != null && IN_APP_BROWSER.matcher(activity).matches();

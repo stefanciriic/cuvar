@@ -34,6 +34,10 @@ public final class BrowsersTest {
         check(!Browsers.isInAppBrowserActivity("com.whatsapp.HomeActivity") && !Browsers.isInAppBrowserActivity(null),
                 "Obična aktivnost nije pregledač");
 
+        // Stranica „Nova kartica“ nema adresnu traku, prepoznaje se po polju za pretragu.
+        check("com.android.chrome:id/search_box_text".equals(Browsers.newTabViewId("com.android.chrome:id/url_bar")), "nova kartica");
+        check(Browsers.newTabViewId("com.opera.browser:id/url_field") == null && Browsers.newTabViewId(null) == null, "ostali pregledači");
+
         // Da li tekst liči na adresu.
         check(Browsers.looksLikeDomain("youtube.com"), "domen");
         check(Browsers.looksLikeDomain("https://m.youtube.com/watch?v=1"), "puna adresa");

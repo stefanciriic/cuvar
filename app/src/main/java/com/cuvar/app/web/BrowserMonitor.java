@@ -23,7 +23,7 @@ public final class BrowserMonitor {
     public static final Set<String> BROWSER_PACKAGES = Browsers.BROWSER_PACKAGES;
 
     private final Context context;
-    private final Map<String, BrowserAddressState> addresses = new LinkedHashMap<String, BrowserAddressState>() {
+    private final Map<String, BrowserAddressState> addresses = new LinkedHashMap<String, BrowserAddressState>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, BrowserAddressState> entry) {
             return size() > 32;
         }
@@ -84,9 +84,11 @@ public final class BrowserMonitor {
     /**
      * Reads only the browser's own address bar, found by its view id; page content is never read.
      * {@code activity} is the browser screen last opened, used to recognize history, bookmarks and
-     * similar screens that have no address bar and cannot show a website.
+     * similar screens that have no address bar and cannot show a website. {@code below} is what was last
+     * read in this browser while it stayed in front: a popup without a toolbar continues from it (or null).
      */
-    public BrowserAddressState readAddress(AccessibilityNodeInfo root, String id, String activity) {
+    public BrowserAddressState readAddress(AccessibilityNodeInfo root, String id, String activity,
+                                           BrowserAddressState below) {
         String key = root.getPackageName() + ":" + root.getWindowId();
         BrowserAddressState state = addresses.get(key);
         if (state == null) {
@@ -94,7 +96,7 @@ public final class BrowserMonitor {
             addresses.put(key, state);
         }
         try {
-            readInto(state, root, id, activity);
+            readInto(state, root, id, activity, below);
         } catch (Throwable error) {
             // Zastareo čvor ili pregledač upravo menja ekran: adresa je nepoznata (posle kratkog čekanja
             // blokira se kao nepotvrđena), a provera ne pada.
@@ -112,19 +114,30 @@ public final class BrowserMonitor {
         }
     }
 
-    private void readInto(BrowserAddressState state, AccessibilityNodeInfo root, String id, String activity) {
+    private void readInto(BrowserAddressState state, AccessibilityNodeInfo root, String id, String activity,
+                          BrowserAddressState below) {
         List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByViewId(id);
         if (nodes == null || nodes.isEmpty()) {
             if (BrowserAddressState.isInternalScreen(activity)) {
                 state.internalScreen();
-            } else if (state.host() == null) {
+                return;
+            }
+            if (hasNewTabPage(root, id)) {
+                state.noWebsite();
+                state.readOn(activity);
+                return;
+            }
+            // Pre traženja po prozoru: meni linka prikazuje adresu linka, a ne otvorene stranice.
+            state.inheritFrom(below, activity);
+            state.missing(SystemClock.elapsedRealtime());
+            if (state.unverified()) {
                 // Traka nije pod poznatim imenom (npr. kartica otvorena iz druge aplikacije, nova verzija pregledača):
                 // adresa se traži u gornjem delu prozora, bez čitanja stranice.
                 String host = inAppHost(root);
-                if (host != null) state.readable(host);
-                else state.missing(SystemClock.elapsedRealtime());
-            } else {
-                state.missing(SystemClock.elapsedRealtime());
+                if (host != null) {
+                    state.readable(host);
+                    state.readOn(activity);
+                }
             }
             return;
         }
@@ -136,9 +149,19 @@ public final class BrowserMonitor {
         } else {
             CharSequence text = node.getText();
             String value = text == null ? "" : text.toString();
-            if (BrowserAddressState.isInternalAddress(value)) state.internalScreen();
-            else state.readable(Hosts.hostOf(WebAddress.real(value)));
+            String host = BrowserAddressState.isInternalAddress(value) ? null : Hosts.hostOf(WebAddress.real(value));
+            // Prazna traka nije potvrda (možda se tek iscrtava); tekst bez sajta jeste (nova kartica, pretraga).
+            if (host == null && !value.trim().isEmpty()) state.noWebsite();
+            else state.readable(host);
+            state.readOn(activity);
         }
+    }
+
+    private static boolean hasNewTabPage(AccessibilityNodeInfo root, String addressId) {
+        String id = Browsers.newTabViewId(addressId);
+        if (id == null) return false;
+        List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByViewId(id);
+        return nodes != null && !nodes.isEmpty();
     }
 
     /** Reads only a small visible toolbar area, never the WebView page content. Null kad se adresa ne vidi. */

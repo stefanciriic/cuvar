@@ -805,6 +805,8 @@ public class GuardService extends AccessibilityService {
         } else {
             pkg = kinds.cloneOf(pkg); // kopija aplikacije (npr. Instagram 2) potpada pod pravila originala
         }
+        // Drugi pregledač sa istim pravilima (Chrome → Brave): njegov pop-up ne preuzima adresu iz prethodnog.
+        if (!raw.equals(rawPkg)) currentAddress = null;
         rawPkg = raw;
 
         if (!pkg.equals(currentPkg)) {
@@ -894,7 +896,7 @@ public class GuardService extends AccessibilityService {
         if (urlBarId != null && !root.getPackageName().toString().equals(getPackageName())) {
             // Oblačić, meni ili savet preko stranice je poseban prozor bez adresne trake: adresa se čita iz glavnog prozora.
             addressRoot = windows.browserAddressRoot(root, raw, urlBarId);
-            currentAddress = browserMonitor.readAddress(addressRoot, urlBarId, activityOf.get(raw));
+            currentAddress = browserMonitor.readAddress(addressRoot, urlBarId, activityOf.get(raw), currentAddress);
             currentHost = currentAddress.host();
         } else if (inApp && !root.getPackageName().toString().equals(getPackageName())) {
             String host = browserMonitor.inAppHost(root);
@@ -976,7 +978,7 @@ public class GuardService extends AccessibilityService {
             String host = null;
             boolean addressUnknown = false;
             if (id != null) {
-                BrowserAddressState address = browserMonitor.readAddress(other.root, id, activityOf.get(other.rawPkg));
+                BrowserAddressState address = browserMonitor.readAddress(other.root, id, activityOf.get(other.rawPkg), null);
                 host = address.host();
                 addressUnknown = address.unresolved(SystemClock.elapsedRealtime());
             } else if (embedded) {

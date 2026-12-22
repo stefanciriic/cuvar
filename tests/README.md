@@ -40,6 +40,9 @@ treba dodatno proveriti na telefonu:
    kada postoje pravila za sajtove. Sakrivena traka tokom skrolovanja dugačke strane
    ili videa zadržava poslednji potvrđen domen istog prozora (čitanje članka duže od
    3 sekunde ne sme da zaključa); ovo je heuristika, ne prepoznavanje sadržaja.
+   Proveri i: skrolovanje rezultata pretrage i nove kartice duže od 5 s; na skrolovanoj strani drži link
+   (meni linka) i otvori prozorčić sa sajta duže od 5 s. Ništa ne sme da zaključa, a otvaranje
+   blokiranog sajta iz rezultata pretrage i dalje mora.
 9. Potroši otvaranja A, pređi u B pa brzo nazad u A: blokada ostaje. Ponovi sa
    nedovršenom pauzom pre otvaranja i sa već dozvoljenom sesijom.
 
