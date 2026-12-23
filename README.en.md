@@ -94,8 +94,9 @@ became looser.
   are only in a mode, see 1.; nor apps and sites marked "Outside the overall daily
   limit"). When it is used up, those items are locked until midnight, with no
   unlock. It can be raised once a day and only while not used up (up to 1 h by
-  30 %, 2 h by 20 %, from 4 h by 10 %); the raise stays on the following days.
-  Lowering applies immediately, turning it off from tomorrow. "Outside the overall
+  30 %, 2 h by 20 %, from 4 h by 10 %); the raise applies only that day, from
+  midnight the old limit is back. Lowering applies immediately; turning it off can only
+  be requested between 06:00 and 10:00 and applies at 06:00 the next day. "Outside the overall
   daily limit" (in an app's or site's rules) applies immediately, even when the
   limit is already used up, but for only one item per day (day by the trusted
   clock, from midnight); other exempted items wait until tomorrow 06:00. Putting an
@@ -135,7 +136,7 @@ block that applies is shown; unlocking one item does not unlock others.
 
 A stricter rule applies immediately. Any loosening (larger limit, removed lock,
 site removed from the list, mode turned off, deleted or shortened, fewer days, app
-or site removed from a mode, protection turned off, exemption from the night lock
+or site removed from a mode, protection turned off, overall daily limit turned off, exemption from the night lock
 or the overall limit, app–site pair split) can **only be requested between 06:00
 and 10:00** (trusted clock); outside that window it is refused with a message and
 nothing changes. An accepted loosening takes effect **at 06:00 the next day**
@@ -145,8 +146,8 @@ can be cancelled.
 
 A mode running across 06:00 (e.g. 23–08) does not release a removed item at 06:00:
 the part that is currently running stays until the end of its period. Adding to a
-mode applies immediately, at any time. Not affected: the overall daily limit,
-focus, the daily code, calls going through (they have their own rules). The
+mode applies immediately, at any time. Not affected: the one raise a day of the
+overall daily limit (immediate, only until midnight), focus, the daily code, calls going through (they have their own rules). The
 exemption from the overall limit still applies immediately for one item per day,
 but it too can only be requested in the morning window.
 
@@ -194,15 +195,12 @@ this kind of removal on first start (without checking the window).
 
 1. An app that is only in a mode also gets the 6 s pause outside the mode. Should
    the pause apply only to items with their own rule?
-2. A raise of the overall limit stays forever, so the limit can grow day by day.
-   Proposal: raise for today only, and turning the limit off from 06:00 instead of
-   midnight (like other loosening).
-3. "Emergency unlock" works only 17–22 and with the code, so it is not really an
+2. "Emergency unlock" works only 17–22 and with the code, so it is not really an
    emergency: it only skips the 60 min cooldown. Proposal: rename it to "Unlock
    without waiting" or remove it.
-4. While one internet call is running, all apps with "Calls always go through"
+3. While one internet call is running, all apps with "Calls always go through"
    pass, not only the calling one.
-5. Number of opens and "max continuous use" do not apply to the same app's site in
+4. Number of opens and "max continuous use" do not apply to the same app's site in
    a browser.
 
 ### Statistics and language

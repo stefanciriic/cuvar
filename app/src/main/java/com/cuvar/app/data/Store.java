@@ -1094,9 +1094,9 @@ public final class Store {
         return DayLimit.parentLimit(domain, limits);
     }
 
-    /** Cap for the sum of app and site limits. */
+    /** Cap for the sum of app and site limits; they are lasting, so today's raise does not count. */
     public synchronized int limitBudget() {
-        return DayLimit.budget(dayLimits.dayLimit());
+        return DayLimit.budget(dayLimits.baseDayLimit());
     }
 
     /** Linking applies at once; splitting is requested 06:00–10:00 and applies tomorrow (else false). */
@@ -1125,6 +1125,8 @@ public final class Store {
         List<String> out = new ArrayList<>();
         if (eApps == null) return out;
         if (eProtect && !protectSelf()) out.add("Zaštita Čuvara od isključivanja se isključuje");
+        String until = dayLimits.dayLimitOffFrom();
+        if (until != null) out.add("Ukupni dnevni limit se isključuje");
         for (String pkg : nightFree()) {
             if (eNightFree.contains(pkg)) continue;
             String name = AppLabels.of(pm, pkg);
@@ -1155,7 +1157,6 @@ public final class Store {
             if (!described.add(e.id)) continue;
             describeMode(pm, e, segments, out);
         }
-        String until = null;
         for (ModeHolds.Hold h : ModeHolds.live(holds, rulesDay())) {
             if (until == null || h.until.compareTo(until) > 0) until = h.until;
         }
@@ -1211,6 +1212,7 @@ public final class Store {
     public synchronized void cancelPending() {
         roll();
         if (eApps == null) return;
+        dayLimits.keepDayLimit();
         try {
             JSONObject a = new JSONObject(eApps.toString());
             for (String k : keysOf(apps)) apps.remove(k);

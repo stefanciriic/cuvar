@@ -262,7 +262,6 @@ Današnja šifra. Jedino ona otključava zaključane aplikacije i sajtove, i to 
 :00 dobijaš novu.	:00 you get a new one.
 Zajedničko vreme za aplikacije i sajtove sa sopstvenim pravilom (ne samo u režimu); kad ga potrošiš, zaključani su do ponoći	Shared time for apps and sites with their own rule (not only in a mode); when it's used up, they're locked until midnight
  za aplikacije i sajtove sa sopstvenim pravilom, posle toga ništa ne otključava	 for apps and sites with their own rule, after that nothing unlocks
- · isključuje se od sutra	 · turns off from tomorrow
 Računa se samo vreme u aplikacijama i na sajtovima sa sopstvenim pravilom 	Only time in apps and sites with their own rule counts 
 (zaključani, ograničeni, otvaranja, u komadu). Ono što je samo u režimu, mape, pozivi i sve ostalo ne troši limit. 	(locked, limited, max opens, longest session). What is only in a mode, maps, calls and everything else don't use the limit. 
 Kad se limit potroši, sve zaključane i ograničene aplikacije i sajtovi ostaju zaključani 	When the limit is used up, all locked and limited apps and sites stay locked 
@@ -271,8 +270,8 @@ do ponoći: bez dnevne šifre i hitnog otključavanja. Upozorenje stiže 	until 
 Manji limit važi odmah. Povećati se može jednom dnevno, najviše za 	A lower limit applies now. It can be raised once a day, by at most 
  % (što je limit veći, to manje), 	 % (the bigger the limit, the less), 
 i samo dok limit još nije potrošen. 	and only while the limit isn't used up yet. 
-Isključivanje važi tek od sutra.	Turning off applies only from tomorrow.
-Izaberi limit. Posle toga se može smanjiti u svako doba, a povećati jednom dnevno i samo malo.	Choose a limit. After that it can be lowered any time, and raised once a day and only a little.
+Isključivanje limita se traži samo od 06:00 do 10:00 i važi sutra u 06:00.	Turning the limit off can only be requested from 06:00 to 10:00 and applies tomorrow at 06:00.
+Izaberi limit. Posle toga se može smanjiti u svako doba, a povećati jednom dnevno, malo i samo za taj dan. 	Choose a limit. After that it can be lowered any time, and raised once a day, a little and only for that day. 
 TRENUTNI LIMIT	CURRENT LIMIT
 Povećaj za 	Raise by 
 Limit je potrošen, danas se više ne povećava	Limit is used up, it can't be raised today
@@ -300,13 +299,12 @@ Limit postaje ukupno 	The limit becomes
 može povećati najviše za 	raised today by at most 
 , a povećanje je danas već iskorišćeno.	, and today's raise is already used.
 Smanji	Lower
-Ipak ne isključuj sutra	Don't turn off tomorrow
+Ipak ne isključuj	Don't turn off after all
 Isključi od sutra	Turn off from tomorrow
 Limit ostaje uključen.	The limit stays on.
-Isključuje se od sutra. Danas ostaje 	Turns off from tomorrow. Today it stays at 
+Isključuje se sutra u 06:00. Danas ostaje 	Turns off tomorrow at 06:00. Today it stays at 
 :00 sve aplikacije i sajtovi iz tvojih pravila su zaključani i ne otvaraju se, 	:00 all apps and sites in your rules are locked and don't open, 
 ni dnevnom šifrom ni hitnim otključavanjem. Pozivi i poruke rade.\n\n	not with the daily code nor with an emergency unlock. Calls and messages work.\n\n
-Isključivanje važi tek sutra od 0	Turning off applies only from tomorrow 0
 Uključivanje važi odmah.	Turning on applies now.
 Dok je uključena, Čuvar zatvara ekrane telefona 	While it's on, Čuvar closes phone screens 
 na kojima bi mogao da se isključi u Pristupačnosti, zaustavi, obriše mu se podaci ili da se deinstalira. 	where it could be turned off in Accessibility, stopped, have its data cleared or be uninstalled. 
@@ -860,3 +858,11 @@ Pooštravanje važi odmah. Popuštanje se traži samo od 06:00 do 10:00 i važi 
 Isključivanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00, pa tek tada Čuvar može da se ukloni.	Turning off can only be requested from 06:00 to 10:00 and applies tomorrow at 06:00; only then can Čuvar be removed.
 Uključivanje važi odmah. Isključivanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00.	Turning on applies right away. Turning off can only be requested from 06:00 to 10:00 and applies tomorrow at 06:00.
 Zatraži isključivanje	Request turning off
+Povećanje važi samo za danas, do ponoći. 	A raise applies only today, until midnight. 
+Povećan samo za danas, od ponoći opet važi 	Raised only for today, from midnight the limit is again 
+ samo za danas. Od ponoći opet važi 	 only for today. From midnight the limit is again 
+Ukupni dnevni limit se isključuje	The total daily limit turns off
+Isključuje se 	Turns off on 
+ u 06:00.	 at 06:00.
+Zakazano isključivanje se poništava.	The scheduled turn-off is cancelled.
+Limit je već isključen.	The limit is already off.

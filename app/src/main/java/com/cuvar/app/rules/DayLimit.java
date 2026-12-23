@@ -7,8 +7,8 @@ import java.util.Map;
  * Total daily limit: shared time for all apps and sites that have their own rule (not only
  * in a mode). Time in other apps (maps, calls, messages...) does not use it. Once exceeded, those
  * apps and sites are locked until midnight with no unlocking. Lowering applies at once, raising
- * is possible once a day and only by a part of the limit (the larger the limit, the smaller the
- * part), and turning it off applies from tomorrow.
+ * is possible once a day, only by a part of the limit (the larger the limit, the smaller the
+ * part) and only until midnight; turning it off is requested 06:00–10:00 and applies tomorrow at 06:00.
  */
 public final class DayLimit {
     /** The largest total daily limit in minutes (4 h); not even raising may go above it. */
@@ -83,9 +83,25 @@ public final class DayLimit {
         return wanted > 0 && (current <= 0 || wanted <= current);
     }
 
-    /** The limit for day today ("yyyyMMdd"): a scheduled value applies from day from. */
+    /** The lasting limit on rules day today ("yyyyMMdd"): a scheduled value applies from day from. */
     public static int effective(int current, int next, String from, String today) {
         return from != null && next >= 0 && today.compareTo(from) >= 0 ? next : current;
+    }
+
+    /** The limit that applies today: the lasting one plus a raise made today, at most MAX (0 = off). */
+    public static int today(int base, String raisedDay, int raise, String today) {
+        if (base <= 0) return 0;
+        return clamp(today.equals(raisedDay) ? base + Math.max(0, raise) : base);
+    }
+
+    /** The lasting limit after lowering (or turning on) to min: it never grows, only a turned-off one takes min. */
+    public static int lowerBase(int base, int min) {
+        return base <= 0 ? min : Math.min(base, min);
+    }
+
+    /** What is left of today's raise after lowering to min (min between the lasting and the raised limit). */
+    public static int lowerRaise(int base, int min) {
+        return min - lowerBase(base, min);
     }
 
     /** Whether the limit is used up. */

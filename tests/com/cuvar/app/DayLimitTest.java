@@ -13,17 +13,29 @@ public final class DayLimitTest {
     private static int checks;
 
     public static void main(String[] args) {
-        // A stricter limit (or turning it on) applies at once, a milder or disabled one only from tomorrow.
+        // A stricter limit (or turning it on) applies at once, a raise is separate and only for today, turning off waits.
         check(DayLimit.appliesNow(0, 180), "Uključivanje važi odmah");
         check(DayLimit.appliesNow(180, 120), "Smanjenje važi odmah");
         check(DayLimit.appliesNow(180, 180), "Ista vrednost");
-        check(!DayLimit.appliesNow(180, 240), "Povećanje čeka sutra");
+        check(!DayLimit.appliesNow(180, 240), "Povećanje ne ide kroz smanjenje");
         check(!DayLimit.appliesNow(180, 0), "Isključivanje čeka sutra");
 
         check(DayLimit.effective(180, 240, "20261009", "20261008") == 180, "Danas važi stara vrednost");
         check(DayLimit.effective(180, 240, "20261009", "20261009") == 240, "Sutra važi nova vrednost");
         check(DayLimit.effective(180, 0, "20261009", "20261012") == 0, "Isključen posle nekoliko dana");
         check(DayLimit.effective(180, -1, null, "20261012") == 180, "Bez zakazane promene");
+
+        // A raise applies only on its day, then the lasting limit is back.
+        check(DayLimit.today(120, "20261008", 24, "20261008") == 144, "Povećanje važi danas");
+        check(DayLimit.today(120, "20261008", 24, "20261009") == 120, "Od ponoći opet stari limit");
+        check(DayLimit.today(120, null, 0, "20261009") == 120, "Bez povećanja");
+        check(DayLimit.today(0, "20261008", 24, "20261008") == 0, "Isključen limit povećanje ne uključuje");
+        check(DayLimit.today(230, "20261008", 60, "20261008") == DayLimit.MAX, "Ni danas preko 4 h");
+        // Lowering never makes the lasting limit larger.
+        check(DayLimit.lowerBase(120, 90) == 90 && DayLimit.lowerRaise(120, 90) == 0, "Ispod osnovnog nema povećanja");
+        check(DayLimit.lowerBase(110, 120) == 110 && DayLimit.lowerRaise(110, 120) == 10, "Između: smanjuje se samo povećanje");
+        check(DayLimit.lowerBase(120, 120) == 120 && DayLimit.lowerRaise(120, 120) == 0, "Nazad na osnovni");
+        check(DayLimit.lowerBase(0, 180) == 180 && DayLimit.lowerRaise(0, 180) == 0, "Uključivanje bez starog povećanja");
 
         long min = 60000L;
         check(!DayLimit.reached(0, 1000 * min), "Isključen limit nikad nije potrošen");

@@ -2,12 +2,11 @@ package com.cuvar.app.data;
 
 import com.cuvar.app.guard.AppKinds;
 import com.cuvar.app.rules.DayLimit;
-import com.cuvar.app.rules.UsageCalendar;
+import com.cuvar.app.rules.ModeHolds;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.util.Calendar;
 import java.util.Set;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -59,8 +58,16 @@ public final class DayLimits {
         store.flush();
     }
 
-    /** Total daily limit in minutes that applies today (0 = off); a scheduled change starts at midnight. */
+    /** Total daily limit in minutes that applies today, with today's raise (0 = off). */
     public int dayLimit() {
+        synchronized (store) {
+            int base = baseDayLimit();
+            return DayLimit.today(base, store.sp.getString("dayLimitRaised", null), store.sp.getInt("dayLimitRaise", 0), store.day());
+        }
+    }
+
+    /** The lasting limit without today's raise (0 = off); a scheduled turn-off starts at 06:00. */
+    public int baseDayLimit() {
         synchronized (store) {
             int cur = store.sp.getInt("dayLimit", 0);
             String from = store.sp.getString("dayLimitFrom", null);
@@ -69,7 +76,7 @@ public final class DayLimits {
                 store.sp.edit().remove("dayLimitNext").remove("dayLimitFrom").apply();
                 from = null;
             }
-            String today = store.day();
+            String today = store.rulesDay();
             int eff = DayLimit.effective(cur, store.sp.getInt("dayLimitNext", -1), from, today);
             if (from != null && today.compareTo(from) >= 0) {
                 store.sp.edit().putInt("dayLimit", eff).remove("dayLimitNext").remove("dayLimitFrom").apply();
@@ -82,20 +89,24 @@ public final class DayLimits {
         }
     }
 
-    /** The value scheduled from tomorrow, or -1 if there is none. */
-    public int dayLimitNext() {
+    /** The rules day ("yyyyMMdd") from which a requested turn-off applies, or null if there is none. */
+    public String dayLimitOffFrom() {
         synchronized (store) {
-            dayLimit();
-            return store.sp.contains("dayLimitFrom") ? store.sp.getInt("dayLimitNext", -1) : -1;
+            baseDayLimit();
+            return store.sp.getInt("dayLimitNext", -1) == 0 ? store.sp.getString("dayLimitFrom", null) : null;
         }
     }
 
-    /** A stricter limit (or enabling) applies at once, cancels a scheduled turn-off. False if looser. */
+    /** A stricter limit (or enabling) applies at once, cancels a scheduled turn-off. False if looser.
+     *  The day of the last raise stays, so this does not allow another raise today. */
     public boolean lowerDayLimit(int min) {
         synchronized (store) {
             int cur = dayLimit();
             if (!DayLimit.appliesNow(cur, min)) return false;
-            store.sp.edit().putInt("dayLimit", min).remove("dayLimitNext").remove("dayLimitFrom").apply();
+            int base = baseDayLimit();
+            store.sp.edit().putInt("dayLimit", DayLimit.lowerBase(base, min))
+                    .putInt("dayLimitRaise", DayLimit.lowerRaise(base, min))
+                    .remove("dayLimitNext").remove("dayLimitFrom").apply();
             return true;
         }
     }
@@ -141,31 +152,32 @@ public final class DayLimits {
         }
     }
 
-    /** Raises the limit by the most allowed; returns minutes added (0 if no more is possible today). */
+    /** Raises the limit by the most allowed, only until midnight; returns minutes added (0 if no more is possible today). */
     public int raiseDayLimit() {
         synchronized (store) {
             if (!canRaiseDayLimit()) return 0;
             int cur = dayLimit();
             int add = DayLimit.maxRaise(cur);
-            store.sp.edit().putInt("dayLimit", cur + add).putString("dayLimitRaised", store.day()).apply();
+            store.sp.edit().putInt("dayLimitRaise", add).putString("dayLimitRaised", store.day()).apply();
             return add;
         }
     }
 
-    /** Turning off applies only from tomorrow. */
-    public void turnOffDayLimitTomorrow() {
+    /** Turning off is requested 06:00–10:00 (else false, nothing changes) and applies tomorrow at 06:00. */
+    public boolean turnOffDayLimitTomorrow() {
         synchronized (store) {
-            if (dayLimit() <= 0) return;
-            Calendar c = store.clock.calendarNow();
-            c.add(Calendar.DAY_OF_MONTH, 1);
-            String tomorrow = UsageCalendar.dayKey(c);
-            store.sp.edit().putInt("dayLimitNext", 0).putString("dayLimitFrom", tomorrow).apply();
+            if (baseDayLimit() <= 0) return true;
+            if (!store.loosenAllowed()) return false;
+            String from = ModeHolds.until(store.now(), store.clock.zone());
+            store.sp.edit().putInt("dayLimitNext", 0).putString("dayLimitFrom", from).apply();
+            return true;
         }
     }
 
-    /** Cancels a scheduled turn-off. */
+    /** Cancels a scheduled turn-off; one whose time has come is applied, not cancelled. */
     public void keepDayLimit() {
         synchronized (store) {
+            baseDayLimit();
             store.sp.edit().remove("dayLimitNext").remove("dayLimitFrom").apply();
         }
     }

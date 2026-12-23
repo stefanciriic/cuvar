@@ -262,7 +262,6 @@ Današnja šifra. Jedino ona otključava zaključane aplikacije i sajtove, i to 
 :00 dobijaš novu.	:00 bekommst du einen neuen.
 Zajedničko vreme za aplikacije i sajtove sa sopstvenim pravilom (ne samo u režimu); kad ga potrošiš, zaključani su do ponoći	Gemeinsame Zeit für Apps und Websites mit eigener Regel (nicht nur in einem Modus); wenn sie aufgebraucht ist, sind sie bis Mitternacht gesperrt
  za aplikacije i sajtove sa sopstvenim pravilom, posle toga ništa ne otključava	 für Apps und Websites mit eigener Regel, danach lässt sich nichts entsperren
- · isključuje se od sutra	 · schaltet sich ab morgen aus
 Računa se samo vreme u aplikacijama i na sajtovima sa sopstvenim pravilom 	Es zählt nur die Zeit in Apps und Websites mit eigener Regel 
 (zaključani, ograničeni, otvaranja, u komadu). Ono što je samo u režimu, mape, pozivi i sve ostalo ne troši limit. 	(gesperrt, Limit, max. Öffnungen, längste Sitzung). Was nur in einem Modus ist, Karten, Anrufe und alles andere verbrauchen das Limit nicht. 
 Kad se limit potroši, sve zaključane i ograničene aplikacije i sajtovi ostaju zaključani 	Wenn das Limit aufgebraucht ist, bleiben alle gesperrten und limitierten Apps und Websites 
@@ -271,8 +270,8 @@ do ponoći: bez dnevne šifre i hitnog otključavanja. Upozorenje stiže 	bis Mi
 Manji limit važi odmah. Povećati se može jednom dnevno, najviše za 	Ein niedrigeres Limit gilt sofort. Erhöhen lässt es sich einmal am Tag, um höchstens 
  % (što je limit veći, to manje), 	 % (je größer das Limit, desto weniger), 
 i samo dok limit još nije potrošen. 	und nur, solange das Limit noch nicht aufgebraucht ist. 
-Isključivanje važi tek od sutra.	Das Ausschalten gilt erst ab morgen.
-Izaberi limit. Posle toga se može smanjiti u svako doba, a povećati jednom dnevno i samo malo.	Wähle ein Limit. Danach lässt es sich jederzeit senken und einmal am Tag nur ein wenig erhöhen.
+Isključivanje limita se traži samo od 06:00 do 10:00 i važi sutra u 06:00.	Das Ausschalten des Limits kann nur von 06:00 bis 10:00 angefordert werden und gilt morgen um 06:00.
+Izaberi limit. Posle toga se može smanjiti u svako doba, a povećati jednom dnevno, malo i samo za taj dan. 	Wähle ein Limit. Danach lässt es sich jederzeit senken und einmal am Tag ein wenig und nur für diesen Tag erhöhen. 
 TRENUTNI LIMIT	AKTUELLES LIMIT
 Povećaj za 	Erhöhen um 
 Limit je potrošen, danas se više ne povećava	Limit ist aufgebraucht, heute lässt es sich nicht erhöhen
@@ -300,13 +299,12 @@ Limit postaje ukupno 	Das Limit beträgt dann insgesamt
 može povećati najviše za 	nur noch eine Erhöhung möglich, um höchstens 
 , a povećanje je danas već iskorišćeno.	, und die heutige Erhöhung ist schon genutzt.
 Smanji	Senken
-Ipak ne isključuj sutra	Morgen nicht ausschalten
+Ipak ne isključuj	Doch nicht ausschalten
 Isključi od sutra	Ab morgen ausschalten
 Limit ostaje uključen.	Das Limit bleibt an.
-Isključuje se od sutra. Danas ostaje 	Schaltet sich ab morgen aus. Heute bleibt es bei 
+Isključuje se sutra u 06:00. Danas ostaje 	Schaltet sich morgen um 06:00 aus. Heute bleibt es bei 
 :00 sve aplikacije i sajtovi iz tvojih pravila su zaključani i ne otvaraju se, 	:00 sind alle Apps und Websites aus deinen Regeln gesperrt und öffnen sich nicht, 
 ni dnevnom šifrom ni hitnim otključavanjem. Pozivi i poruke rade.\n\n	weder mit dem Tagescode noch mit einer Notfall-Entsperrung. Anrufe und Nachrichten funktionieren.\n\n
-Isključivanje važi tek sutra od 0	Das Ausschalten gilt erst ab morgen 0
 Uključivanje važi odmah.	Das Einschalten gilt sofort.
 Dok je uključena, Čuvar zatvara ekrane telefona 	Solange er an ist, schließt Čuvar Bildschirme des Handys, 
 na kojima bi mogao da se isključi u Pristupačnosti, zaustavi, obriše mu se podaci ili da se deinstalira. 	auf denen man Čuvar in den Bedienungshilfen ausschalten, stoppen, seine Daten löschen oder deinstallieren könnte. 
@@ -859,3 +857,11 @@ Pooštravanje važi odmah. Popuštanje se traži samo od 06:00 do 10:00 i važi 
 Isključivanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00, pa tek tada Čuvar može da se ukloni.	Das Ausschalten kann nur von 06:00 bis 10:00 angefordert werden und gilt morgen um 06:00; erst dann kann Čuvar entfernt werden.
 Uključivanje važi odmah. Isključivanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00.	Einschalten gilt sofort. Ausschalten kann nur von 06:00 bis 10:00 angefordert werden und gilt morgen um 06:00.
 Zatraži isključivanje	Ausschalten anfordern
+Povećanje važi samo za danas, do ponoći. 	Eine Erhöhung gilt nur heute, bis Mitternacht. 
+Povećan samo za danas, od ponoći opet važi 	Nur für heute erhöht, ab Mitternacht gilt wieder 
+ samo za danas. Od ponoći opet važi 	 nur für heute. Ab Mitternacht gilt wieder 
+Ukupni dnevni limit se isključuje	Das gesamte Tageslimit wird ausgeschaltet
+Isključuje se 	Wird ausgeschaltet am 
+ u 06:00.	 um 06:00.
+Zakazano isključivanje se poništava.	Das geplante Ausschalten wird abgebrochen.
+Limit je već isključen.	Das Limit ist bereits aus.

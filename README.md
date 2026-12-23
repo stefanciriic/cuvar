@@ -87,8 +87,8 @@ pri prvom pokretanju nove verzije svaka stavka takvog uključenog režima dobija
   onih koje su samo u režimu, vidi 1.; ni aplikacija i sajtova označenih "Van ukupnog
   dnevnog limita"). Kad se potroši, te stavke su zaključane do ponoći, bez otključavanja. Može da se poveća
   jednom dnevno i samo dok nije potrošen (do 1 h za 30 %, 2 h za 20 %, od 4 h za
-  10 %); povećanje ostaje i sledećih dana. Smanjenje važi odmah, isključivanje od
-  sutra. "Van ukupnog dnevnog limita" (u pravilima aplikacije ili sajta) važi odmah, i kad je
+  10 %); povećanje važi samo za taj dan, od ponoći opet važi stari limit. Smanjenje važi
+  odmah, a isključivanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00. "Van ukupnog dnevnog limita" (u pravilima aplikacije ili sajta) važi odmah, i kad je
   limit već potrošen, ali za samo jednu stavku dnevno (dan po pouzdanom satu,
   od ponoći); ostale izuzete stavke čekaju sutra 06:00. Vraćanje u limit važi odmah.
 - **Fokus**: ručno pokrenut period u kome rade samo izabrane aplikacije i sajtovi
@@ -124,14 +124,14 @@ otključavanje jedne stavke ne otvara druge.
 
 Strožije pravilo važi odmah. Svako popuštanje (veći limit, skinuto zaključavanje, sajt skinut sa liste,
 isključen, obrisan ili skraćen režim, manje dana, aplikacija ili sajt izbačen iz režima, isključena zaštita,
-izuzetak od noćne blokade ili ukupnog limita, razdvojen par aplikacija–sajt) može da se **zatraži samo od 06:00
+isključen ukupni dnevni limit, izuzetak od noćne blokade ili ukupnog limita, razdvojen par aplikacija–sajt) može da se **zatraži samo od 06:00
 do 10:00** (pouzdan sat); van toga se odbija uz poruku i ništa se ne menja. Prihvaćeno popuštanje važi tek
 **sutra u 06:00** (~24 h): do tada važi podešavanje od pre zahteva (`ModeHolds`, pref `holds`).
 Kartica "Zakazane promene" pokazuje šta čeka i datum, i može da se otkaže.
 
 Režim koji traje preko 06:00 (npr. 23–08) ne pušta uklonjenu stavku u 06:00: deo koji upravo traje
 ostaje do kraja svog perioda. Dodavanje u režim važi odmah, bilo kad.
-Ne dira se: ukupni dnevni limit, fokus, dnevna šifra, pozivi koji prolaze (oni imaju svoja pravila).
+Ne dira se: jedno povećanje ukupnog dnevnog limita dnevno (važi odmah, samo do ponoći), fokus, dnevna šifra, pozivi koji prolaze (oni imaju svoja pravila).
 Izuzetak od ukupnog limita i dalje važi odmah za jednu stavku dnevno, ali se i on traži samo 06–10.
 
 ### 7. "Ukloni iz pravila"
@@ -173,15 +173,12 @@ Zahtevi iz starije verzije (čekali su potvrdu) pri prvom pokretanju postaju ova
 
 1. Aplikacija koja je samo u režimu i van režima dobija pauzu od 6 s. Da li
    pauza treba da važi samo za stavke sa sopstvenim pravilom?
-2. Povećanje ukupnog limita ostaje zauvek, pa limit može da raste iz dana u dan.
-   Predlog: povećanje samo za danas, a isključivanje limita od 06:00 umesto od ponoći
-   (kao ostala popuštanja).
-3. "Hitno otključavanje" radi samo 17–22 i uz šifru, pa nije hitno: samo
+2. "Hitno otključavanje" radi samo 17–22 i uz šifru, pa nije hitno: samo
    preskače pauzu od 60 min. Predlog: preimenovati u "Otključaj bez čekanja"
    ili ukloniti.
-4. Dok traje jedan internet poziv, prolaze sve aplikacije sa "Pozivi uvek
+3. Dok traje jedan internet poziv, prolaze sve aplikacije sa "Pozivi uvek
    prolaze", ne samo ona koja zove.
-5. Broj otvaranja i "najduže u komadu" ne važe za sajt iste aplikacije u
+4. Broj otvaranja i "najduže u komadu" ne važe za sajt iste aplikacije u
    pregledaču.
 
 ### Statistika i jezik

@@ -172,7 +172,7 @@ public final class SettingsSheets {
         int limit = store.dayLimits.dayLimit();
         if (limit <= 0) return "Zajedničko vreme za aplikacije i sajtove sa sopstvenim pravilom (ne samo u režimu); kad ga potrošiš, zaključani su do ponoći";
         String s = DayLimit.label(limit) + " za aplikacije i sajtove sa sopstvenim pravilom, posle toga ništa ne otključava";
-        if (store.dayLimits.dayLimitNext() == 0) s += " · isključuje se od sutra";
+        if (store.dayLimits.dayLimitOffFrom() != null) s += " · isključivanje je zakazano";
         return s;
     }
 
@@ -182,10 +182,13 @@ public final class SettingsSheets {
                 + ", više od ukupnog limita." : "";
     }
 
-    /** Choosing total limit: lower applies now, raising once a day by part of it, off from tomorrow. */
+    /** Choosing total limit: lower applies now, raising once a day by part of it until midnight,
+     *  off is requested 06–10 and applies tomorrow at 06:00. */
     public void chooseDayLimit() {
         final int limit = store.dayLimits.dayLimit();
-        boolean offTomorrow = store.dayLimits.dayLimitNext() == 0;
+        final int base = store.dayLimits.baseDayLimit();
+        final String offFrom = store.dayLimits.dayLimitOffFrom();
+        boolean offTomorrow = offFrom != null;
         LinearLayout box = Ui.column(a);
         String intro = "Računa se samo vreme u aplikacijama i na sajtovima sa sopstvenim pravilom "
                 + "(zaključani, ograničeni, otvaranja, u komadu). Ono što je samo u režimu, mape, pozivi i sve ostalo ne troši limit. "
@@ -194,10 +197,11 @@ public final class SettingsSheets {
                 + DayLimit.WARN_MS / 60000L + " min ranije.\n\n";
         intro += limit > 0
                 ? "Manji limit važi odmah. Povećati se može jednom dnevno, najviše za "
-                        + Math.round(DayLimit.raisePercent(limit)) + " % (što je limit veći, to manje), "
+                        + Math.round(DayLimit.raisePercent(base)) + " % (što je limit veći, to manje), "
                         + "i samo dok limit još nije potrošen. "
-                        + "Isključivanje važi tek od sutra."
-                : "Izaberi limit. Posle toga se može smanjiti u svako doba, a povećati jednom dnevno i samo malo.";
+                        + "Povećanje važi samo za danas, do ponoći. "
+                : "Izaberi limit. Posle toga se može smanjiti u svako doba, a povećati jednom dnevno, malo i samo za taj dan. ";
+        intro += "Isključivanje limita se traži samo od 06:00 do 10:00 i važi sutra u 06:00.";
         intro += " Limit može biti najviše " + DayLimit.label(DayLimit.MAX) + ", ni povećanjem ne ide preko.";
         // Sum of app and site limits: lowering the total limit is not blocked, only noted.
         final int itemsTotal = store.limitsTotal(null, null);
@@ -206,6 +210,14 @@ public final class SettingsSheets {
         if (limit > 0) {
             box.addView(Sheet.label(a, "TRENUTNI LIMIT"), Ui.fill(a, 0));
             box.addView(Ui.text(a, DayLimit.label(limit), 28, Ui.INK, true), Ui.fill(a, 2));
+            if (limit > base) {
+                box.addView(Ui.text(a, "Povećan samo za danas, od ponoći opet važi " + DayLimit.label(base) + ".",
+                        13, Ui.MUTED, false), Ui.fill(a, 4));
+            }
+            if (offTomorrow) {
+                box.addView(Ui.text(a, "Isključuje se " + offFrom.substring(6, 8) + ". " + offFrom.substring(4, 6)
+                        + "." + " u 06:00.", 13, Ui.MUTED, false), Ui.fill(a, 4));
+            }
 
             boolean can = store.dayLimits.canRaiseDayLimit();
             final int add = DayLimit.maxRaise(limit);
@@ -219,6 +231,7 @@ public final class SettingsSheets {
             up.setOnClickListener(v -> {
                 sheet.dismiss();
                 confirm("Povećati limit?", "Limit ide sa " + DayLimit.label(limit) + " na " + DayLimit.label(limit + add)
+                        + " samo za danas. Od ponoći opet važi " + DayLimit.label(base)
                         + ". Ovo je jedino povećanje danas i ne može se ponoviti do sutra.",
                         "Povećaj", () -> {
                             int added = store.dayLimits.raiseDayLimit();
@@ -263,6 +276,8 @@ public final class SettingsSheets {
                                     + ". Važi odmah i ne može se vratiti: posle toga se danas "
                                     + "može povećati najviše za " + Ui.fmt(DayLimit.maxRaise(min) * 60000L)
                                     + (store.dayLimits.canRaiseDayLimit() ? "." : ", a povećanje je danas već iskorišćeno.")
+                                    + (store.dayLimits.dayLimitOffFrom() != null
+                                            ? "\n\n" + "Zakazano isključivanje se poništava." : "")
                                     + overNote(itemsTotal, min),
                             "Smanji", apply);
                 }
@@ -271,17 +286,21 @@ public final class SettingsSheets {
         }
 
         if (limit > 0) {
-            TextView off = Ui.button(a, offTomorrow ? "Ipak ne isključuj sutra" : "Isključi od sutra", false);
+            TextView off = Ui.button(a, offTomorrow ? "Ipak ne isključuj" : "Isključi od sutra", false);
             off.setOnClickListener(v -> {
-                sheet.dismiss();
                 if (offTomorrow) {
                     store.dayLimits.keepDayLimit();
-                    Ui.toast(a, "Limit ostaje uključen.");
+                    // A turn-off whose time came while the sheet was open is already applied.
+                    Ui.toast(a, store.dayLimits.baseDayLimit() > 0 ? "Limit ostaje uključen." : "Limit je već isključen.");
                 } else {
-                    store.dayLimits.turnOffDayLimitTomorrow();
-                    Ui.toast(a, "Isključuje se od sutra. Danas ostaje "
+                    if (!store.dayLimits.turnOffDayLimitTomorrow()) {
+                        Ui.toast(a, "Popuštanje pravila može da se zatraži samo od 06:00 do 10:00, a važi sutra u 06:00.");
+                        return;
+                    }
+                    Ui.toast(a, "Isključuje se sutra u 06:00. Danas ostaje "
                             + DayLimit.label(limit).toLowerCase(Locale.ROOT) + ".");
                 }
+                sheet.dismiss();
                 refresh.run();
             });
             box.addView(off, Ui.fill(a, 18));
