@@ -26,7 +26,7 @@ i **tok u jednom smeru**: ekran menja `Store`, servis čita `Store`.
 
 ```
 com.cuvar.app            Komponente iz AndroidManifest-a (aktivnosti, servisi)
-├── data                 Store i delovi: podešavanja, vreme, režimi, otključavanje, "popuštanje od sutra"
+├── data                 Store i delovi: podešavanja, vreme, režimi, otključavanje, pravila
 ├── rules                Čista pravila bez Android-a: limiti, režimi, šifra, sat, vrste blokade
 ├── guard                Delovi servisa: aplikacija napred, prozor blokade, pauza, dijagnostika
 ├── web                  Pregledači: adresna traka, domeni, veza aplikacija ↔ sajt
@@ -38,8 +38,8 @@ com.cuvar.app            Komponente iz AndroidManifest-a (aktivnosti, servisi)
 | Paket | Klase |
 |---|---|
 | `com.cuvar.app` | `CuvarApp` (pokretanje procesa, beleženje padova), `MainActivity`, `RulesActivity`, `ScheduleActivity`, `FocusActivity`, `StatsActivity`, `SubActivity`, `GuardService` |
-| `data` | `Store` (ulaz: `Store.get(c)`, pravila aplikacija i sajtova, popuštanje od sutra) i njegovi delovi: `Clock` (pouzdano vreme), `Unlocks` (šifra, otključavanje, hitno), `Modes` (vremenski režimi), `DayLimits` (ukupni dnevni limit), `UsageLog` (izmereno vreme, otvaranja), `Sessions` (korišćenje u komadu), `Focus`, `GuardLog` (kad Čuvar nije radio), `AppLabels` (naziv aplikacije) |
-| `rules` | `AppRule` (pravilo aplikacije, spajanje „strože od dva“), `EnforcedRules` (sva pravila: pooštravanje odmah, popuštanje od 06:00), `ModeHolds` (popuštanje samo 06–10, važi sutra), `BlockKind`, `BlockRules` (koja blokada sada važi), `CodeAttempts`, `DailyCode`, `DailySchedule`, `DayPlan` (dan stavke za red "Danas"), `CodeRegimeMigration`, `DayLimit`, `DomainRules`, `ItemKey` (ključevi "app:" i "site:"), `LimitWarnings`, `RuleMerge`, `SessionLimit`, `TrustedClock`, `UnlockCost`, `UnlockStreak`, `UnlockTimer`, `UsageCalendar`, `UsageTracker`, `ForegroundTime` (vreme po aplikaciji iz Androidovih događaja) |
+| `data` | `Store` (ulaz: `Store.get(c)`, pravila aplikacija i sajtova) i njegovi delovi: `Clock` (pouzdano vreme), `Unlocks` (šifra, otključavanje, hitno), `Modes` (vremenski režimi), `DayLimits` (ukupni dnevni limit), `UsageLog` (izmereno vreme, otvaranja), `Sessions` (korišćenje u komadu), `Focus`, `GuardLog` (kad Čuvar nije radio), `AppLabels` (naziv aplikacije) |
+| `rules` | `AppRule` (pravilo aplikacije, spajanje „strože od dva“), `BlockKind`, `BlockRules` (koja blokada sada važi), `CodeAttempts`, `DailyCode`, `DailySchedule`, `DayPlan` (dan stavke za red "Danas"), `CodeRegimeMigration`, `DayLimit`, `DomainRules`, `ItemKey` (ključevi "app:" i "site:"), `LimitWarnings`, `OpensLimit`, `RuleMerge`, `SessionLimit`, `TrustedClock`, `UnlockCost`, `UnlockStreak`, `UnlockTimer`, `UsageCalendar`, `UsageTracker`, `ForegroundTime` (vreme po aplikaciji iz Androidovih događaja) |
 | `guard` | delovi servisa: `BlockScreen` (prikaz i sakrivanje blokade, „nazad“), `AppKinds` (vrsta aplikacije napred: bez pravila, kopija, WebAPK, izuzeta, podešavanja), `UsageAccounting` (upis vremena, upozorenja pred limit), `GuardFacts` (pravila iz `Store`-a za `BlockRules`); ostalo: `BlockOverlayContent`, `Clones`, `ErrorLog` (dnevnik grešaka, čist i testiran), `AndroidUsage` (vreme za statistiku iz Androidovih zapisa, kao Digital Wellbeing), `ForegroundApp`, `GuardDiagnostics` (prijava greške u logcat i dnevnik na telefonu), `GuardOverlayWindow`, `LoadMeter`, `MusicOwner`, `PauseOverlayContent`, `SystemScreens` |
 | `web` | `BrowserWindows` (prozori na ekranu, glavni prozor pregledača), `BrowserAddressState`, `BrowserMonitor`, `Browsers` (poznati pregledači, adresa iz teksta; čisto), `Hosts`, `Links`, `WebAddress` |
 | `unlock` | `Jokes`, `NumberGame`, `NumberGameView`, `PinPad`, `QuickGame` (strelice, boje, uljez, pamćenje, niz; čisto), `QuickGameView`, `Quiz`, `QuizBank` |
@@ -70,7 +70,7 @@ com.cuvar.app            Komponente iz AndroidManifest-a (aktivnosti, servisi)
 | Dodaješ... | Paket |
 |---|---|
 | novo pravilo, računanje vremena, prepoznavanje | `rules` (+ test), poziv iz `Store`/`GuardService` |
-| novo podešavanje koje se čuva | `data.Store` (kroz `enforce()`/`pendingChanges()` ako olakšava) |
+| novo podešavanje koje se čuva | `data.Store` (pravila kroz `change()`) |
 | novi ekran | aktivnost u `com.cuvar.app` (i u manifest) ili prozor (`Sheet`) u `ui` |
 | novi način otključavanja | `unlock` |
 | podrška za novi pregledač | `web.BrowserMonitor` |
@@ -90,9 +90,8 @@ store.dayLimits.dayLimit();  // ukupni dnevni limit
 store.usageLog.usedToday(k); // izmereno vreme
 ```
 
-Pravila aplikacija i sajtova i mehanizam popuštanja (`change()`, `enforce()`,
-`pendingChanges()`, `cancelPending()`) su u samom `Store`-u, jer dodiruju sve delove. Svaka izmena
-podešavanja pravila ide kroz `change()`: popuštanje se traži samo 06–10 i važi sutra (`ModeHolds`).
+Pravila aplikacija i sajtova su u samom `Store`-u, jer dodiruju sve delove. Svaka izmena
+podešavanja pravila ide kroz `change()` i važi odmah.
 
 ## Kako je podeljen `GuardService`
 

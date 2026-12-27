@@ -1,8 +1,6 @@
 package com.cuvar.app.rules;
 
 import java.util.Collection;
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -111,48 +109,5 @@ public final class DailySchedule {
         c.apps.addAll(r.apps);
         c.sites.addAll(r.sites);
         return c;
-    }
-
-    /** The whole week matters: Monday 00–01 is not part of Monday 23–02. */
-    public static boolean coversWeek(Rule a, Rule b) {
-        for (int day = 0; day < 7; day++) {
-            for (int minute = 0; minute < 1440; minute++) {
-                if (b.active(minute, day) && !a.active(minute, day)) return false;
-            }
-        }
-        return true;
-    }
-
-    /** Whether a already contains all restrictions of b, including the code outside the period. */
-    public static boolean covers(Rule a, Rule b) {
-        if (!b.enabled) return true;
-        if (!a.enabled || (b.code && !a.code) || !a.apps.containsAll(b.apps)) return false;
-        for (String site : b.sites) if (matchDomain(site, a.sites) == null) return false;
-        return coversWeek(a, b);
-    }
-
-    /**
-     * Until morning the union of old and new restrictions applies. When the union can't be expressed as
-     * one period, both segments are kept with the same id. Days, periods and apps are not merged
-     * separately, because that would lose the link between them.
-     */
-    public static List<Rule> tighten(List<Rule> existing, List<Rule> desired) {
-        List<Rule> out = new ArrayList<>();
-        for (Rule r : existing) addSegment(out, copy(r));
-        for (Rule r : desired) {
-            for (Rule old : out) if (old.id.equals(r.id)) old.name = r.name;
-            addSegment(out, copy(r));
-        }
-        return out;
-    }
-
-    private static void addSegment(List<Rule> out, Rule candidate) {
-        for (Iterator<Rule> it = out.iterator(); it.hasNext();) {
-            Rule old = it.next();
-            if (!old.id.equals(candidate.id)) continue;
-            if (covers(candidate, old)) it.remove();
-            else if (covers(old, candidate)) return;
-        }
-        out.add(candidate);
     }
 }

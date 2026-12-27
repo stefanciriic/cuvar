@@ -174,7 +174,7 @@ public final class AppKinds {
     public boolean quiet(String raw) {
         if (handsOff(raw)) return true;
         if (raw.equals(svc.getPackageName()) || BrowserMonitor.isBrowser(raw) || svc.store.focus.focusActive()) return false;
-        if (settingsLike(raw) && svc.store.protectNow()) return false;
+        if (settingsLike(raw) && svc.store.protectSelf()) return false;
         if (inAppBrowser(raw)) return false;
         if (webApkHost(raw) != null && svc.store.hasSiteRules()) return false;
         String p = cloneOf(raw);

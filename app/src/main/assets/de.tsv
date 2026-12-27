@@ -1,12 +1,9 @@
 # German translation: Serbian text from the code <TAB> German. Same format as en.tsv; loaded on top of
 # en.tsv, so text with no line here stays English. Part of a sentence is translated as a part, same spaces as in code.
-Bez ograničenja	Keine Limits
 Aplikacije	Apps
-Tapni aplikaciju da je zaključaš, postaviš dnevni limit, broj otvaranja ili najduže u komadu. Popuštanje važi tek sutra od 06:00.	Tippe auf eine App, um sie zu sperren oder ein Tageslimit, eine Anzahl Öffnungen oder die längste Sitzung festzulegen. Lockerungen gelten erst ab morgen 06:00.
 Pretraži	Suchen
 Učitavam aplikacije…	Apps werden geladen…
 Nema aplikacije sa tim imenom.	Keine App mit diesem Namen.
-\nOd sledećih 06:00: 	\nAb nächstem 06:00: 
 bez ograničenja	keine Limits
 Zaključana	Gesperrt
 Limit 	Limit 
@@ -15,7 +12,6 @@ Otvaranja 	Öffnungen
  od 	 von 
 Najviše 	Höchstens 
  min u komadu	 min am Stück
-Pooštravanje važi odmah, a popuštanje tek sutra od 06:00.	Verschärfungen gelten sofort, Lockerungen erst ab morgen 06:00.
 Nedavno je nešto otključano. Ograničenja se mogu menjati za 	Vor Kurzem wurde etwas entsperrt. Limits können geändert werden in 
 Zaključaj	Sperren
 Otvara se samo dnevnom šifrom, od 17:00 do 22:00	Öffnet sich nur mit dem Tagescode, von 17:00 bis 22:00
@@ -25,7 +21,6 @@ Najduže u komadu, u minutima, pa pauza od 	Längste Sitzung in Minuten, danach 
  min (0 = bez)	 min (0 = keine)
 Danas korišćeno: 	Heute genutzt: 
 , otvoreno 	, geöffnet 
-Ograničenja su uklonjena i prestaju sutra u 06:00.	Limits entfernt; sie enden morgen um 06:00.
 Uz nju ide sajt 	Dazu gehört die Website 
 : pravila i vreme su zajednički. Sajt se menja na ekranu Sva pravila.	: Regeln und Zeit sind gemeinsam. Die Website wird auf dem Bildschirm „Alle Regeln“ geändert.
 Otkaži	Abbrechen
@@ -148,7 +143,6 @@ Unesi domen, npr. github.com	Gib eine Domain ein, z. B. github.com
 Fokus je pokrenut na 	Fokus gestartet für 
  min.	 min.
 Čuvar: još minut u komadu, pa pauza od 	Čuvar: noch eine Minute am Stück, dann eine Pause von 
-Čuvar je zaštićen od isključivanja. Zaštita se gasi u Čuvaru i važi tek od sledećeg jutra.	Čuvar ist gegen Ausschalten geschützt. Der Schutz wird in Čuvar ausgeschaltet und das gilt erst ab dem nächsten Morgen.
 Čuvar: do dnevnog limita ostalo je 	Čuvar: bis zum Tageslimit bleiben: 
 Otključavanje je iskorišćeno. Sledeće je moguće za 	Entsperrung genutzt. Die nächste ist möglich in 
 Telefon kaže: dosta je bilo. A telefon je pametan.	Dein Handy sagt: Es reicht. Und das Handy ist schlau.
@@ -198,13 +192,11 @@ Otvori podešavanje	Einstellung öffnen
 Sada	Jetzt
 Danas	Heute
 Pravila	Regeln
-Pooštravanje važi odmah, a popuštanje tek sutra od 0	Verschärfungen gelten sofort, Lockerungen erst ab 0
 Za ceo telefon	Für das ganze Handy
 Ukupni dnevni limit	Gesamtes Tageslimit
 Fokus · dozvoli samo izabrano	Fokus · nur Ausgewähltes erlauben
 Uključena · od 	An · ab 
 :00 sve iz pravila je zaključano	:00 ist alles aus deinen Regeln gesperrt
- · isključuje se od sledećih 06:00	 · schaltet sich ab nächstem 06:00 aus
 Isključena	Aus
 Zaštita od isključivanja	Schutz vor dem Ausschalten
 Uključena · Čuvar ne može da se isključi ni obriše	An · Čuvar kann nicht ausgeschaltet oder deinstalliert werden
@@ -270,7 +262,6 @@ do ponoći: bez dnevne šifre i hitnog otključavanja. Upozorenje stiže 	bis Mi
 Manji limit važi odmah. Povećati se može jednom dnevno, najviše za 	Ein niedrigeres Limit gilt sofort. Erhöhen lässt es sich einmal am Tag, um höchstens 
  % (što je limit veći, to manje), 	 % (je größer das Limit, desto weniger), 
 i samo dok limit još nije potrošen. 	und nur, solange das Limit noch nicht aufgebraucht ist. 
-Isključivanje limita se traži samo od 06:00 do 10:00 i važi sutra u 06:00.	Das Ausschalten des Limits kann nur von 06:00 bis 10:00 angefordert werden und gilt morgen um 06:00.
 Izaberi limit. Posle toga se može smanjiti u svako doba, a povećati jednom dnevno, malo i samo za taj dan. 	Wähle ein Limit. Danach lässt es sich jederzeit senken und einmal am Tag ein wenig und nur für diesen Tag erhöhen. 
 TRENUTNI LIMIT	AKTUELLES LIMIT
 Povećaj za 	Erhöhen um 
@@ -295,14 +286,10 @@ Uključi	Einschalten
 Smanjiti limit na 	Limit senken auf 
 Limit postaje ukupno 	Das Limit beträgt dann insgesamt 
  umesto 	 statt 
-. Važi odmah i ne može se vratiti: posle toga se danas 	. Das gilt sofort und lässt sich nicht rückgängig machen: danach ist heute 
+. Važi odmah: posle toga se danas 	. Das gilt sofort: danach ist heute 
 može povećati najviše za 	nur noch eine Erhöhung möglich, um höchstens 
 , a povećanje je danas već iskorišćeno.	, und die heutige Erhöhung ist schon genutzt.
 Smanji	Senken
-Ipak ne isključuj	Doch nicht ausschalten
-Isključi od sutra	Ab morgen ausschalten
-Limit ostaje uključen.	Das Limit bleibt an.
-Isključuje se sutra u 06:00. Danas ostaje 	Schaltet sich morgen um 06:00 aus. Heute bleibt es bei 
 :00 sve aplikacije i sajtovi iz tvojih pravila su zaključani i ne otvaraju se, 	:00 sind alle Apps und Websites aus deinen Regeln gesperrt und öffnen sich nicht, 
 ni dnevnom šifrom ni hitnim otključavanjem. Pozivi i poruke rade.\n\n	weder mit dem Tagescode noch mit einer Notfall-Entsperrung. Anrufe und Nachrichten funktionieren.\n\n
 Uključivanje važi odmah.	Das Einschalten gilt sofort.
@@ -310,20 +297,12 @@ Dok je uključena, Čuvar zatvara ekrane telefona 	Solange er an ist, schließt 
 na kojima bi mogao da se isključi u Pristupačnosti, zaustavi, obriše mu se podaci ili da se deinstalira. 	auf denen man Čuvar in den Bedienungshilfen ausschalten, stoppen, seine Daten löschen oder deinstallieren könnte. 
 Ažuriranje Čuvara i dalje radi.\n\n	Čuvar zu aktualisieren funktioniert weiterhin.\n\n
 :00, pa tek tada Čuvar može da se ukloni.	:00, und erst dann kann Čuvar entfernt werden.
-Uključivanje važi odmah, a isključivanje tek sledećeg jutra od 0	Das Einschalten gilt sofort, das Ausschalten erst ab dem nächsten Morgen 0
 Još nema režima	Noch keine Modi
 Isključen · 	Aus · 
 Uključen · 	An · 
  režima · uključeno 	 Modi · an: 
-Zakazane promene	Geplante Änderungen
-1 promena	1 Änderung
- promena	 Änderungen
- čeka primenu sutra u 0	 wird morgen um 0
 :00. Do tada ostaje strožije pravilo.	:00 übernommen. Bis dahin bleibt die strengere Regel.
-Prikaži promene	Änderungen anzeigen
-Promene od sutra	Änderungen ab morgen
 Ove izmene će početi u 0	Diese Änderungen beginnen um 0
-Odustani od ovih promena	Diese Änderungen verwerfen
 Vreme na telefonu	Zeit am Handy
 Dnevni limit od 	Das Tageslimit von 
  je potrošen. Zaključano je do ponoći.	 ist aufgebraucht. Gesperrt bis Mitternacht.
@@ -429,7 +408,6 @@ Kako se pravila slažu	Wie Regeln zusammenwirken
 1. Režim blokira samo u svom periodu i tada ne može da se otključa.\n	1. Ein Modus sperrt nur in seinem Zeitraum, und dann lässt er sich nicht entsperren.\n
 2. Van režima važi samo ono što je podešeno pod „Ceo dan“: zaključano se otvara dnevnom šifrom (17:00 do 22:00), a potrošen limit se ne otvara do ponoći.\n	2. Außerhalb von Modi gilt nur, was unter „Ganzer Tag“ eingestellt ist: Gesperrte Einträge öffnen sich mit dem Tagescode (17:00 bis 22:00), und ein aufgebrauchtes Limit öffnet sich nicht vor Mitternacht.\n
 3. Ukupni dnevni limit broji samo vreme u stavkama sa pravilom pod „Ceo dan“ (zaključaj, limit, otvaranja...), ne u onima koje su samo u režimu; kad se potroši, zaključava ih do ponoći.\n	3. Das gesamte Tageslimit zählt nur Zeit in Einträgen mit einer Regel unter „Ganzer Tag“ (Sperre, Limit, Öffnungen...), nicht in solchen, die nur in einem Modus sind; ist es aufgebraucht, sperrt es sie bis Mitternacht.\n
-4. Strože pravilo važi odmah, a blaže tek sutra od 06:00.\n	4. Eine strengere Regel gilt sofort, eine lockerere erst ab morgen 06:00.\n
 5. Od 22:00 do 06:00 sve ovo je zaključano (noćna blokada).\n	5. Von 22:00 bis 06:00 ist all das gesperrt (Nachtsperre).\n
 6. Ručni Fokus je zaseban: dok traje, dozvoljene su samo izabrane aplikacije i sajtovi.\n	6. Der manuelle Fokus ist separat: Solange er läuft, sind nur die gewählten Apps und Websites erlaubt.\n
 7. Kod svake stavke pod „Ceo dan“ piše šta važi sada i ceo današnji dan, od 06:00 do 06:00.	7. Jeder Eintrag unter „Ganzer Tag“ zeigt, was jetzt und den ganzen heutigen Tag gilt, von 06:00 bis 06:00.
@@ -444,13 +422,8 @@ Nema uključenih režima. Napravi ih u Vremenskim režimima.	Keine Modi sind an.
 Ostatak dana	Rest des Tages
 Van režima ništa nije zaključano ni ograničeno.	Außerhalb von Modi ist nichts gesperrt oder limitiert.
 Tapni režim da mu menjaš vreme i stavke, a aplikaciju ili sajt da mu menjaš zaključavanje i limit.	Tippe auf einen Modus, um seine Zeit und Einträge zu ändern, oder auf eine App oder Website, um ihre Sperre und ihr Limit zu ändern.
-Isključuje se sutra u 06:00	Schaltet sich morgen um 06:00 aus
-Od sutra: 	Ab morgen: 
 Još ništa ne blokira	Noch nichts gesperrt
-Ukida se sutra u 06:00: 	Wird morgen um 06:00 entfernt: 
 Posle perioda ostaje zaključano, otvara se šifrom	Bleibt nach dem Zeitraum gesperrt, öffnet sich mit dem Code
-Od sutra 06:00: 	Ab morgen 06:00: 
-bez ovih ograničenja	ohne diese Limits
 🔒 šifrom	🔒 Code
  min/dan	 min/Tag
 × dnevno	× täglich
@@ -460,7 +433,6 @@ do 	bis
 Blokiraj u režimima	In Modi sperren
 Još nema režima. Napravi ih u Vremenskim režimima.	Noch keine Modi. Erstelle sie unter „Zeitmodi“.
  · isključen	 · aus
-\nUklonjeno, važi još do sutra u 06:00	\nEntfernt, gilt noch bis morgen 06:00
 Režim koji sada traje ne može da izgubi stavku dok traje	Ein laufender Modus kann keinen Eintrag verlieren, solange er läuft
 Sajt ove aplikacije (pravila i vreme su zajednički)	Die Website dieser App (Regeln und Zeit sind gemeinsam)
 npr. linkedin.com, prazno = bez sajta	z. B. linkedin.com, leer = keine Website
@@ -489,17 +461,7 @@ Noćno zaključavanje	Nachtsperre
 Po vremenu telefona; pomeranje sata ne skraćuje režim. Period može da prelazi ponoć. Ako je aplikacija ili sajt u više uključenih režima, blokada važi kad god je bilo koji od njih aktivan.	Nach der Uhrzeit des Handys; die Uhr zu verstellen verkürzt keinen Modus. Ein Zeitraum kann über Mitternacht gehen. Ist eine App oder Website in mehreren aktiven Modi, gilt die Sperre, wann immer einer davon läuft.
 Traje sada	Läuft gerade
 Uključen	An
-Od sledećih 06:00: 	Ab nächstem 06:00: 
-režim se briše	Modus wird gelöscht
-Brisanje režima je zakazano	Löschen des Modus ist geplant
-Ovo još važi do sledećih 06:00:\n	Das gilt noch bis zum nächsten 06:00:\n
-\n\nZa odustajanje koristi karticu „Zakazane promene“ na listi režima.	\n\nZum Abbrechen nutze die Karte „Geplante Änderungen“ in der Liste der Modi.
  · dnevna šifra	 · Tagescode
-Bez aktivnih pravila	Keine aktiven Regeln
-Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Strože izmene važe odmah, a blaže (isključivanje, kraći period, manje dana, uklanjanje) tek sutra od 06:00.	Wähle Zeitraum und Tage und füge die Apps und Websites hinzu, die dann gesperrt werden. Strengere Änderungen gelten sofort, lockerere (Ausschalten, kürzerer Zeitraum, weniger Tage, Entfernen) erst ab morgen 06:00.
-Važi sada	Gilt jetzt
-Podešavanja ispod važe u potpunosti od sledećih 06:00. 	Die Einstellungen unten gelten ab nächstem 06:00 vollständig. 
-Pooštravanje važi odmah.	Verschärfungen gelten sofort.
 Režim je sada aktivan. Dok traje ne može da se isključi, obriše, skrati ni da mu se promene dani, a aplikacije i sajtovi	Der Modus läuft gerade. Solange er läuft, kann er nicht ausgeschaltet, gelöscht, verkürzt oder in seinen Tagen geändert werden, und Apps und Websites
  mogu samo da se dodaju.	 können nur hinzugefügt werden.
 Režim je uključen	Modus ist an
@@ -554,7 +516,6 @@ Uvek blokiran	Immer gesperrt
  min dnevno	 min am Tag
 Nedavno je nešto otključano. Može se menjati za 	Vor Kurzem wurde etwas entsperrt. Ändern lässt es sich in 
 Ograniči sajt	Website limitieren
-Isključivanje važi od sledećih 06:00	Das Ausschalten gilt ab nächstem 06:00
 Adresa sajta	Website-Adresse
 npr. facebook.com	z. B. facebook.com
 Dnevni limit u minutima (0 = uvek blokiran, otvara se dnevnom šifrom)	Tageslimit in Minuten (0 = immer gesperrt, öffnet sich mit dem Tagescode)
@@ -611,26 +572,8 @@ Režim 	Modus
 Sada traje noćna blokada	Gerade läuft die Nachtsperre
 Ukupni dnevni limit je danas potrošen	Das gesamte Tageslimit ist heute aufgebraucht
 Noćna blokada se isključuje	Nachtsperre schaltet sich aus
-Zaštita Čuvara od isključivanja se isključuje	Schutz von Čuvar vor dem Ausschalten schaltet sich aus
- i 	 und 
- se razdvajaju	 werden getrennt
 : bez zaključavanja	: keine Sperre
-bez zaključavanja	keine Sperre
-bez dnevnog limita	kein Tageslimit
-limit 	Limit 
- min umesto 	 min statt 
-bez ograničenja otvaranja	keine Öffnungsgrenze
-najviše 	höchstens 
- otvaranja umesto 	 Öffnungen statt 
-bez ograničenja u komadu	keine Sitzungsgrenze
- min u komadu umesto 	 min am Stück statt 
-skida se sa liste	wird von der Liste entfernt
-uvek blokiran	immer gesperrt
- umesto stalne blokade	 statt immer gesperrt
-“ se briše	“ wird gelöscht
-“ se isključuje	“ schaltet sich aus
 “ bez dnevne šifre van perioda	“ ohne Tagescode außerhalb des Zeitraums
-“: uklanja se 	“: entfernt wird 
 isključen u Pristupačnosti	in den Bedienungshilfen ausgeschaltet
 zaustavljen (verovatno zbog baterije)	gestoppt (wahrscheinlich durch Energiesparen)
 telefon je paljen bez Čuvara, na primer u Safe Mode-u	das Handy wurde ohne Čuvar gestartet, zum Beispiel im abgesicherten Modus
@@ -638,8 +581,6 @@ posle paljenja telefona nije radio 	lief nach dem Start des Handys nicht für
 ‹ Nazad	‹ Zurück
 Zaključaće se odmah	Wird sofort gesperrt
 . Čim 	. Sobald 
- dobije pravilo, zaključava se do sutra ujutru, 	 eine Regel bekommt, ist es bis morgen früh gesperrt, 
-a pravilo može da se skine tek sutra od 06:00.	und die Regel lässt sich erst ab morgen 06:00 entfernen.
 Ipak dodaj	Trotzdem hinzufügen
 Kao telefon	Wie das Handy
 Svetla	Hell
@@ -679,7 +620,6 @@ Ovde Čuvar ne vidi koji je sajt otvoren, a neki sajt je sada blokiran bez otklj
 Koristi Chrome, Samsung Internet, Firefox, Edge, Brave ili Vivaldi.	Nutze Chrome, Samsung Internet, Firefox, Edge, Brave oder Vivaldi.
 Bez noćne blokade	Keine Nachtsperre
 Od 22:00 do 06:00 ostaje otvorena, ako je ne zaključava nešto drugo. Uključivanje važi od sutra u 06:00	Bleibt von 22:00 bis 06:00 offen, sofern nichts anderes es sperrt. Das Einschalten gilt ab morgen 06:00
-: bez noćne blokade	: keine Nachtsperre
 Pre otključavanja	Vor dem Entsperren
 Pitalice	Quizfragen
 Igrica: brojevi redom	Spiel: Zahlen der Reihe nach
@@ -776,10 +716,7 @@ dugme ili pokret Pristupačnosti	die Bedienungshilfen-Taste oder -Geste
 Podešavanje zaštite	Schutzeinstellungen
 pa onda prečicu. Čuvar prečicu ne gasi sam.	dann den Kurzbefehl. Čuvar schaltet den Kurzbefehl nicht selbst aus.
 (na Samsungu: Pristupačnost → Napredna podešavanja → prečice). Čuvar prečicu ne gasi sam.	(bei Samsung: Bedienungshilfen → Erweiterte Einstellungen → Kurzbefehle). Čuvar schaltet den Kurzbefehl nicht selbst aus.
-Zaštita od isključivanja se isključuje od sledećih 06:00. Tada isključi prečicu: 	Der Schutz vor dem Ausschalten schaltet sich ab dem nächsten 06:00 aus. Schalte dann den Kurzbefehl aus: 
-Podešavanja → Pristupačnost → Čuvar → isključi „Prečica za Čuvar“. Čuvar prečicu ne gasi sam.	Einstellungen → Bedienungshilfen → Čuvar → „Čuvar-Kurzbefehl“ ausschalten. Čuvar schaltet den Kurzbefehl nicht selbst aus.
 Zaštita od isključivanja je uključena, pa Čuvar zatvara svoj ekran u Pristupačnosti i prečicu 	Der Schutz vor dem Ausschalten ist an, daher schließt Čuvar seinen Bildschirm in den Bedienungshilfen und du kannst den Kurzbefehl 
-tamo ne možeš da isključiš. Prvo isključi zaštitu u Čuvaru (važi od sledećeg jutra u 06:00), 	dort nicht ausschalten. Schalte zuerst den Schutz in Čuvar aus (gilt ab dem nächsten Morgen um 06:00), 
 Isključi je: Podešavanja → Pristupačnost → Čuvar → isključi „Prečica za Čuvar“ 	Schalte ihn aus: Einstellungen → Bedienungshilfen → Čuvar → „Čuvar-Kurzbefehl“ ausschalten 
 Vreme je isteklo. Probaj nešto drugo.	Die Zeit ist um. Versuch etwas anderes.
 Pogrešno. Probaj nešto drugo.	Falsch. Versuch etwas anderes.
@@ -791,19 +728,13 @@ Limit je na najvišem (	Limit ist am Maximum (
 Limiti aplikacija i sajtova zajedno: 	Limits von Apps und Websites zusammen: 
 , više od ukupnog limita.	, mehr als das gesamte Limit.
 Van ukupnog dnevnog limita	Außerhalb des gesamten Tageslimits
-Vreme u njoj ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe. Jedna aplikacija dnevno odmah, ostale od sutra u 06:00	Die Zeit darin verbraucht das gesamte Limit nicht und es wird nicht gesperrt, wenn das Limit aufgebraucht ist; andere Regeln gelten weiter. Eine App pro Tag sofort, andere ab morgen 06:00
-: van ukupnog dnevnog limita	: außerhalb des gesamten Tageslimits
  je odmah van ukupnog limita	 ist jetzt außerhalb des gesamten Limits
- je van ukupnog limita od sutra u 06:00	 ist ab morgen 06:00 außerhalb des gesamten Limits
- i još 	, plus 
-Uklanja se sutra u 06:00. Do tada pravilo važi.	Wird morgen um 06:00 entfernt. Bis dahin gilt die Regel.
 Šifra stiže u 	Der Code kommt um 
 :00, vidi se ovde do 	:00, er wird hier angezeigt bis 
 :00 i menja se posle svakog otključavanja.	:00 und ändert sich nach jeder Entsperrung.
 Svaka šifra važi za jedno otključavanje; posle njega se ovde pojavi nova. Otključava samo do 	Jeder Code gilt für eine Entsperrung; danach erscheint hier ein neuer. Er entsperrt nur bis 
 :00.	:00.
 Pogrešna šifra. Posle svakog otključavanja Čuvar pokazuje novu.	Falscher Code. Nach jeder Entsperrung zeigt Čuvar einen neuen an.
-Vreme na njemu ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe. Jedna stavka dnevno odmah, ostale od sutra u 06:00	Die Zeit darauf verbraucht das gesamte Limit nicht und es wird nicht gesperrt, wenn das aufgebraucht ist; andere Regeln gelten weiter. Ein Eintrag pro Tag sofort, andere ab morgen 06:00
  blokira 	 sperrt 
  otvara se šifrom	 öffnet sich mit dem Code
  zaključano	 gesperrt
@@ -823,45 +754,24 @@ Naziv	Name
 Period	Zeitraum
 Dani	Tage
 Ukloni	Entfernen
-Vrati	Wiederherstellen
 +  Dodaj aplikacije	+  Apps hinzufügen
 +  Dodaj sajt	+  Website hinzufügen
-Uklonjeno, važi do 06:00	Entfernt, gilt bis 06:00
-Zatražena popuštanja važe najkasnije od 	Angeforderte Lockerungen gelten spätestens ab 
- u 06:00	 um 06:00
-Pooštravanje važi odmah, a popuštanje sutra u 06:00.	Verschärfungen gelten sofort, Lockerungen morgen um 06:00.
-Uklanja se sutra u 06:00. Do tada pravilo važi.	Wird morgen um 06:00 entfernt. Bis dahin gilt die Regel.
-Popuštanje pravila može da se zatraži samo od 06:00 do 10:00, a važi sutra u 06:00.	Eine Regel kann nur von 06:00 bis 10:00 gelockert werden, und das gilt erst morgen um 06:00.
- je van ukupnog limita od sutra u 06:00	 ist ab morgen um 06:00 außerhalb des Gesamtlimits
-4. Strože pravilo važi odmah. Blaže se traži samo od 06:00 do 10:00 i važi sutra u 06:00.\n	4. Eine strengere Regel gilt sofort. Eine lockerere kann nur von 06:00 bis 10:00 angefordert werden und gilt morgen um 06:00.\n
-Isključuje se posle čekanja, u 06:00	Wird nach der Wartezeit um 06:00 ausgeschaltet
-Posle čekanja: 	Nach der Wartezeit: 
-Ukida se posle čekanja, u 06:00: 	Wird nach der Wartezeit um 06:00 aufgehoben: 
-Posle čekanja, od 06:00: 	Nach der Wartezeit, ab 06:00: 
-Vreme u njoj ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe. Traži se samo od 06:00 do 10:00; jedna aplikacija dnevno važi odmah, ostale sutra u 06:00	Die Zeit darin zählt nicht zum Gesamtlimit, und sie wird nicht gesperrt, wenn es abläuft; andere Regeln gelten weiter. Nur von 06:00 bis 10:00 anforderbar; eine App pro Tag gilt sofort, andere morgen um 06:00
-Vreme na njemu ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe. Traži se samo od 06:00 do 10:00; jedna stavka dnevno važi odmah, ostale sutra u 06:00	Die Zeit darauf zählt nicht zum Gesamtlimit, und sie wird nicht gesperrt, wenn es abläuft; andere Regeln gelten weiter. Nur von 06:00 bis 10:00 anforderbar; ein Eintrag pro Tag gilt sofort, andere morgen um 06:00
-a pravilo može da se skine samo od 06:00 do 10:00, i to važi sutra u 06:00.	und die Regel kann nur von 06:00 bis 10:00 entfernt werden; das gilt morgen um 06:00.
-Ovo još važi do kraja čekanja (06:00):\n	Das gilt noch bis zum Ende der Wartezeit (06:00):\n
-Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Dodavanje važi odmah. Izlazak iz režima se traži samo 06:00–10:00 i važi sutra u 06:00.	Wähle Zeitraum und Tage und füge die Apps und Websites hinzu, die dann gesperrt werden. Hinzufügen gilt sofort. Das Verlassen eines Modus kann nur 06:00–10:00 angefordert werden und gilt morgen um 06:00.
-Podešavanja ispod važe u potpunosti kad istekne čekanje (u 06:00). 	Die Einstellungen unten gelten vollständig, wenn die Wartezeit endet (um 06:00). 
 Režim je sada aktivan.	Der Modus läuft gerade.
-Dodavanje važi odmah. Izlazak iz režima se traži samo 06:00–10:00 i važi sutra u 06:00.	Hinzufügen gilt sofort. Das Verlassen eines Modus kann nur 06:00–10:00 angefordert werden und gilt morgen um 06:00.
-Uklonjeno, važi još do kraja čekanja	Entfernt, gilt noch bis zum Ende der Wartezeit
-Izlazak iz režima (uklanjanje, isključivanje, kraći period, manje dana) može da se zatraži samo od 06:00 do 10:00, a važi sutra u 06:00.	Das Verlassen eines Modus (Entfernen, Ausschalten, kürzerer Zeitraum, weniger Tage) kann nur von 06:00 bis 10:00 angefordert werden und gilt morgen um 06:00.
- · isključivanje je zakazano	 · Ausschalten ist geplant
-Isključivanje zaštite od isključivanja je zakazano. Kad prestane da važi, isključi prečicu: 	Das Ausschalten des Schutzes ist geplant. Wenn er nicht mehr gilt, schalte die Verknüpfung aus: 
-tamo ne možeš da isključiš. Prvo isključi zaštitu u Čuvaru (traži se od 06:00 do 10:00, važi sutra u 06:00), 	kannst du sie dort nicht ausschalten. Schalte zuerst den Schutz in Čuvar aus (anforderbar von 06:00 bis 10:00, gilt morgen um 06:00), 
- čeka primenu. Popuštanje važi sutra u 06:00. Do tada ostaje strožije pravilo.	 wartet auf Anwendung. Lockerungen gelten morgen um 06:00. Bis dahin bleibt die strengere Regel.
-Ove izmene čekaju primenu:\n\n	Diese Änderungen warten auf Anwendung:\n\n
-Pooštravanje važi odmah. Popuštanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00.	Verschärfungen gelten sofort. Lockerungen können nur von 06:00 bis 10:00 angefordert werden und gelten morgen um 06:00.
-Isključivanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00, pa tek tada Čuvar može da se ukloni.	Das Ausschalten kann nur von 06:00 bis 10:00 angefordert werden und gilt morgen um 06:00; erst dann kann Čuvar entfernt werden.
-Uključivanje važi odmah. Isključivanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00.	Einschalten gilt sofort. Ausschalten kann nur von 06:00 bis 10:00 angefordert werden und gilt morgen um 06:00.
-Zatraži isključivanje	Ausschalten anfordern
 Povećanje važi samo za danas, do ponoći. 	Eine Erhöhung gilt nur heute, bis Mitternacht. 
 Povećan samo za danas, od ponoći opet važi 	Nur für heute erhöht, ab Mitternacht gilt wieder 
  samo za danas. Od ponoći opet važi 	 nur für heute. Ab Mitternacht gilt wieder 
-Ukupni dnevni limit se isključuje	Das gesamte Tageslimit wird ausgeschaltet
-Isključuje se 	Wird ausgeschaltet am 
- u 06:00.	 um 06:00.
-Zakazano isključivanje se poništava.	Das geplante Ausschalten wird abgebrochen.
-Limit je već isključen.	Das Limit ist bereits aus.
+Isključivanje limita važi odmah.	Das Ausschalten des Limits gilt sofort.
+Isključi limit	Limit ausschalten
+Isključi	Ausschalten
+Ukupni dnevni limit je isključen.	Das tägliche Gesamtlimit ist ausgeschaltet.
+Isključivanje važi odmah, i tada Čuvar može da se ukloni.	Das Ausschalten gilt sofort, und dann kann Čuvar entfernt werden.
+Uključivanje i isključivanje važe odmah.	Ein- und Ausschalten gelten sofort.
+Svaka izmena važi odmah.	Jede Änderung gilt sofort.
+ dobije pravilo, zaključava se dok blokada traje 	 eine Regel bekommt, bleibt es gesperrt, solange die Sperre dauert 
+ili dok ne skineš pravilo.	oder bis du die Regel entfernst.
+4. Svaka izmena, stroža ili blaža, važi odmah.\n	4. Jede Änderung, strenger oder lockerer, gilt sofort.\n
+Vreme u njoj ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Zeit darin zählt nicht zum Gesamtlimit, und sie wird nicht gesperrt, wenn es aufgebraucht ist; andere Regeln gelten weiter
+Vreme na njemu ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Zeit darauf zählt nicht zum Gesamtlimit, und sie wird nicht gesperrt, wenn es aufgebraucht ist; andere Regeln gelten weiter
+Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah.	Wähle Zeitraum und Tage und füge die Apps und Websites hinzu, die dann gesperrt werden. Jede Änderung gilt sofort.
+Čuvar je zaštićen od isključivanja. Zaštita se gasi u Čuvaru.	Čuvar ist gegen Ausschalten geschützt. Der Schutz wird in Čuvar ausgeschaltet.
+tamo ne možeš da isključiš. Prvo isključi zaštitu u Čuvaru, 	kannst du sie dort nicht ausschalten. Schalte zuerst den Schutz in Čuvar aus, 

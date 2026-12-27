@@ -21,6 +21,7 @@ import com.cuvar.app.rules.BlockKind;
 import com.cuvar.app.rules.CallOwner;
 import com.cuvar.app.rules.DailySchedule;
 import com.cuvar.app.rules.DayLimit;
+import com.cuvar.app.rules.OpensLimit;
 import com.cuvar.app.rules.QuickCover;
 import com.cuvar.app.rules.UsageTracker;
 import com.cuvar.app.ui.Safe;
@@ -452,7 +453,7 @@ public class GuardService extends AccessibilityService {
         want.addAll(browserMonitor.webApps());
         want.addAll(store.guardedApps());
         if (store.hasSiteRules() || store.focus.focusHasSites()) Collections.addAll(want, AppKinds.IN_APP_APPS);
-        if (store.protectNow()) Collections.addAll(want, AppKinds.SETTINGS_APPS);
+        if (store.protectSelf()) Collections.addAll(want, AppKinds.SETTINGS_APPS);
         for (String p : AppKinds.HANDS_OFF) if (kinds.handsOff(p)) want.remove(p);
         if (want.equals(watched)) return;
         try {
@@ -555,8 +556,8 @@ public class GuardService extends AccessibilityService {
         if (power == null || keyguard == null || !power.isInteractive() || keyguard.isKeyguardLocked()) return;
         long nowEl = SystemClock.elapsedRealtime();
         boolean back = p.equals(lastLeftPkg) && nowEl - lastLeftAt < OPEN_GRACE_MS;
-        int max = store.appOpensNow(p);
-        boolean opens = back ? leftBlocked : max > 0 && store.usageLog.opensToday(ItemKey.app(p)) >= max;
+        int max = store.appOpens(p);
+        boolean opens = max > 0 && OpensLimit.blocked(max, store.usageLog.opensToday(ItemKey.app(p)), back, leftBlocked);
         String appKey = ItemKey.app(p);
         boolean blocked = BlockKind.pick(BlockRules.front(facts, new BlockRules.Front(p, null, false, false, opens, false)),
                 this::unlockedNow) != null;
@@ -834,13 +835,15 @@ public class GuardService extends AccessibilityService {
             setContentEvents(wantsContent(pkg));
             currentHost = null;
             currentAddress = null;
+            int max = store.appOpens(pkg);
+            opensBlocked = max > 0 && OpensLimit.blocked(max, store.usageLog.opensToday(ItemKey.app(pkg)), back, returnBlocked)
+                    ? pkg : null;
             if (back) {
-                opensBlocked = returnBlocked ? pkg : null;
-                pendingOpen = returnPending ? pkg : null;
+                // The opens limit may have been raised in Čuvar in the meantime: the released open is a new one and counts.
+                boolean released = returnBlocked && opensBlocked == null && max > 0;
+                pendingOpen = returnPending || released ? pkg : null;
                 pausePkg = returnPause ? pkg : null;
             } else {
-                int max = store.appOpensNow(pkg);
-                opensBlocked = max > 0 && store.usageLog.opensToday(ItemKey.app(pkg)) >= max ? pkg : null;
                 pendingOpen = opensBlocked == null && max > 0 ? pkg : null;
                 // After „Nastavi” a brief wrong window reading does not bring the pause back again.
                 boolean justPaused = pkg.equals(pauseDonePkg) && nowEl - pauseDoneAt < OPEN_GRACE_MS;
@@ -859,7 +862,7 @@ public class GuardService extends AccessibilityService {
             return;
         }
 
-        if (store.protectNow() && kinds.guardsSelf(root, pkg)) {
+        if (store.protectSelf() && kinds.guardsSelf(root, pkg)) {
             // A screen on which Čuvar could be disabled, stopped or deleted: close it.
             screen.hideOverlay();
             performGlobalAction(GLOBAL_ACTION_BACK);
@@ -867,7 +870,7 @@ public class GuardService extends AccessibilityService {
             long nowEl = SystemClock.elapsedRealtime();
             if (nowEl - protectToastAt > 5000L) {
                 protectToastAt = nowEl;
-                Ui.toast(this, "Čuvar je zaštićen od isključivanja. Zaštita se gasi u Čuvaru i važi tek od sledećeg jutra.");
+                Ui.toast(this, "Čuvar je zaštićen od isključivanja. Zaštita se gasi u Čuvaru.");
             }
             return;
         }
@@ -1056,7 +1059,7 @@ public class GuardService extends AccessibilityService {
 
     private boolean wantsContent(String p) {
         return (BrowserMonitor.isBrowser(p) && (store == null || store.hasSiteRules() || store.focus.focusHasSites()))
-                || (AppKinds.settingsLike(p) && store != null && store.protectNow());
+                || (AppKinds.settingsLike(p) && store != null && store.protectSelf());
     }
 
     /** The item was just unlocked with the code or an emergency unlock. */

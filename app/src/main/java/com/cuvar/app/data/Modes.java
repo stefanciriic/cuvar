@@ -11,7 +11,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Time modes: the configured ones and those in effect now. */
+/** Time modes. */
 public final class Modes {
     private final Store store;
 
@@ -109,8 +109,7 @@ public final class Modes {
     }
 
     void saveSchedules() {
-        store.sp.edit().putString("schedules", schedulesJson()).apply();
-        store.enforce();
+        store.change(this::writeSchedules);
     }
 
     static String newScheduleId() {
@@ -132,15 +131,6 @@ public final class Modes {
         synchronized (store) {
             List<DailySchedule.Rule> out = new ArrayList<>();
             for (DailySchedule.Rule r : schedules) out.add(copy(r));
-            return out;
-        }
-    }
-
-    /** Periods in effect; one changed mode can have several segments with the same id until morning. */
-    public List<DailySchedule.Rule> schedulesNow() {
-        synchronized (store) {
-            List<DailySchedule.Rule> out = new ArrayList<>();
-            for (DailySchedule.Rule r : store.enforcedRaw()) out.add(copy(r));
             return out;
         }
     }
@@ -231,32 +221,28 @@ public final class Modes {
         }
     }
 
-    /** Configured modes into prefs, without enforce() (Store.change does that). */
+    /** Modes into prefs; only inside Store.change, which clears the rule caches. */
     private void writeSchedules() {
         store.sp.edit().putString("schedules", schedulesJson()).apply();
     }
 
-    /**
-     * Deletes a mode. Like any loosening (Store.change): outside 06:00–10:00 returns false and changes
-     * nothing, otherwise the old one applies until 06:00 tomorrow.
-     */
-    public boolean removeSchedule(String id) {
+    /** Deletes a mode, at once even while it is running. */
+    public void removeSchedule(String id) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return true;
-            return store.change(() -> {
+            if (r == null) return;
+            store.change(() -> {
                 schedules.remove(r);
                 writeSchedules();
             });
         }
     }
 
-    /** Returns false (changes nothing) on a loosening outside 06:00–10:00. Adding, renaming always pass. */
-    public boolean setSchedule(String id, String name, boolean enabled, int start, int end) {
+    public void setSchedule(String id, String name, boolean enabled, int start, int end) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return true;
-            return store.change(() -> {
+            if (r == null) return;
+            store.change(() -> {
                 r.name = name;
                 r.enabled = enabled;
                 r.start = start;
@@ -266,33 +252,33 @@ public final class Modes {
         }
     }
 
-    public boolean setScheduleDays(String id, int days) {
+    public void setScheduleDays(String id, int days) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return true;
-            return store.change(() -> {
+            if (r == null) return;
+            store.change(() -> {
                 r.days = days;
                 writeSchedules();
             });
         }
     }
 
-    public boolean setScheduleApp(String id, String pkg, boolean selected) {
+    public void setScheduleApp(String id, String pkg, boolean selected) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return true;
-            return store.change(() -> {
+            if (r == null) return;
+            store.change(() -> {
                 if (selected) r.apps.add(pkg); else r.apps.remove(pkg);
                 writeSchedules();
             });
         }
     }
 
-    public boolean setScheduleSite(String id, String domain, boolean selected) {
+    public void setScheduleSite(String id, String domain, boolean selected) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return true;
-            return store.change(() -> {
+            if (r == null) return;
+            store.change(() -> {
                 if (selected) r.sites.add(domain); else r.sites.remove(domain);
                 writeSchedules();
             });
@@ -357,7 +343,7 @@ public final class Modes {
         synchronized (store) {
             Calendar now = store.clock.calendarNow();
             List<DailySchedule.Rule> out = new ArrayList<>();
-            for (DailySchedule.Rule r : store.enforcedRaw()) {
+            for (DailySchedule.Rule r : schedules) {
                 if (r.active(minuteOf(now), dayOf(now))) out.add(copy(r));
             }
             return out;

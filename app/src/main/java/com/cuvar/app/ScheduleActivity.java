@@ -76,13 +76,7 @@ public class ScheduleActivity extends SubActivity {
         add.setOnClickListener(v -> open(store.modes.addSchedule().id));
         content.addView(add, Ui.fill(this, 10));
 
-        View pending = MainActivity.pendingCard(this, store, this::render);
-        if (pending != null) content.addView(pending, Ui.fill(this, 14));
-        List<DailySchedule.Rule> rules = new ArrayList<>(store.modes.schedules());
-        Set<String> listed = new HashSet<>();
-        for (DailySchedule.Rule r : rules) listed.add(r.id);
-        // A scheduled deletion must not hide a mode that is still blocking.
-        for (DailySchedule.Rule r : store.modes.schedulesNow()) if (listed.add(r.id)) rules.add(r);
+        List<DailySchedule.Rule> rules = store.modes.schedules();
         content.addView(Ui.section(this, "Tvoji režimi"), Ui.fill(this, 26));
         if (rules.isEmpty()) empty("Još nema režima.");
         for (DailySchedule.Rule r : rules) content.addView(ruleCard(r), Ui.fill(this, 10));
@@ -105,64 +99,31 @@ public class ScheduleActivity extends SubActivity {
 
     /** Mode card: name and state in the first row, period and days below, then count of apps and sites. */
     private View ruleCard(DailySchedule.Rule r) {
-        List<DailySchedule.Rule> effective = effectiveRules(r.id);
-        DailySchedule.Rule desired = store.modes.schedule(r.id);
-        boolean pending = differs(effective, desired);
-        boolean enabledNow = false;
-        for (DailySchedule.Rule current : effective) enabledNow |= current.enabled;
         LinearLayout card = Ui.column(this);
         card.setBackground(Ui.pressable(Ui.CARD, Ui.SOFT, Ui.dp(this, 18)));
         int p = Ui.dp(this, 16);
         card.setPadding(Ui.dp(this, 18), p, p, p);
 
         LinearLayout top = Ui.row(this);
-        TextView name = Ui.text(this, r.name, 18, enabledNow ? Ui.INK : Ui.MUTED, true);
+        TextView name = Ui.text(this, r.name, 18, r.enabled ? Ui.INK : Ui.MUTED, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         top.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (store.modes.scheduleActive(r.id)) top.addView(Ui.badge(this, "Traje sada", Ui.ACCENT), Ui.wrap(this, 8));
-        top.addView(enabledNow ? Ui.badge(this, "Uključen", Charts.good()) : Ui.badge(this, "Isključen", Ui.MUTED),
+        top.addView(r.enabled ? Ui.badge(this, "Uključen", Charts.good()) : Ui.badge(this, "Isključen", Ui.MUTED),
                 Ui.wrap(this, 8));
         card.addView(top);
 
-        card.addView(Ui.text(this, effectiveDescription(effective), 15, enabledNow ? Ui.INK : Ui.MUTED, false),
+        card.addView(Ui.text(this, description(r), 15, r.enabled ? Ui.INK : Ui.MUTED, false),
                 Ui.fill(this, 6));
-        if (pending) card.addView(Ui.text(this, "Posle čekanja, od 06:00: " + (desired == null
-                ? "režim se briše" : description(desired)), 13, Ui.ACCENT, false), Ui.fill(this, 6));
-        card.setOnClickListener(v -> {
-            if (desired != null) open(r.id);
-            else new Sheet(this, "Brisanje režima je zakazano")
-                    .message("Ovo još važi do kraja čekanja (06:00):\n" + effectiveDescription(effective)
-                            + "\n\nZa odustajanje koristi karticu „Zakazane promene“ na listi režima.")
-                    .secondary("Zatvori", null).show();
-        });
+        card.setOnClickListener(v -> open(r.id));
         return card;
-    }
-
-    private List<DailySchedule.Rule> effectiveRules(String ruleId) {
-        List<DailySchedule.Rule> out = new ArrayList<>();
-        for (DailySchedule.Rule r : store.modes.schedulesNow()) if (r.id.equals(ruleId)) out.add(r);
-        return out;
-    }
-
-    private boolean differs(List<DailySchedule.Rule> effective, DailySchedule.Rule desired) {
-        if (desired == null || effective.size() != 1) return true;
-        DailySchedule.Rule current = effective.get(0);
-        return current.enabled != desired.enabled || current.start != desired.start || current.end != desired.end
-                || current.days != desired.days
-                || !current.apps.equals(desired.apps) || !current.sites.equals(desired.sites);
     }
 
     private String description(DailySchedule.Rule r) {
         return (r.enabled ? "" : "Isključen · ") + r.label() + " · " + r.daysLabel()
                 + " · " + Ui.count(r.apps.size(), "aplikacija", "aplikacije", "aplikacija")
                 + " · " + Ui.count(r.sites.size(), "sajt", "sajta", "sajtova");
-    }
-
-    private String effectiveDescription(List<DailySchedule.Rule> rules) {
-        List<String> lines = new ArrayList<>();
-        for (DailySchedule.Rule r : rules) lines.add(description(r));
-        return lines.isEmpty() ? "Bez aktivnih pravila" : android.text.TextUtils.join("\n", lines);
     }
 
     private View presetCard(String title, String sub, Runnable run) {
@@ -189,16 +150,7 @@ public class ScheduleActivity extends SubActivity {
             finish();
             return;
         }
-        page(rule.name, "Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Dodavanje važi odmah. Izlazak iz režima se traži samo 06:00–10:00 i važi sutra u 06:00.");
-        List<DailySchedule.Rule> effective = effectiveRules(id);
-        if (differs(effective, rule)) {
-            LinearLayout current = Ui.card(this);
-            current.addView(Ui.text(this, "Važi sada", 16, Ui.INK, true));
-            current.addView(Ui.text(this, effectiveDescription(effective), 14, Ui.MUTED, false), Ui.fill(this, 6));
-            current.addView(Ui.text(this, "Podešavanja ispod važe u potpunosti kad istekne čekanje (u 06:00). "
-                    + "Pooštravanje važi odmah.", 14, Ui.ACCENT, false), Ui.fill(this, 6));
-            content.addView(current, Ui.fill(this, 12));
-        }
+        page(rule.name, "Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah.");
         boolean active = store.modes.scheduleActive(id);
         if (active) {
             content.addView(Ui.text(this, "Režim je sada aktivan.", 14, Ui.ACCENT, true), Ui.fill(this, 12));
@@ -207,8 +159,8 @@ public class ScheduleActivity extends SubActivity {
         enabled.setChecked(rule.enabled);
         enabled.setListener(checked -> {
             DailySchedule.Rule now = store.modes.schedule(id);
-            if (now != null && !store.modes.setSchedule(id, now.name, checked, now.start, now.end)) refused();
-            else render();
+            if (now != null) store.modes.setSchedule(id, now.name, checked, now.start, now.end);
+            render();
         });
         content.addView(enabled, Ui.fill(this, 12));
         LinearLayout settings = Ui.group(this);
@@ -220,43 +172,29 @@ public class ScheduleActivity extends SubActivity {
         content.addView(Ui.text(this, "Režim blokira samo u svom periodu. Da aplikacija bude zaključana i ostatak dana, "
                 + "uključi joj „Zaključaj“ na ekranu Pravila.", 13, Ui.MUTED, false), Ui.fill(this, 8));
 
-        // Items removed from settings that apply until 06:00 stay on the list, marked.
-        Set<String> appsNow = new HashSet<>(), sitesNow = new HashSet<>();
-        for (DailySchedule.Rule r : effective) {
-            appsNow.addAll(r.apps);
-            sitesNow.addAll(r.sites);
-        }
         android.content.pm.PackageManager pm = getPackageManager();
-        Set<String> allApps = new HashSet<>(rule.apps);
-        allApps.addAll(appsNow);
         List<String[]> apps = new ArrayList<>();
-        for (String pkg : allApps) apps.add(new String[]{pkg, AppLabels.of(pm, pkg)});
+        for (String pkg : rule.apps) apps.add(new String[]{pkg, AppLabels.of(pm, pkg)});
         apps.sort((x, y) -> x[1].compareToIgnoreCase(y[1]));
         heading("Aplikacije", rule.apps.size());
-        content.addView(Ui.text(this, "Dodavanje važi odmah. Izlazak iz režima se traži samo 06:00–10:00 i važi sutra u 06:00.",
-                13, Ui.MUTED, false), Ui.fill(this, 4));
         LinearLayout appBox = Ui.group(this);
         if (apps.isEmpty()) note(appBox, "Još nema aplikacija u režimu.");
         for (String[] x : apps) {
             String pkg = x[0];
-            itemRow(appBox, appIcon(pm, pkg, x[1]), x[1], !rule.apps.contains(pkg),
-                    () -> { if (!store.modes.setScheduleApp(id, pkg, false)) refused(); else render(); },
-                    () -> { store.modes.setScheduleApp(id, pkg, true); render(); });
+            itemRow(appBox, appIcon(pm, pkg, x[1]), x[1],
+                    () -> { store.modes.setScheduleApp(id, pkg, false); render(); });
         }
         addRow(appBox, "+  Dodaj aplikacije", () -> chooseApps(rule));
         content.addView(appBox, Ui.fill(this, 10));
 
-        Set<String> allSites = new HashSet<>(rule.sites);
-        allSites.addAll(sitesNow);
-        List<String> sites = new ArrayList<>(allSites);
+        List<String> sites = new ArrayList<>(rule.sites);
         sites.sort(String::compareTo);
         heading("Web sajtovi", rule.sites.size());
         LinearLayout siteBox = Ui.group(this);
         if (sites.isEmpty()) note(siteBox, "Još nema sajtova u režimu.");
         for (String domain : sites) {
-            itemRow(siteBox, letterIcon(domain), domain, !rule.sites.contains(domain),
-                    () -> { if (!store.modes.setScheduleSite(id, domain, false)) refused(); else render(); },
-                    () -> { store.modes.setScheduleSite(id, domain, true); render(); });
+            itemRow(siteBox, letterIcon(domain), domain,
+                    () -> { store.modes.setScheduleSite(id, domain, false); render(); });
         }
         addRow(siteBox, "+  Dodaj sajt", this::addSite);
         content.addView(siteBox, Ui.fill(this, 10));
@@ -270,7 +208,8 @@ public class ScheduleActivity extends SubActivity {
                 .message("Period i izbor aplikacija i sajtova ovog režima biće obrisani.")
                 .secondary("Otkaži", null)
                 .primary("Obriši", () -> {
-                    if (store.modes.removeSchedule(id)) finish(); else refused();
+                    store.modes.removeSchedule(id);
+                    finish();
                     return true;
                 })
                 .show()));
@@ -296,9 +235,9 @@ public class ScheduleActivity extends SubActivity {
 
     /**
      * Item row: icon, name and a small button. The whole row is not tappable, so nothing is removed by
-     * accident. An item that was removed but still applies offers "Vrati" (tightening, applies at once).
+     * accident.
      */
-    private void itemRow(LinearLayout group, View icon, String name, boolean leaving, Runnable remove, Runnable restore) {
+    private void itemRow(LinearLayout group, View icon, String name, Runnable remove) {
         divider(group);
         LinearLayout row = Ui.row(this);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -307,22 +246,20 @@ public class ScheduleActivity extends SubActivity {
         int size = Ui.dp(this, 38);
         row.addView(icon, new LinearLayout.LayoutParams(size, size));
         LinearLayout texts = Ui.column(this);
-        TextView title = Ui.text(this, name, 16, leaving ? Ui.MUTED : Ui.INK, true);
+        TextView title = Ui.text(this, name, 16, Ui.INK, true);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         texts.addView(title);
-        if (leaving) texts.addView(Ui.text(this, "Uklonjeno, važi još do kraja čekanja", 13, Ui.ACCENT, false), Ui.fill(this, 3));
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tp.leftMargin = Ui.dp(this, 12);
         row.addView(texts, tp);
-        TextView action = Ui.text(this, leaving ? "Vrati" : "Ukloni", 13, leaving ? Ui.ACCENT : Ui.MUTED, true);
+        TextView action = Ui.text(this, "Ukloni", 13, Ui.MUTED, true);
         action.setGravity(android.view.Gravity.CENTER);
         action.setMinHeight(Ui.dp(this, 36));
         int h = Ui.dp(this, 14);
         action.setPadding(h, 0, h, 0);
-        int tint = leaving ? (Ui.ACCENT & 0x00FFFFFF) | 0x2E000000 : Ui.SOFT;
-        action.setBackground(Ui.pressable(tint, Ui.SOFT_DOWN, Ui.dp(this, 18)));
-        action.setOnClickListener(Safe.click("scheduleItem", v -> (leaving ? restore : remove).run()));
+        action.setBackground(Ui.pressable(Ui.SOFT, Ui.SOFT_DOWN, Ui.dp(this, 18)));
+        action.setOnClickListener(Safe.click("scheduleItem", v -> remove.run()));
         row.addView(action, Ui.wrap(this, 10));
         group.addView(row, Ui.fill(this, 0));
     }
@@ -367,12 +304,6 @@ public class ScheduleActivity extends SubActivity {
         return t;
     }
 
-    /** Leaving a mode outside 06:00–10:00 was refused: the screen returns to the saved state. */
-    private void refused() {
-        Ui.toast(this, "Izlazak iz režima (uklanjanje, isključivanje, kraći period, manje dana) može da se zatraži samo od 06:00 do 10:00, a važi sutra u 06:00.");
-        render();
-    }
-
     private void editDays(DailySchedule.Rule rule) {
         int[] days = {rule.days};
         LinearLayout box = Ui.column(this);
@@ -391,7 +322,8 @@ public class ScheduleActivity extends SubActivity {
                         Ui.toast(this, "Izaberi bar jedan dan");
                         return false;
                     }
-                    if (!store.modes.setScheduleDays(id, days[0])) refused(); else render();
+                    store.modes.setScheduleDays(id, days[0]);
+                    render();
                     return true;
                 }).show();
     }
@@ -441,8 +373,8 @@ public class ScheduleActivity extends SubActivity {
                         return false;
                     }
                     DailySchedule.Rule now = store.modes.schedule(id);
-                    if (now != null && !store.modes.setSchedule(id, now.name, now.enabled, values[0], values[1])) refused();
-                    else render();
+                    if (now != null) store.modes.setSchedule(id, now.name, now.enabled, values[0], values[1]);
+                    render();
                     return true;
                 }).show();
     }
@@ -485,15 +417,14 @@ public class ScheduleActivity extends SubActivity {
                 .view(box)
                 .secondary("Otkaži", null)
                 .primary("Sačuvaj", () -> {
-                    boolean ok = true;
                     DailySchedule.Rule current = store.modes.schedule(id);
                     if (current != null) {
                         for (AppPicker.App it : items) {
                             boolean want = selected.contains(it.pkg);
-                            if (want != current.apps.contains(it.pkg)) ok &= store.modes.setScheduleApp(id, it.pkg, want);
+                            if (want != current.apps.contains(it.pkg)) store.modes.setScheduleApp(id, it.pkg, want);
                         }
                     }
-                    if (!ok) refused(); else render();
+                    render();
                     return true;
                 }).show();
     }

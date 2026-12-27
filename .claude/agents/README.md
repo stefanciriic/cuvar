@@ -23,9 +23,9 @@ Finding format (ID = agent prefix + number, e.g. `PR1`, `BZ2`, `ST1`, `PK1`):
 ```
 ## PR1 · pregled-pravila · kritično
 Fajl: app/src/main/java/com/cuvar/app/data/Store.java:412
-Problem: popuštanje dnevnog limita važi odmah, ne od 06:00.
-Posledica za korisnika: podigne limit u 23:00 i odmah nastavi.
-Predlog: kroz pendingChanges().
+Problem: povećanje dnevnog limita može više puta dnevno.
+Posledica za korisnika: podiže limit dok god hoće.
+Predlog: proveriti dan poslednjeg povećanja.
 Status: otvoreno
 Promenio: pregled-pravila
 ```

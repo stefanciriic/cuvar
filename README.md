@@ -88,9 +88,9 @@ pri prvom pokretanju nove verzije svaka stavka takvog uključenog režima dobija
   dnevnog limita"). Kad se potroši, te stavke su zaključane do ponoći, bez otključavanja. Može da se poveća
   jednom dnevno i samo dok nije potrošen (do 1 h za 30 %, 2 h za 20 %, od 4 h za
   10 %); povećanje važi samo za taj dan, od ponoći opet važi stari limit. Smanjenje važi
-  odmah, a isključivanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00. "Van ukupnog dnevnog limita" (u pravilima aplikacije ili sajta) važi odmah, i kad je
-  limit već potrošen, ali za samo jednu stavku dnevno (dan po pouzdanom satu,
-  od ponoći); ostale izuzete stavke čekaju sutra 06:00. Vraćanje u limit važi odmah.
+  odmah, kao i isključivanje (odmah oslobađa stavke i kad je limit potrošen).
+  "Van ukupnog dnevnog limita" (u pravilima aplikacije ili sajta) i vraćanje u limit
+  važe odmah.
 - **Fokus**: ručno pokrenut period u kome rade samo izabrane aplikacije i sajtovi
   (i telefon/SMS). Ne otključava se šifrom, ali može da se zaustavi u Čuvaru.
 - **Zaštita od isključivanja** (opciono): zatvara ekrane podešavanja na kojima bi
@@ -120,32 +120,27 @@ otključavanje jedne stavke ne otvara druge.
 - Tvrde blokade (ukupni limit, potrošen limit, otvaranja, pauza u komadu,
   režim, fokus) se ne otključavaju ni šifrom ni hitno.
 
-### 6. Pooštravanje odmah, popuštanje samo ujutru i sutra u 06:00
+### 6. Sve izmene pravila važe odmah
 
-Strožije pravilo važi odmah. Svako popuštanje (veći limit, skinuto zaključavanje, sajt skinut sa liste,
-isključen, obrisan ili skraćen režim, manje dana, aplikacija ili sajt izbačen iz režima, isključena zaštita,
-isključen ukupni dnevni limit, izuzetak od noćne blokade ili ukupnog limita, razdvojen par aplikacija–sajt) može da se **zatraži samo od 06:00
-do 10:00** (pouzdan sat); van toga se odbija uz poruku i ništa se ne menja. Prihvaćeno popuštanje važi tek
-**sutra u 06:00** (~24 h): do tada važi podešavanje od pre zahteva (`ModeHolds`, pref `holds`).
-Kartica "Zakazane promene" pokazuje šta čeka i datum, i može da se otkaže.
+Strožije i blaže pravilo važi čim ga sačuvaš, u bilo koje doba: veći limit, skinuto
+zaključavanje, sajt skinut sa liste, isključen, obrisan ili skraćen režim, stavka izbačena
+iz režima (i dok režim traje), isključena zaštita ili ukupni dnevni limit, izuzetak od
+ukupnog limita, razdvojen par aplikacija–sajt. Ranije pravilo (popuštanje samo 06:00–10:00,
+važi sutra u 06:00) uklonjeno je 27. 12. 2026; zahtevi koji su tada čekali primenjuju se
+pri prvom pokretanju nove verzije.
 
-Režim koji traje preko 06:00 (npr. 23–08) ne pušta uklonjenu stavku u 06:00: deo koji upravo traje
-ostaje do kraja svog perioda. Dodavanje u režim važi odmah, bilo kad.
-Ne dira se: jedno povećanje ukupnog dnevnog limita dnevno (važi odmah, samo do ponoći), fokus, dnevna šifra, pozivi koji prolaze (oni imaju svoja pravila).
-Izuzetak od ukupnog limita i dalje važi odmah za jednu stavku dnevno, ali se i on traži samo 06–10.
+Dok pravilo postoji, njegova blokada važi kao i do sada. Ostaje i ograničenje povećanja
+ukupnog dnevnog limita (jednom dnevno i samo malo), ali se može zaobići tako što se
+limit isključi pa uključi sa većom vrednošću.
 
 ### 7. "Ukloni iz pravila"
 
-Skida aplikaciju ili sajt iz svih pravila i režima u podešavanju. Kao svako popuštanje, traži se samo
-od 06:00 do 10:00 (inače poruka i ništa se ne menja), a pravilo i dalje važi do **sutra u 06:00**.
-Do tada se stavka vidi u "Zakazane promene" i može da se vrati ("Odustani od ovih promena").
-Zahtevi iz starije verzije (čekali su potvrdu) pri prvom pokretanju postaju ovakvo uklanjanje (bez provere prozora).
+Odmah skida aplikaciju ili sajt iz svih pravila i režima.
 
 ### 8. Dani i satovi
 
 - Izmereno vreme, limiti, broj otvaranja, hitno otključavanje i broj
   otključavanja kreću iz početka u **ponoć**.
-- Zakazana popuštanja (i uklanjanje iz pravila) računaju dan od **06:00**.
 - Dnevna šifra se menja u **17:00**.
 - Promena vremenske zone (i automatska) važi tek od sledećih **06:00** po dosadašnjoj zoni.
 - Automatsko vreme se prati samo dok se sat telefona slaže sa vremenom sa mreže (Android 13+).
@@ -211,9 +206,7 @@ Srce aplikacije je `GuardService`, Android servis za Pristupačnost
 5. po potrebi preko svega prikaže ekran za blokadu (`TYPE_ACCESSIBILITY_OVERLAY`).
 
 Sva podešavanja i izmereno vreme čuva `Store` u SharedPreferences, kao JSON.
-`Store` drži dve verzije pravila: ono što si podesio i ono što sada zaista važi.
-Kad nešto izmeniš, važeća verzija postaje strožija od stare i nove; u 06:00
-važeća postaje jednaka podešenoj. Tako popuštanje stiže tek sutra.
+Izmena pravila važi čim se sačuva.
 
 Vreme se meri "pouzdanim satom": unutar jednog paljenja telefona meri se od
 paljenja (ne može se pomeriti), a ručno pomeranje sata se pamti i oduzima.
@@ -233,7 +226,7 @@ iz koda, bez XML rasporeda. Zašto baš ovako i gde ide nova klasa:
 | `RulesActivity.java` | "Aplikacije i sajtovi": lista pravila i prozor za izmenu jedne stavke |
 | `ScheduleActivity.java`, `FocusActivity.java` | Vremenski režimi, ručni fokus |
 | `StatsActivity.java` | Statistika |
-| `data/` | `Store` (sva podešavanja, "popuštanje od sutra") i njegovi delovi: `Clock` (pouzdan sat), `Unlocks`, `Modes` (režimi), `DayLimits`, `UsageLog`, `Sessions`, `Focus`, `GuardLog`, `AppLabels` (naziv aplikacije) |
+| `data/` | `Store` (sva podešavanja i pravila) i njegovi delovi: `Clock` (pouzdan sat), `Unlocks`, `Modes` (režimi), `DayLimits`, `UsageLog`, `Sessions`, `Focus`, `GuardLog`, `AppLabels` (naziv aplikacije) |
 | `rules/` | Čista pravila bez Android-a, sa testovima: `BlockKind` (vrste blokade), `UnlockTimer`, `UnlockCost`, `CodeAttempts`, `TrustedClock`, `SessionLimit`, `RuleMerge`, `LimitWarnings`, `DailySchedule` (režimi), `DayPlan` (red "Danas"/"Sada"), `CodeRegimeMigration`, `DailyCode` (dnevna šifra), `DayLimit`, `DomainRules`, `UsageTracker`, `UsageCalendar`, `UnlockStreak`, `ForegroundTime` |
 | `guard/` | Delovi servisa: `BlockScreen` (prikaz blokade), `AppKinds` (vrsta aplikacije napred), `UsageAccounting` (upis vremena), `BlockOverlayContent` (ekran blokade i otključavanje), `PauseOverlayContent` (pauza 6 s), `GuardOverlayWindow` (prozor preko svega, muzika), `AndroidUsage` (statistika iz Androidovih zapisa), `ForegroundApp`, `SystemScreens`, `Clones`, `MusicOwner`, `LoadMeter`, `GuardDiagnostics` i `ErrorLog` (uhvaćene greške, bez ličnih podataka) |
 | `web/` | Pregledači: `BrowserMonitor`, `BrowserWindows`, `BrowserAddressState`, `WebAddress` (pravi sajt), `Hosts`, `Links` (aplikacija ↔ sajt) |

@@ -23,8 +23,7 @@ USB debugging enabled.
 5. Tap: `adb shell input tap X Y`, back: `adb shell input keyevent BACK`,
    home: `adb shell input keyevent HOME`.
 6. Crashes: `adb logcat -d | grep -E "AndroidRuntime|CuvarGuard" | tail -30`.
-7. Reset: `adb shell pm clear com.cuvar.app.debug`. Loosening a rule applies only from 06:00 the
-   next day; that is intentional.
+7. Reset: `adb shell pm clear com.cuvar.app.debug`. Rule changes apply at once.
 
 When the `tester-emulator` agent runs this: it does not move the clock to pass time-based
 scenarios (it records them as not checked), writes the result to `.review/emulator.md` with the

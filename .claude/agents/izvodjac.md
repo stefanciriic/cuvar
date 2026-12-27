@@ -13,7 +13,7 @@ Before working, read `.review/zadatak.md` and `.review/nalazi/*.md` (if they exi
 
 - New logic (time, rules, detection) goes into a small class without Android in `rules/` (or another pure package), with a test in `tests/com/cuvar/app/` and a line in `tests/sources.txt`. `Store`/`GuardService` keep only reading, saving and the call.
 - Do not read large files (`Store.java`, `GuardService.java`, `QuizBank.java`, `en.tsv`) whole: `grep -n`, then a line range.
-- Time from `store.now()`/`store.day()`. Anything that loosens a rule goes through `change()`/`enforce()`/`pendingChanges()`.
+- Time from `store.now()`/`store.day()`. Every rule change goes through `change()`.
 - Entry points from Android go through `Safe.*` or `GuardService.guarded`. New UI text: skill `novi-tekst` (en.tsv and de.tsv).
 - Before handing over, run `tools/check.sh --no-build` and fix what fails.
 - Do not run `tools/review-ok.sh` or `tools/emulator-ok.sh` and do not commit: that is not your job.

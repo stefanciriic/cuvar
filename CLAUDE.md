@@ -43,11 +43,9 @@ sajtu, dnevni limiti, noćni blok, dnevna šifra 17–22, pitalice. Glavna logik
 
 ## Pravila aplikacije u kodu
 
-- Pooštravanje važi odmah. Popuštanje može da se zatraži samo 06:00–10:00 i važi sutra u
-  06:00 (`Store.change()` odbija van prozora i pravi hold, `rules/ModeHolds`; režim preko
-  06:00 traje do kraja, `carry`). Servis čita samo `...Now()` (stanje koje sada važi:
-  `eApps`, `eSites`, `eSchedules`, `eNight`, `eProtect`). Svako novo podešavanje koje
-  olakšava ide kroz `change()`, `enforce()`, `pendingChanges()`, `cancelPending()`.
+- Svaka izmena pravila, i pooštravanje i popuštanje, važi odmah i u bilo koje doba. Prozor
+  06:00–10:00 i čekanje do sutra su uklonjeni 27. 12. 2026 na Stefanov zahtev; ne vraćaj ih
+  bez dogovora. Izmene pravila idu kroz `Store.change()` (čisti keš pravila).
 - Potrošen limit, noć, režim, fokus, broj otvaranja i pauza su "tvrde" blokade
   (`GuardService.hard`): ne otključavaju se ni šifrom.
 - Vreme samo iz `store.now()` / `store.day()`, nikad `System.currentTimeMillis()`.

@@ -48,12 +48,10 @@ Accessibility service: tracks what is open, measures time, shows the block).
 
 ## App rules to respect in code
 
-- Tightening applies at once. Loosening can only be requested 06:00–10:00 and takes effect
-  at 06:00 the next day (`Store.change()` refuses outside the window and creates a hold,
-  `rules/ModeHolds`; a mode spanning 06:00 lasts until its end, `carry`). The service reads
-  only `...Now()` (state in effect: `eApps`, `eSites`, `eSchedules`, `eNight`, `eProtect`).
-  Every new setting that loosens goes through `change()`, `enforce()`, `pendingChanges()`,
-  `cancelPending()`.
+- Every rule change, tightening or loosening, applies at once and at any hour. The
+  06:00–10:00 window and the wait until the next day were removed on 27 Dec 2026 at
+  Stefan's request; do not bring them back without agreement. Rule changes go through
+  `Store.change()` (it clears the rule cache).
 - Spent limit, night, mode, focus, open count and pause are "hard" blocks
   (`GuardService.hard`): not even the code unlocks them.
 - Time only from `store.now()` / `store.day()`, never `System.currentTimeMillis()`.

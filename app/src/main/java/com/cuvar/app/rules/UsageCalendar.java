@@ -16,14 +16,6 @@ public final class UsageCalendar {
                 c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
     }
 
-    public static String rulesDay(long time, TimeZone zone, int changeHour) {
-        Calendar c = Calendar.getInstance(zone);
-        c.setTimeInMillis(time);
-        // Local 06:00 stays 06:00 even when a day lasts 23 or 25 hours.
-        if (c.get(Calendar.HOUR_OF_DAY) < changeHour) c.add(Calendar.DAY_OF_MONTH, -1);
-        return dayKey(c);
-    }
-
     /** Splits the interval [from, to) by local dates, including clock changes. */
     public static Map<String, Long> split(long from, long to, TimeZone zone) {
         Map<String, Long> days = new LinkedHashMap<>();

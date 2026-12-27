@@ -95,12 +95,10 @@ became looser.
   limit"). When it is used up, those items are locked until midnight, with no
   unlock. It can be raised once a day and only while not used up (up to 1 h by
   30 %, 2 h by 20 %, from 4 h by 10 %); the raise applies only that day, from
-  midnight the old limit is back. Lowering applies immediately; turning it off can only
-  be requested between 06:00 and 10:00 and applies at 06:00 the next day. "Outside the overall
-  daily limit" (in an app's or site's rules) applies immediately, even when the
-  limit is already used up, but for only one item per day (day by the trusted
-  clock, from midnight); other exempted items wait until tomorrow 06:00. Putting an
-  item back under the limit applies immediately.
+  midnight the old limit is back. Lowering applies immediately, and so does turning it
+  off (it frees the items at once, even when the limit is used up). "Outside the overall
+  daily limit" (in an app's or site's rules) and putting an item back under the limit
+  apply immediately.
 - **Focus**: a manually started period in which only chosen apps and sites work
   (plus phone/SMS). It cannot be unlocked with the code, but can be stopped in Čuvar.
 - **Uninstall protection** (optional): closes the settings screens where Čuvar
@@ -132,39 +130,27 @@ block that applies is shown; unlocking one item does not unlock others.
 - Hard blocks (overall limit, used-up limit, opens, continuous-use break, mode,
   focus) cannot be unlocked with the code or the emergency unlock.
 
-### 6. Tightening applies immediately, loosening only in the morning and from the next day
+### 6. Every rule change applies immediately
 
-A stricter rule applies immediately. Any loosening (larger limit, removed lock,
-site removed from the list, mode turned off, deleted or shortened, fewer days, app
-or site removed from a mode, protection turned off, overall daily limit turned off, exemption from the night lock
-or the overall limit, app–site pair split) can **only be requested between 06:00
-and 10:00** (trusted clock); outside that window it is refused with a message and
-nothing changes. An accepted loosening takes effect **at 06:00 the next day**
-(~24 h): until then the setting from before the request applies (`ModeHolds`,
-pref `holds`). The "Scheduled changes" card shows what is waiting and when, and it
-can be cancelled.
+A stricter and a looser rule apply as soon as you save them, at any hour: a larger limit,
+a removed lock, a site removed from the list, a mode turned off, deleted or shortened, an
+item removed from a mode (even while it is running), protection or the overall daily limit
+turned off, an exemption from the overall limit, an app–site pair split. The earlier rule
+(loosening only 06:00–10:00, effective at 06:00 the next day) was removed on 27 Dec 2026;
+requests that were waiting then apply on the first start of the new version.
 
-A mode running across 06:00 (e.g. 23–08) does not release a removed item at 06:00:
-the part that is currently running stays until the end of its period. Adding to a
-mode applies immediately, at any time. Not affected: the one raise a day of the
-overall daily limit (immediate, only until midnight), focus, the daily code, calls going through (they have their own rules). The
-exemption from the overall limit still applies immediately for one item per day,
-but it too can only be requested in the morning window.
+While a rule exists, its block works as before. The restriction on raising the overall
+daily limit (once a day, only a little) also stays, but it can be bypassed by turning the
+limit off and on again with a higher value.
 
 ### 7. "Remove from rules"
 
-Removes an app or site from all rules and modes in the settings. Like every
-loosening, it can only be requested 06:00–10:00 (otherwise a message and nothing
-changes), and the rule keeps applying until **06:00 the next day**. Until then the
-item is visible in "Scheduled changes" and can be restored ("Cancel these
-changes"). Requests from an older version (which waited for confirmation) become
-this kind of removal on first start (without checking the window).
+Removes an app or site from all rules and modes at once.
 
 ### 8. Days and clocks
 
 - Measured time, limits, number of opens, emergency unlock and number of unlocks
   reset at **midnight**.
-- Scheduled loosening (and removal from rules) counts the day from **06:00**.
 - The daily code changes at **17:00**.
 - A time zone change (including automatic) applies only from the next **06:00**
   in the previous zone.
@@ -232,10 +218,7 @@ The heart of the app is `GuardService`, an Android AccessibilityService. It:
 5. if needed, shows the block screen over everything (`TYPE_ACCESSIBILITY_OVERLAY`).
 
 All settings and measured time are stored by `Store` in SharedPreferences, as
-JSON. `Store` keeps two versions of the rules: what you configured and what is
-actually in effect now. When you change something, the effective version becomes
-stricter than both the old and the new; at 06:00 the effective version catches up
-with the configured one. That is how loosening is delayed.
+JSON. A rule change takes effect as soon as it is saved.
 
 Time is measured with a "trusted clock": within one boot it is measured from boot
 (cannot be moved), and manual clock changes are remembered and subtracted.
@@ -255,7 +238,7 @@ goes: [ARCHITECTURE.en.md](ARCHITECTURE.en.md).
 | `RulesActivity.java` | "Apps and sites": rule list and the editor for one item |
 | `ScheduleActivity.java`, `FocusActivity.java` | Time modes, manual focus |
 | `StatsActivity.java` | Statistics |
-| `data/` | `Store` (all settings, delayed loosening) and its parts: `Clock` (trusted clock), `Unlocks`, `Modes` (modes), `DayLimits`, `UsageLog`, `Sessions`, `Focus`, `GuardLog`, `AppLabels` (app name) |
+| `data/` | `Store` (all settings and rules) and its parts: `Clock` (trusted clock), `Unlocks`, `Modes` (modes), `DayLimits`, `UsageLog`, `Sessions`, `Focus`, `GuardLog`, `AppLabels` (app name) |
 | `rules/` | Pure rules without Android, with tests: `BlockKind` (block types), `UnlockTimer`, `UnlockCost`, `CodeAttempts`, `TrustedClock`, `SessionLimit`, `RuleMerge`, `LimitWarnings`, `DailySchedule` (modes), `DayPlan` ("Today"/"Now" line), `CodeRegimeMigration`, `DailyCode` (daily code), `DayLimit`, `DomainRules`, `UsageTracker`, `UsageCalendar`, `UnlockStreak`, `ForegroundTime` |
 | `guard/` | Service parts: `BlockScreen` (showing the block), `AppKinds` (kind of foreground app), `UsageAccounting` (recording time), `BlockOverlayContent` (block screen and unlocking), `PauseOverlayContent` (6 s pause), `GuardOverlayWindow` (window over everything, music), `AndroidUsage` (stats from Android's records), `ForegroundApp`, `SystemScreens`, `Clones`, `MusicOwner`, `LoadMeter`, `GuardDiagnostics` and `ErrorLog` (caught errors, no personal data) |
 | `web/` | Browsers: `BrowserMonitor`, `BrowserWindows`, `BrowserAddressState`, `WebAddress` (real site), `Hosts`, `Links` (app ↔ site) |

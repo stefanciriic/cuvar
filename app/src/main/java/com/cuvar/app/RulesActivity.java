@@ -66,15 +66,14 @@ public class RulesActivity extends SubActivity {
                 "1. Režim blokira samo u svom periodu i tada ne može da se otključa.\n"
                 + "2. Van režima važi samo ono što je podešeno pod „Ceo dan“: zaključano se otvara dnevnom šifrom (17:00 do 22:00), a potrošen limit se ne otvara do ponoći.\n"
                 + "3. Ukupni dnevni limit broji samo vreme u stavkama sa pravilom pod „Ceo dan“ (zaključaj, limit, otvaranja...), ne u onima koje su samo u režimu; kad se potroši, zaključava ih do ponoći.\n"
-                + "4. Strože pravilo važi odmah. Blaže se traži samo od 06:00 do 10:00 i važi sutra u 06:00.\n"
+                + "4. Svaka izmena, stroža ili blaža, važi odmah.\n"
                 + "5. Noću je zaključano samo ono što je u režimu „Noćno zaključavanje“.\n"
                 + "6. Ručni Fokus je zaseban: dok traje, dozvoljene su samo izabrane aplikacije i sajtovi.\n"
                 + "7. Kod svake stavke pod „Ceo dan“ piše šta važi sada i ceo današnji dan, od 06:00 do 06:00.")
                 .secondary("Zatvori", null).show());
         content.addView(how, Ui.fill(this, 4));
 
-        List<DailySchedule.Rule> rules = store.modes.schedulesNow();
-        List<DailySchedule.Rule> next = store.modes.schedules();
+        List<DailySchedule.Rule> rules = store.modes.schedules();
         PackageManager pm = getPackageManager();
 
         // 1. What applies right now.
@@ -99,16 +98,8 @@ public class RulesActivity extends SubActivity {
 
         // 2. Modes, each once (disabled ones too), with what they block; items are added in the mode itself.
         content.addView(Ui.section(this, "Režimi"), Ui.fill(this, 26));
-        Set<String> shown = new HashSet<>();
-        List<DailySchedule.Rule> all = new ArrayList<>(rules);
-        all.addAll(next);
-        for (DailySchedule.Rule r : all) {
-            if (!shown.add(r.id)) continue;
-            DailySchedule.Rule d = null;
-            for (DailySchedule.Rule x : next) if (x.id.equals(r.id)) d = x;
-            content.addView(regimeCard(r, d, pm), Ui.fill(this, 10));
-        }
-        if (shown.isEmpty()) empty("Još nema režima.");
+        for (DailySchedule.Rule r : rules) content.addView(regimeCard(r, pm), Ui.fill(this, 10));
+        if (rules.isEmpty()) empty("Još nema režima.");
         TextView newRule = Ui.button(this, "+ Novi režim", false);
         newRule.setOnClickListener(Safe.click("newRule", v -> openRule(store.modes.addSchedule().id)));
         content.addView(newRule, Ui.fill(this, 10));
@@ -129,10 +120,8 @@ public class RulesActivity extends SubActivity {
         TextView add = Ui.button(this, "+ Dodaj aplikaciju ili sajt", true);
         add.setOnClickListener(Safe.click("addItem", v -> addItem()));
         content.addView(add, Ui.fill(this, 10));
-        Set<String> apps = new LinkedHashSet<>(store.appListNow());
-        apps.addAll(store.appList());
-        Set<String> sites = new LinkedHashSet<>(store.siteListNow());
-        sites.addAll(store.siteList());
+        Set<String> apps = new LinkedHashSet<>(store.appList());
+        Set<String> sites = new LinkedHashSet<>(store.siteList());
         // A site linked to an installed app goes in the same row as the app.
         for (String dom : new ArrayList<>(sites)) {
             String pkg = installedApp(pm, dom);
@@ -156,12 +145,10 @@ public class RulesActivity extends SubActivity {
             try { icon = pm.getApplicationIcon(x[0]); } catch (Exception ignored) { /* the icon is not required */ }
             String dom = store.linkedSite(x[0]);
             Has has = r -> r.apps.contains(x[0]) || covers(dom, r.sites);
-            List<String> cur = appChips(x[0], true);
-            List<String> nxt = appChips(x[0], false);
             String title = dom == null ? x[1] : x[1] + "  +  " + dom;
             boolean spent = appsSpent.contains(x[0]) || (dayReached && store.dayLimitApp(x[0]));
             List<Line> day = alertOnly(dayLines(rules, has, store.appLockNow(x[0]), spent, clock));
-            group = addRow(group, title, icon, cur, nxt, day, v -> editApp(x[0], x[1]));
+            group = addRow(group, title, icon, appChips(x[0]), day, v -> editApp(x[0], x[1]));
         }
         List<String> siteSorted = new ArrayList<>(sites);
         siteSorted.sort(String::compareTo);
@@ -169,7 +156,7 @@ public class RulesActivity extends SubActivity {
             Has has = r -> DailySchedule.matchDomain(dom, r.sites) != null;
             boolean spent = sitesSpent.contains(dom) || (dayReached && store.dayLimitSite(dom) != null);
             List<Line> day = alertOnly(dayLines(rules, has, store.siteLimitNow(dom) == 0, spent, clock));
-            group = addRow(group, dom, null, siteChips(dom, true), siteChips(dom, false), day, v -> editSite(dom));
+            group = addRow(group, dom, null, siteChips(dom), day, v -> editSite(dom));
         }
         empty("Tapni režim da mu menjaš vreme i stavke, a aplikaciju ili sajt da mu menjaš zaključavanje i limit.");
     }
@@ -178,8 +165,8 @@ public class RulesActivity extends SubActivity {
         startActivity(new Intent(this, ScheduleActivity.class).putExtra("id", id));
     }
 
-    /** Mode card: name and time, then what it blocks; items dropping off from tomorrow are marked. */
-    private View regimeCard(DailySchedule.Rule r, DailySchedule.Rule d, PackageManager pm) {
+    /** Mode card: name and time, then what it blocks. */
+    private View regimeCard(DailySchedule.Rule r, PackageManager pm) {
         LinearLayout card = Ui.column(this);
         card.setBackground(Ui.pressable(Ui.CARD, Ui.SOFT, Ui.dp(this, 18)));
         int p = Ui.dp(this, 16);
@@ -189,37 +176,23 @@ public class RulesActivity extends SubActivity {
         top.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(Ui.text(this, shortTime(r), 15, Ui.ACCENT, true), Ui.wrap(this, 8));
         card.addView(top);
-        if (!r.enabled && (d == null || !d.enabled)) {
-            card.addView(Ui.text(this, "Isključen", 13, Ui.MUTED, false), Ui.fill(this, 4));
-        } else if (d == null || !d.enabled) {
-            card.addView(Ui.text(this, "Isključuje se posle čekanja, u 06:00", 13, Ui.ACCENT, false), Ui.fill(this, 4));
-        } else if (!shortTime(d).equals(shortTime(r))) {
-            card.addView(Ui.text(this, "Posle čekanja: " + shortTime(d), 13, Ui.ACCENT, false), Ui.fill(this, 4));
-        }
-        List<String> keep = new ArrayList<>(), going = new ArrayList<>();
-        Set<String> kept = items(d != null && d.enabled ? d : null, pm, null);
-        for (String item : items(r, pm, null)) (kept.contains(item) ? keep : going).add(item);
-        keep.sort(String::compareToIgnoreCase);
-        String items = keep.isEmpty() ? "Još ništa ne blokira" : android.text.TextUtils.join(", ", keep);
+        if (!r.enabled) card.addView(Ui.text(this, "Isključen", 13, Ui.MUTED, false), Ui.fill(this, 4));
+        List<String> blocked = new ArrayList<>(items(r.enabled ? r : null, pm, null));
+        blocked.sort(String::compareToIgnoreCase);
+        String items = blocked.isEmpty() ? "Još ništa ne blokira" : android.text.TextUtils.join(", ", blocked);
         card.addView(Ui.text(this, items, 14, Ui.MUTED, false), Ui.fill(this, 6));
-        if (d != null && d.enabled && !going.isEmpty()) {
-            card.addView(Ui.text(this, "Ukida se posle čekanja, u 06:00: " + android.text.TextUtils.join(", ", going),
-                    13, Ui.ACCENT, false), Ui.fill(this, 4));
-        }
         card.setOnClickListener(Safe.click("regimeCard", v -> openRule(r.id)));
-        if (d != null) {
-            TextView add = Ui.text(this, "+ Dodaj aplikaciju ili sajt", 14, Ui.ACCENT, true);
-            add.setPadding(0, Ui.dp(this, 10), 0, 0);
-            add.setOnClickListener(Safe.click("regimeAdd", v -> openRule(r.id)));
-            card.addView(add);
-        }
+        TextView add = Ui.text(this, "+ Dodaj aplikaciju ili sajt", 14, Ui.ACCENT, true);
+        add.setPadding(0, Ui.dp(this, 10), 0, 0);
+        add.setOnClickListener(Safe.click("regimeAdd", v -> openRule(r.id)));
+        card.addView(add);
         return card;
     }
 
-    /** Row in the „Ostatak dana“ group: icon, name, short rules and, if any, loosening from tomorrow. */
-    private LinearLayout addRow(LinearLayout group, String title, Drawable icon, List<String> cur, List<String> nxt,
+    /** Row in the „Ostatak dana“ group: icon, name and short rules. */
+    private LinearLayout addRow(LinearLayout group, String title, Drawable icon, List<String> chips,
                                 List<Line> day, View.OnClickListener onClick) {
-        if (cur.isEmpty() && nxt.isEmpty()) return group;
+        if (chips.isEmpty()) return group;
         if (group == null) {
             group = Ui.column(this);
             group.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 18)));
@@ -233,7 +206,7 @@ public class RulesActivity extends SubActivity {
             group.addView(line, lp);
         }
         List<Line> lines = new ArrayList<>();
-        restLines(lines, cur, nxt);
+        lines.add(new Line(android.text.TextUtils.join("  ·  ", chips), false));
         lines.addAll(day);
         View row = itemCard(title, icon, lines, onClick);
         row.setBackground(Ui.pressable(Ui.CARD, Ui.SOFT, 0));
@@ -335,40 +308,29 @@ public class RulesActivity extends SubActivity {
         return minute % 60 == 0 ? String.format(Locale.ROOT, "%02d", minute / 60) : DailySchedule.label(minute);
     }
 
-    /** The rest of the rules as short parts; delayed loosening as one „Posle čekanja“ line. */
-    private void restLines(List<Line> out, List<String> now, List<String> next) {
-        String joined = android.text.TextUtils.join("  ·  ", now);
-        if (!now.isEmpty()) out.add(new Line(joined, false));
-        else if (out.isEmpty()) out.add(new Line("Bez ograničenja", false));
-        if (!now.equals(next)) {
-            out.add(new Line("Posle čekanja, od 06:00: " + (next.isEmpty() ? "bez ovih ograničenja"
-                    : android.text.TextUtils.join("  ·  ", next)), false));
-        }
-    }
-
-    private List<String> appChips(String pkg, boolean effective) {
+    private List<String> appChips(String pkg) {
         List<String> parts = new ArrayList<>();
-        if (effective ? store.appLockNow(pkg) : store.appLockLinked(pkg)) parts.add("🔒 šifrom");
-        int limit = effective ? store.appLimitNow(pkg) : store.appLimitLinked(pkg);
-        if (limit > 0) parts.add(limit + " min/dan" + used(store.usedShared(pkg), effective));
-        int opens = effective ? store.appOpensNow(pkg) : store.appOpens(pkg);
+        if (store.appLockNow(pkg)) parts.add("🔒 šifrom");
+        int limit = store.appLimitNow(pkg);
+        if (limit > 0) parts.add(limit + " min/dan" + used(store.usedShared(pkg)));
+        int opens = store.appOpens(pkg);
         if (opens > 0) parts.add(opens + "× dnevno");
-        int session = effective ? store.appSessionNow(pkg) : store.appSession(pkg);
+        int session = store.appSession(pkg);
         if (session > 0) parts.add("do " + session + " min u komadu");
         return parts;
     }
 
-    private List<String> siteChips(String domain, boolean effective) {
+    private List<String> siteChips(String domain) {
         List<String> parts = new ArrayList<>();
-        int limit = effective ? store.siteLimitNow(domain) : store.siteLimitLinked(domain);
+        int limit = store.siteLimitNow(domain);
         if (limit == 0) parts.add("🔒 uvek, šifrom");
-        if (limit > 0) parts.add(limit + " min/dan" + used(store.usedShared(ItemKey.site(domain)), effective));
+        if (limit > 0) parts.add(limit + " min/dan" + used(store.usedShared(ItemKey.site(domain))));
         return parts;
     }
 
-    /** Today's usage, only in the active view and only when there is some. */
-    private static String used(long ms, boolean effective) {
-        return effective && ms >= 60000L ? " (danas " + Ui.fmt(ms) + ")" : "";
+    /** Today's usage, only when there is some. */
+    private static String used(long ms) {
+        return ms >= 60000L ? " (danas " + Ui.fmt(ms) + ")" : "";
     }
 
     private View itemCard(String title, Drawable icon, List<Line> lines, View.OnClickListener onClick) {
@@ -402,8 +364,7 @@ public class RulesActivity extends SubActivity {
     // ---------- Editing ----------
 
     /** Checkboxes for modes in the edit window; returns them so they can be read when saving. */
-    private List<CheckRow> ruleChecks(LinearLayout box, List<DailySchedule.Rule> rules, Set<String> selectedIds,
-                                      Set<String> enforcedIds) {
+    private List<CheckRow> ruleChecks(LinearLayout box, List<DailySchedule.Rule> rules, Set<String> selectedIds) {
         // Modes are only shown here: items are added and removed in the mode itself, so there is one place.
         List<CheckRow> rows = new ArrayList<>();
         List<String> names = new ArrayList<>();
@@ -421,26 +382,16 @@ public class RulesActivity extends SubActivity {
         return rows;
     }
 
-    /** After saving: rejected loosening (outside 06–10) or a reminder that loosening is waiting. */
-    private void pendingToast(boolean ok) {
-        if (!ok) busy();
-        else if (!store.pendingChanges(getPackageManager()).isEmpty()) {
-            Ui.toast(this, "Pooštravanje važi odmah, a popuštanje sutra u 06:00.");
-        }
-    }
-
     private void removedToast() {
-        Ui.toast(this, "Uklanja se sutra u 06:00. Do tada pravilo važi.");
+        Ui.toast(this, "Uklonjeno iz pravila.");
     }
 
-    private boolean saveRules(List<DailySchedule.Rule> rules, List<CheckRow> rows, String key, boolean site) {
-        boolean ok = true;
+    private void saveRules(List<DailySchedule.Rule> rules, List<CheckRow> rows, String key, boolean site) {
         for (int i = 0; i < rules.size(); i++) {
             String id = rules.get(i).id;
             boolean on = rows.get(i).isChecked();
-            ok &= site ? store.modes.setScheduleSite(id, key, on) : store.modes.setScheduleApp(id, key, on);
+            if (site) store.modes.setScheduleSite(id, key, on); else store.modes.setScheduleApp(id, key, on);
         }
-        return ok;
     }
 
     private void editApp(String pkg, String label) {
@@ -449,17 +400,12 @@ public class RulesActivity extends SubActivity {
         List<String> siteRules = store.linkedSiteRules(pkg);
         Set<String> in = new HashSet<>();
         for (DailySchedule.Rule r : rules) if (r.apps.contains(pkg) || covers(dom, r.sites)) in.add(r.id);
-        Set<String> now = new HashSet<>();
-        List<DailySchedule.Rule> rulesNow = store.modes.schedulesNow();
-        for (DailySchedule.Rule r : rulesNow) {
-            if (r.enabled && (r.apps.contains(pkg) || covers(dom, r.sites))) now.add(r.id);
-        }
 
         LinearLayout box = Ui.column(this);
         // At the top: what applies now and the whole of today, as in the „Ceo dan“ list.
         boolean spent = store.appsOverLimit().contains(pkg) || (store.dayLimitApp(pkg)
                 && DayLimit.reached(store.dayLimits.dayLimit(), store.dayLimits.guardedToday()));
-        List<Line> day = dayLines(rulesNow, r -> r.apps.contains(pkg) || covers(dom, r.sites), store.appLockNow(pkg), spent,
+        List<Line> day = dayLines(rules, r -> r.apps.contains(pkg) || covers(dom, r.sites), store.appLockNow(pkg), spent,
                 store.modes.minuteAndDay());
         for (Line l : day) box.addView(Ui.text(this, l.text, 14, l.strong ? Ui.ACCENT : Ui.MUTED, l.strong), Ui.fill(this, 4));
         if (!day.isEmpty()) box.addView(new View(this), Ui.fill(this, 10));
@@ -467,19 +413,19 @@ public class RulesActivity extends SubActivity {
         EditText siteBox = Sheet.input(this, "npr. linkedin.com, prazno = bez sajta", false);
         if (dom != null) siteBox.setText(dom);
         box.addView(siteBox, Ui.fill(this, 6));
-        List<CheckRow> rows = ruleChecks(box, rules, in, now);
+        List<CheckRow> rows = ruleChecks(box, rules, in);
         box.addView(Sheet.label(this, "Ceo dan"), Ui.fill(this, 18));
         CheckRow lock = new CheckRow(this, null, "Zaključaj", "Otvara se samo dnevnom šifrom, od 17:00 do 22:00");
-        lock.setChecked(store.appLockLinked(pkg));
+        lock.setChecked(store.appLockNow(pkg));
         box.addView(lock, Ui.fill(this, 6));
         final boolean wasDayFree = store.dayFree().contains(pkg);
         final CheckRow dayFree = new CheckRow(this, null, "Van ukupnog dnevnog limita",
-                "Vreme u njoj ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe. Traži se samo od 06:00 do 10:00; jedna aplikacija dnevno važi odmah, ostale sutra u 06:00");
+                "Vreme u njoj ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe");
         dayFree.setChecked(wasDayFree);
         box.addView(dayFree, Ui.fill(this, 10));
         box.addView(Sheet.label(this, "Dnevni limit u minutima (0 = bez limita)"), Ui.fill(this, 14));
         EditText limit = Sheet.input(this, "0", true);
-        limit.setText(String.valueOf(store.appLimitLinked(pkg)));
+        limit.setText(String.valueOf(store.appLimitNow(pkg)));
         box.addView(limit, Ui.fill(this, 6));
         box.addView(Sheet.label(this, "Najviše otvaranja dnevno (0 = bez ograničenja)"), Ui.fill(this, 14));
         EditText opens = Sheet.input(this, "0", true);
@@ -508,7 +454,7 @@ public class RulesActivity extends SubActivity {
                     if (wantOpens == null) return false;
                     Integer wantSession = Ui.nonNegativeNumber(session);
                     if (wantSession == null) return false;
-                    int before = store.appLockLinked(pkg) ? 0 : store.appLimitLinked(pkg);
+                    int before = store.appLockNow(pkg) ? 0 : store.appLimitNow(pkg);
                     // The limit of an app outside the total limit is not added to the sum (see Store.limitsTotal).
                     if (!dayFree.isChecked() && !limitFits(limit, wantLock ? 0 : wantLimit, before, store.limitsTotal(pkg, null))) {
                         return false;
@@ -523,39 +469,34 @@ public class RulesActivity extends SubActivity {
                     boolean adding = ownRule;
                     for (int i = 0; i < rows.size(); i++) adding |= rows.get(i).isChecked();
                     if (calls.isChecked() != store.callsPass(pkg)) store.setCallsPass(pkg, calls.isChecked());
-                    boolean[] ok = {true};
                     if (dayFree.isChecked() != wasDayFree) {
-                        int free = store.setDayFree(pkg, dayFree.isChecked());
-                        ok[0] = free != Store.REFUSED;
-                        if (dayFree.isChecked() && ok[0]) {
-                            Ui.toast(this, label + (free == Store.NOW ? " je odmah van ukupnog limita" : " je van ukupnog limita od sutra u 06:00"));
-                        }
+                        store.setDayFree(pkg, dayFree.isChecked());
+                        if (dayFree.isChecked()) Ui.toast(this, label + " je odmah van ukupnog limita");
                     }
                     saveGuarding(pkg, label, adding, ownRule, () -> {
-                        if (!java.util.Objects.equals(wantSite, dom)) ok[0] &= store.setLink(pkg, wantSite);
-                        ok[0] &= saveRules(rules, rows, pkg, false);
+                        if (!java.util.Objects.equals(wantSite, dom)) store.setLink(pkg, wantSite);
+                        saveRules(rules, rows, pkg, false);
                         // An unchecked mode removes the site too, if it was in it.
                         if (dom != null && dom.equals(wantSite)) {
                             for (int i = 0; i < rules.size(); i++) {
                                 if (rows.get(i).isChecked()) continue;
                                 for (String x : rules.get(i).sites) {
-                                    if (Links.covers(dom, x)) ok[0] &= store.modes.setScheduleSite(rules.get(i).id, x, false);
+                                    if (Links.covers(dom, x)) store.modes.setScheduleSite(rules.get(i).id, x, false);
                                 }
                             }
                         }
                         if (wantLock != store.appLock(pkg) || wantLimit != store.appLimit(pkg) || wantOpens != store.appOpens(pkg)
                                 || wantSession != store.appSession(pkg)) {
-                            ok[0] &= store.setApp(pkg, wantLock, wantLimit, wantOpens, wantSession);
+                            store.setApp(pkg, wantLock, wantLimit, wantOpens, wantSession);
                         }
                         // The site's own rule follows the app, so the Sites screen shows the same.
                         if (dom != null && dom.equals(wantSite)) {
                             for (String x : siteRules) {
-                                if (wantLock) ok[0] &= store.setSite(x, 0);
-                                else if (wantLimit > 0) ok[0] &= store.setSite(x, wantLimit);
-                                else ok[0] &= store.removeSite(x);
+                                if (wantLock) store.setSite(x, 0);
+                                else if (wantLimit > 0) store.setSite(x, wantLimit);
+                                else store.removeSite(x);
                             }
                         }
-                        pendingToast(ok[0]);
                         render();
                     });
                     return true;
@@ -564,10 +505,7 @@ public class RulesActivity extends SubActivity {
             sheet.danger("Ukloni iz pravila", () -> {
                 Set<String> doms = new HashSet<>(siteRules);
                 for (DailySchedule.Rule r : rules) for (String x : r.sites) if (dom != null && Links.covers(dom, x)) doms.add(x);
-                if (!store.removeFromRules(pkg, doms)) {
-                    busy();
-                    return false;
-                }
+                store.removeFromRules(pkg, doms);
                 removedToast();
                 render();
                 return true;
@@ -587,11 +525,6 @@ public class RulesActivity extends SubActivity {
         return false;
     }
 
-    /** Loosening is rejected: it can be requested only in the morning. */
-    private void busy() {
-        Ui.toast(this, "Popuštanje pravila može da se zatraži samo od 06:00 do 10:00, a važi sutra u 06:00.");
-    }
-
     private void editSite(String domain) {
         String app = installedApp(getPackageManager(), domain);
         if (app != null) {
@@ -601,8 +534,6 @@ public class RulesActivity extends SubActivity {
         List<DailySchedule.Rule> rules = store.modes.schedules();
         Set<String> in = new HashSet<>();
         for (DailySchedule.Rule r : rules) if (r.sites.contains(domain)) in.add(r.id);
-        Set<String> now = new HashSet<>();
-        for (DailySchedule.Rule r : store.modes.schedulesNow()) if (r.enabled && r.sites.contains(domain)) now.add(r.id);
         int current = store.siteLimit(domain);
 
         String key = ItemKey.site(domain);
@@ -611,18 +542,18 @@ public class RulesActivity extends SubActivity {
         // At the top: what applies now and the whole of today.
         boolean spent = store.sitesOverLimit().contains(domain) || (store.dayLimitSite(domain) != null
                 && DayLimit.reached(store.dayLimits.dayLimit(), store.dayLimits.guardedToday()));
-        List<Line> day = dayLines(store.modes.schedulesNow(), r -> DailySchedule.matchDomain(domain, r.sites) != null,
+        List<Line> day = dayLines(rules, r -> DailySchedule.matchDomain(domain, r.sites) != null,
                 store.siteLimitNow(domain) == 0, spent, store.modes.minuteAndDay());
         for (Line l : day) box.addView(Ui.text(this, l.text, 14, l.strong ? Ui.ACCENT : Ui.MUTED, l.strong), Ui.fill(this, 4));
         if (!day.isEmpty()) box.addView(new View(this), Ui.fill(this, 10));
-        List<CheckRow> rows = ruleChecks(box, rules, in, now);
+        List<CheckRow> rows = ruleChecks(box, rules, in);
         box.addView(Sheet.label(this, "Ceo dan"), Ui.fill(this, 18));
         CheckRow lock = new CheckRow(this, null, "Zaključaj", "Otvara se samo dnevnom šifrom, od 17:00 do 22:00");
         lock.setChecked(current == 0);
         box.addView(lock, Ui.fill(this, 6));
         final boolean wasDayFree = store.dayFree().contains(key);
         final CheckRow dayFree = new CheckRow(this, null, "Van ukupnog dnevnog limita",
-                "Vreme na njemu ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe. Traži se samo od 06:00 do 10:00; jedna stavka dnevno važi odmah, ostale sutra u 06:00");
+                "Vreme na njemu ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe");
         dayFree.setChecked(wasDayFree);
         box.addView(dayFree, Ui.fill(this, 10));
         box.addView(Sheet.label(this, "Dnevni limit u minutima (0 = bez limita)"), Ui.fill(this, 14));
@@ -649,28 +580,20 @@ public class RulesActivity extends SubActivity {
                             && !limitFits(limit, want > 0 ? want : 0, Math.max(0, current), store.limitsTotal(null, domain))) {
                         return false;
                     }
-                    boolean ok = true;
                     if (dayFree.isChecked() != wasDayFree) {
-                        int free = store.setDayFree(key, dayFree.isChecked());
-                        ok = free != Store.REFUSED;
-                        if (dayFree.isChecked() && ok) {
-                            Ui.toast(this, domain + (free == Store.NOW ? " je odmah van ukupnog limita" : " je van ukupnog limita od sutra u 06:00"));
-                        }
+                        store.setDayFree(key, dayFree.isChecked());
+                        if (dayFree.isChecked()) Ui.toast(this, domain + " je odmah van ukupnog limita");
                     }
-                    ok &= saveRules(rules, rows, domain, true);
+                    saveRules(rules, rows, domain, true);
                     if (want != current) {
-                        ok &= want < 0 ? store.removeSite(domain) : store.setSite(domain, want);
+                        if (want < 0) store.removeSite(domain); else store.setSite(domain, want);
                     }
-                    pendingToast(ok);
                     render();
                     return true;
                 });
         if (current >= 0 || !in.isEmpty()) {
             sheet.danger("Ukloni iz pravila", () -> {
-                if (!store.removeFromRules(null, java.util.Collections.singleton(domain))) {
-                    busy();
-                    return false;
-                }
+                store.removeFromRules(null, java.util.Collections.singleton(domain));
                 removedToast();
                 render();
                 return true;

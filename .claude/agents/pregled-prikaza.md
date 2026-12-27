@@ -12,4 +12,4 @@ What you check:
 - Every new text has a line in `app/src/main/assets/en.tsv` and `de.tsv` (skill `novi-tekst`, do not read the whole file). `tools/check.sh --no-build` checks English via `LangTest`.
 - Text outside `Ui.Label` (Toast, hint, chart) is wrapped in `Ui.cyr(...)`; app names go through `Translit.keep(...)`.
 - Screens are built in code (`Ui`, `Sheet`), not XML.
-- Cut-off text on a small screen, spacing, empty states, a message unclear to the user (do they know what to do, and when a loosening takes effect: 06:00 the next day).
+- Cut-off text on a small screen, spacing, empty states, a message unclear to the user (do they know what to do).

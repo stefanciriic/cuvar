@@ -24,9 +24,6 @@ public final class UsageCalendarTest {
         checkDayLength(2026, 3, 29, 23);
         checkDayLength(2026, 10, 25, 25);
         checkDayLength(2026, 10, 9, 24);
-        checkBoundary(2026, 3, 29, "20260328", "20260329");
-        checkBoundary(2026, 10, 25, "20261024", "20261025");
-        checkBoundary(2026, 1, 1, "20251231", "20260101");
 
         long from = at(2026, 10, 24, 23, 30), to = at(2026, 10, 26, 0, 30);
         split = UsageCalendar.split(from, to, ZONE);
@@ -44,14 +41,6 @@ public final class UsageCalendarTest {
         long from = at(year, month, day, 0, 0), to = at(year, month, day + 1, 0, 0);
         Map<String, Long> split = UsageCalendar.split(from, to, ZONE);
         check(split.size() == 1 && split.values().iterator().next() == hours * 3600000L, "Trajanje dana " + month + "/" + day);
-    }
-
-    private static void checkBoundary(int year, int month, int day, String before, String after) {
-        for (int minute = 0; minute < 1440; minute++) {
-            String expected = minute < 6 * 60 ? before : after;
-            check(expected.equals(UsageCalendar.rulesDay(at(year, month, day, minute / 60, minute % 60), ZONE, 6)),
-                    "Pravila menjaju dan u lokalnih 06:00: " + month + "/" + day + " minut " + minute);
-        }
     }
 
     private static long at(int year, int month, int day, int hour, int minute) {

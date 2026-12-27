@@ -1,5 +1,4 @@
 app/src/main/java/com/cuvar/app/rules/DailySchedule.java
-app/src/main/java/com/cuvar/app/rules/ModeHolds.java
 app/src/main/java/com/cuvar/app/rules/DailyCode.java
 app/src/main/java/com/cuvar/app/rules/AccessibilityShortcut.java
 app/src/main/java/com/cuvar/app/rules/DayLimit.java
@@ -26,9 +25,9 @@ app/src/main/java/com/cuvar/app/rules/TrustedClock.java
 app/src/main/java/com/cuvar/app/rules/SessionLimit.java
 app/src/main/java/com/cuvar/app/rules/RuleMerge.java
 app/src/main/java/com/cuvar/app/rules/AppRule.java
-app/src/main/java/com/cuvar/app/rules/EnforcedRules.java
 app/src/main/java/com/cuvar/app/rules/BlockKind.java
 app/src/main/java/com/cuvar/app/rules/BlockRules.java
+app/src/main/java/com/cuvar/app/rules/OpensLimit.java
 app/src/main/java/com/cuvar/app/rules/ItemKey.java
 app/src/main/java/com/cuvar/app/rules/LimitWarnings.java
 app/src/main/java/com/cuvar/app/guard/SystemScreens.java
@@ -39,7 +38,6 @@ app/src/main/java/com/cuvar/app/guard/ErrorLog.java
 app/src/main/java/com/cuvar/app/unlock/QuickGame.java
 app/src/main/java/com/cuvar/app/rules/ForegroundTime.java
 app/src/main/java/com/cuvar/app/unlock/ChallengePick.java
-app/src/main/java/com/cuvar/app/rules/NameList.java
 app/src/main/java/com/cuvar/app/rules/CodeRegimeMigration.java
 app/src/main/java/com/cuvar/app/rules/DayPlan.java
 app/src/main/java/com/cuvar/app/rules/ZoneSwitch.java

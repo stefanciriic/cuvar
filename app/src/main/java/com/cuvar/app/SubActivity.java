@@ -63,8 +63,8 @@ public abstract class SubActivity extends Activity {
 
     /**
      * During a night block, an app without a rule is locked as soon as it gets a rule; when the total
-     * limit is used up, as soon as it gets its own rule (a mode alone does not). A rule is removed
-     * only tomorrow, so the user is asked first, so this does not happen by accident.
+     * limit is used up, as soon as it gets its own rule (a mode alone does not). The
+     * user is asked first, so this does not happen by accident.
      * adding: some rule remains (a mode too); ownRule: own rule.
      */
     protected void saveGuarding(String pkg, String label, boolean adding, boolean ownRule, Runnable save) {
@@ -75,8 +75,8 @@ public abstract class SubActivity extends Activity {
             return;
         }
         new Sheet(this, "Zaključaće se odmah")
-                .message(why + ". Čim " + label + " dobije pravilo, zaključava se do sutra ujutru, "
-                        + "a pravilo može da se skine samo od 06:00 do 10:00, i to važi sutra u 06:00.")
+                .message(why + ". Čim " + label + " dobije pravilo, zaključava se dok blokada traje "
+                        + "ili dok ne skineš pravilo.")
                 .secondary("Otkaži", null)
                 .primary("Ipak dodaj", () -> {
                     save.run();

@@ -13,17 +13,12 @@ public final class DayLimitTest {
     private static int checks;
 
     public static void main(String[] args) {
-        // A stricter limit (or turning it on) applies at once, a raise is separate and only for today, turning off waits.
+        // A stricter limit (or turning it on) applies at once, a raise is separate and only for today; turning off is separate too.
         check(DayLimit.appliesNow(0, 180), "Uključivanje važi odmah");
         check(DayLimit.appliesNow(180, 120), "Smanjenje važi odmah");
         check(DayLimit.appliesNow(180, 180), "Ista vrednost");
         check(!DayLimit.appliesNow(180, 240), "Povećanje ne ide kroz smanjenje");
-        check(!DayLimit.appliesNow(180, 0), "Isključivanje čeka sutra");
-
-        check(DayLimit.effective(180, 240, "20261009", "20261008") == 180, "Danas važi stara vrednost");
-        check(DayLimit.effective(180, 240, "20261009", "20261009") == 240, "Sutra važi nova vrednost");
-        check(DayLimit.effective(180, 0, "20261009", "20261012") == 0, "Isključen posle nekoliko dana");
-        check(DayLimit.effective(180, -1, null, "20261012") == 180, "Bez zakazane promene");
+        check(!DayLimit.appliesNow(180, 0), "Isključivanje ne ide kroz smanjenje");
 
         // A raise applies only on its day, then the lasting limit is back.
         check(DayLimit.today(120, "20261008", 24, "20261008") == 144, "Povećanje važi danas");
@@ -67,12 +62,6 @@ public final class DayLimitTest {
         check(!DayLimit.coversApp(true, false, true), "Izuzeta aplikacija nije pod ukupnim limitom");
         check(DayLimit.coversApp(false, true, true), "Izuzet nepoznat pregledač ostaje pod ukupnim limitom");
         check(DayLimit.coversApp(true, true, true), "Izuzet kloner sa pravilom ostaje pod ukupnim limitom");
-
-        // Exemption from the total limit at once: one app per day.
-        check(DayLimit.freeNow(null, null, "20261113", "com.whatsapp"), "Prvo izuzimanje važi odmah");
-        check(DayLimit.freeNow("20261113", "com.whatsapp", "20261113", "com.whatsapp"), "Ista aplikacija istog dana opet odmah");
-        check(!DayLimit.freeNow("20261113", "com.whatsapp", "20261113", "com.viber"), "Druga aplikacija istog dana čeka 06:00");
-        check(DayLimit.freeNow("20261112", "com.whatsapp", "20261113", "com.viber"), "Sutradan opet jedna odmah");
 
         // Upper bound: an old 5 h becomes 4 h, disabled stays disabled.
         check(DayLimit.clamp(300) == 240, "5 h postaje 4 h");

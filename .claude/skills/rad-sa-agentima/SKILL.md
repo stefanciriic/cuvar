@@ -17,13 +17,13 @@ Stefan explicitly says it is a trivial change and needs no review). The agents a
    Fill in `.review/zadatak.md` (the task, in Serbian): what, why, what the user sees afterwards,
    what is not touched.
 2. **izvodjac** (implementer) writes the change. Model: `sonnet` for ordinary work; for
-   `GuardService`, `Store`, `guard/`, `enforce()`/`pendingChanges()` run it with `model: opus`
+   `GuardService`, `Store`, `guard/`, `change()` run it with `model: opus`
    (a parameter of the agent call).
 3. `tools/review-stanje.sh` says which reviewers are required. Run them **in parallel** in one
    message (several agent calls at once). In this phase they only write findings to
    `.review/nalazi/<name>.md`.
    - Reviewers default to `sonnet`. For changes in `GuardService`, `Store`, `guard/` and
-     `enforce()` (implementer on `opus`) run `pregled-pravila` and `pregled-bezbednosti` with
+     `change()` (implementer on `opus`) run `pregled-pravila` and `pregled-bezbednosti` with
      `model: opus`: a change by a stronger model is not approved only by a weaker one.
    - A second round only if there were fixes, and only the reviewers whose area was touched
      (saves the limit).

@@ -64,13 +64,13 @@ public final class BlockOverlayContent {
             String pkg = ItemKey.name(key);
             title = "Otvaranja za danas su potrošena";
             sub = name + " si danas otvorio " + Ui.count(host.store.usageLog.opensToday(key), "put", "puta", "puta") + ", a dozvoljeno je "
-                    + host.store.appOpensNow(pkg) + ". Do ponoći se ne otvara, ni šifrom.";
+                    + host.store.appOpens(pkg) + ". Do ponoći se ne otvara, ni šifrom.";
             joke = Jokes.pick(Jokes.TIME_UP);
         } else if (kind == GuardService.KIND_BREAK) {
             String pkg = ItemKey.name(key);
             long left = host.store.sessions.sessionBreakLeft(pkg);
             title = "Vreme je za pauzu";
-            sub = "Bio si u " + name + " " + host.store.appSessionNow(pkg) + " min u komadu. "
+            sub = "Bio si u " + name + " " + host.store.appSession(pkg) + " min u komadu. "
                     + name + " se ponovo otvara posle pauze, za " + Ui.fmt(left) + ", ni šifrom ranije.";
             joke = Jokes.pick(Jokes.TIME_UP);
         } else if (kind == GuardService.KIND_FOCUS) {

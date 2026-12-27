@@ -70,21 +70,12 @@ in a small class without Android in `rules/` with a test, and keep only the call
   read.
 - Code comments and build and tool messages are in English and short.
 
-## The loosening rule (important for any new setting)
+## Rule changes
 
-Čuvar makes it easy to get stricter and slow to get looser:
+Every rule change, stricter or looser, applies **immediately** and at any hour. The earlier
+06:00–10:00 request window and next-day delay were removed on purpose; please do not add
+them back without agreement. Rule changes go through `Store.change()`.
 
-- **Tightening** (a smaller limit, a new lock, adding to a mode) applies **immediately**.
-- **Loosening** (a larger limit, removing a lock or a site, turning a mode off or
-  shortening it, removing an item from a mode, turning protection off, an exemption)
-  can only be **requested between 06:00 and 10:00** by the trusted clock. Outside that
-  window the request is refused with a message. An accepted request takes effect at
-  **06:00 the next day**; until then the old setting stays in force and the change is
-  shown under "Scheduled changes", where it can be cancelled.
-- A mode that is running across 06:00 keeps a removed item until its period ends.
-
-Any new setting that could make things easier for the user must go through the same
-mechanism in `Store` (`change()`, `enforce()`, `pendingChanges()`, `cancelPending()`).
 Spent limits, modes, focus, opens and breaks are "hard" blocks that the daily code
 does not unlock; please keep it that way.
 

@@ -8,7 +8,7 @@ import java.util.Map;
  * in a mode). Time in other apps (maps, calls, messages...) does not use it. Once exceeded, those
  * apps and sites are locked until midnight with no unlocking. Lowering applies at once, raising
  * is possible once a day, only by a part of the limit (the larger the limit, the smaller the
- * part) and only until midnight; turning it off is requested 06:00–10:00 and applies tomorrow at 06:00.
+ * part) and only until midnight; turning it off applies at once.
  */
 public final class DayLimit {
     /** The largest total daily limit in minutes (4 h); not even raising may go above it. */
@@ -78,14 +78,9 @@ public final class DayLimit {
         return Math.max(0, budget - othersSum);
     }
 
-    /** Whether the new value applies at once: only if it is stricter than the current one. */
+    /** Whether the new value may be set directly: only if it is stricter; raising and turning off are separate. */
     public static boolean appliesNow(int current, int wanted) {
         return wanted > 0 && (current <= 0 || wanted <= current);
-    }
-
-    /** The lasting limit on rules day today ("yyyyMMdd"): a scheduled value applies from day from. */
-    public static int effective(int current, int next, String from, String today) {
-        return from != null && next >= 0 && today.compareTo(from) >= 0 ? next : current;
     }
 
     /** The limit that applies today: the lasting one plus a raise made today, at most MAX (0 = off). */
@@ -139,14 +134,6 @@ public final class DayLimit {
      */
     public static boolean coversApp(boolean ownRule, boolean unwatched, boolean free) {
         return (ownRule && !free) || unwatched;
-    }
-
-    /**
-     * Whether exempting an app from the total limit applies at once: one app a day (usedDay/usedPkg is
-     * the last immediate exemption). The same day the same app may again, others wait until 06:00.
-     */
-    public static boolean freeNow(String usedDay, String usedPkg, String today, String pkg) {
-        return today == null || !today.equals(usedDay) || (pkg != null && pkg.equals(usedPkg));
     }
 
     /** "3 h", "1 h 30 min" or "Isključen". */

@@ -203,23 +203,19 @@ public class MainActivity extends Activity {
         nowBox = null;
         todaySlot = null;
         codeSlot = null;
-        LinearLayout col = titled("Pravila", "Pooštravanje važi odmah. Popuštanje se traži samo od 06:00 do 10:00 i važi sutra u 06:00.");
-
-        View pending = pendingCard(this, store, this::showDashboard);
-        if (pending != null) col.addView(pending, Ui.fill(this, 18));
+        LinearLayout col = titled("Pravila", "Svaka izmena važi odmah.");
 
         col.addView(Ui.section(this, "Za ceo telefon"), Ui.fill(this, 24));
         LinearLayout whole = Ui.group(this);
         Ui.groupRow(this, whole, "Ukupni dnevni limit", sheets.dayLimitSummary(), v -> sheets.chooseDayLimit());
         Ui.groupRow(this, whole, "Fokus · dozvoli samo izabrano", focusSummary(),
                 v -> startActivity(new Intent(this, FocusActivity.class)));
-        Ui.groupRow(this, whole, "Zaštita od isključivanja", store.protectNow()
+        Ui.groupRow(this, whole, "Zaštita od isključivanja", store.protectSelf()
                 ? "Uključena · Čuvar ne može da se isključi ni obriše"
-                    + (store.protectSelf() ? "" : " · isključivanje je zakazano")
                 : "Isključena", v -> sheets.chooseProtect());
         col.addView(whole, Ui.fill(this, 8));
 
-        int items = store.appListNow().size() + store.siteListNow().size();
+        int items = store.appList().size() + store.siteList().size();
         col.addView(Ui.section(this, "Po aplikaciji i sajtu"), Ui.fill(this, 24));
         LinearLayout rules = Ui.group(this);
         Ui.groupRow(this, rules, "Aplikacije, sajtovi i režimi",
@@ -406,17 +402,10 @@ public class MainActivity extends Activity {
                 : shortcut[0] ? "oba tastera za jačinu" : "dugme ili pokret Pristupačnosti";
         String body = "Čuvar je dodeljen prečici Pristupačnosti (" + which + "). "
                 + "Tom prečicom se Čuvar gasi bez ulaska u podešavanja. ";
-        if (store.protectNow() && !store.protectSelf()) {
-            // turning protection off is already scheduled: the shortcut is removed only when protection ends
-            return setupCard("UPOZORENJE", "Prečica može da isključi Čuvara",
-                    body + "Isključivanje zaštite od isključivanja je zakazano. Kad prestane da važi, isključi prečicu: "
-                            + "Podešavanja → Pristupačnost → Čuvar → isključi „Prečica za Čuvar“. Čuvar prečicu ne gasi sam.",
-                    null, null, null, null);
-        }
-        if (store.protectNow()) {
+        if (store.protectSelf()) {
             return setupCard("UPOZORENJE", "Prečica može da isključi Čuvara",
                     body + "Zaštita od isključivanja je uključena, pa Čuvar zatvara svoj ekran u Pristupačnosti i prečicu "
-                            + "tamo ne možeš da isključiš. Prvo isključi zaštitu u Čuvaru (traži se od 06:00 do 10:00, važi sutra u 06:00), "
+                            + "tamo ne možeš da isključiš. Prvo isključi zaštitu u Čuvaru, "
                             + "pa onda prečicu. Čuvar prečicu ne gasi sam.",
                     "Podešavanje zaštite", Safe.click("shortcutProtect", v -> sheets.chooseProtect()), null, null);
         }
@@ -477,7 +466,7 @@ public class MainActivity extends Activity {
     }
 
     private String scheduleSummary() {
-        List<DailySchedule.Rule> rules = store.modes.schedulesNow();
+        List<DailySchedule.Rule> rules = store.modes.schedules();
         if (rules.isEmpty()) return "Još nema režima";
         java.util.Set<String> ids = new java.util.HashSet<>(), enabled = new java.util.HashSet<>();
         java.util.Set<String> periods = new java.util.LinkedHashSet<>();
@@ -489,37 +478,6 @@ public class MainActivity extends Activity {
         if (ids.size() == 1) return (enabled.isEmpty() ? "Isključen · " : "Uključen · ")
                 + android.text.TextUtils.join("; ", periods);
         return ids.size() + " režima · uključeno " + enabled.size();
-    }
-
-    /** Loosenings waiting for tomorrow, with a button to cancel them; null if there are none. */
-    public static View pendingCard(android.app.Activity a, Store store, Runnable refresh) {
-        List<String> items = store.pendingChanges(a.getPackageManager());
-        if (items.isEmpty()) return null;
-        LinearLayout card = Ui.card(a);
-        card.addView(Ui.text(a, "Zakazane promene", 16, Ui.ACCENT, true));
-        int n = 0;
-        for (String it : items) if (!it.startsWith(Store.PENDING_UNTIL)) n++;
-        card.addView(Ui.text(a, (n == 1 ? "1 promena" : n + " promena")
-                        + " čeka primenu. Popuštanje važi sutra u 06:00. Do tada ostaje strožije pravilo.",
-                13, Ui.MUTED, false),
-                Ui.fill(a, 4));
-        TextView details = Ui.button(a, "Prikaži promene", false);
-        details.setOnClickListener(v -> {
-            StringBuilder sb = new StringBuilder();
-            for (String it : items) sb.append(sb.length() == 0 ? "" : "\n\n").append(it);
-            new Sheet(a, "Zakazane promene")
-                    .message("Ove izmene čekaju primenu:\n\n" + sb)
-                    .secondary("Zatvori", null)
-                    .show();
-        });
-        card.addView(details, Ui.fill(a, 10));
-        TextView cancel = Ui.button(a, "Odustani od ovih promena", false);
-        cancel.setOnClickListener(v -> {
-            store.cancelPending();
-            refresh.run();
-        });
-        card.addView(cancel, Ui.fill(a, 12));
-        return card;
     }
 
     /**

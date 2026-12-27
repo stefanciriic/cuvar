@@ -64,7 +64,7 @@ public final class PauseOverlayContent {
                 .append(Ui.fmt(store.usedShared(pkg)));
         int limit = store.appLimitNow(pkg);
         if (limit > 0) message.append(" od ").append(limit).append(" min");
-        int opens = store.appOpensNow(pkg);
+        int opens = store.appOpens(pkg);
         if (opens > 0) {
             message.append(", a otvorio ").append(Ui.count(store.usageLog.opensToday(key), "put", "puta", "puta"))
                     .append(" od ").append(opens);

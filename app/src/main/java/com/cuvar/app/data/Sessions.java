@@ -27,7 +27,7 @@ public final class Sessions {
      */
     public long addSession(String pkg, long ms) {
         synchronized (store) {
-            int cap = store.appSessionNow(pkg);
+            int cap = store.appSession(pkg);
             if (cap <= 0) return -1;
             long now = store.now();
             JSONObject o = sessions.optJSONObject(pkg);
@@ -55,11 +55,11 @@ public final class Sessions {
         }
     }
 
-    /** How much of the mandatory pause after use in one stretch is left (0 if none). */
+    /** How much of the mandatory pause after use in one stretch is left (0 if none or the rule was removed). */
     public long sessionBreakLeft(String pkg) {
         synchronized (store) {
             JSONObject o = sessions.optJSONObject(pkg);
-            if (o == null) return 0;
+            if (o == null || store.appSession(pkg) <= 0) return 0;
             return SessionLimit.breakLeft(o.optLong("b", 0), store.now());
         }
     }
@@ -73,7 +73,7 @@ public final class Sessions {
                 sessions.remove(pkg);
                 continue;
             }
-            boolean hasRule = store.appSession(pkg) > 0 || store.appSessionNow(pkg) > 0;
+            boolean hasRule = store.appSession(pkg) > 0;
             if (SessionLimit.stale(hasRule, o.optLong("b", 0L), o.optLong("l", 0L), now)) sessions.remove(pkg);
         }
     }

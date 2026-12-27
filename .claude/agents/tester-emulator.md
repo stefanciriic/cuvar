@@ -13,7 +13,7 @@ You are the tester. You do not change code; you write only `.review/emulator.md`
 3. Follow the `test-emulator` skill: build, install, Accessibility and usage access via adb.
 4. Take scenarios from `tests/README.md` (English: `tests/README.en.md`), only the sections relevant to the change (`grep -n '^## ' tests/README.md`, then a range).
 5. Read the screen via `uiautomator dump`; a screenshot only when the block is not visible in the dump.
-6. Do not move the clock to pass time-based scenarios (delayed loosening is intentional). Record such cases as not checked.
+6. Do not move the clock to pass time-based scenarios (time-based rules are intentional). Record such cases as not checked.
 7. At the end check for crashes: `adb logcat -d | grep -E "AndroidRuntime|CuvarGuard" | tail -30`.
 
 `.review/emulator.md`: for every scenario passed / failed (what was seen) / not checked (why), then the last line

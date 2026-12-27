@@ -35,11 +35,9 @@ a phone:
    still applies. When the parent has a time limit, using the subdomain also
    consumes the parent's limit.
 3. Without the global night block, change an inactive Monday mode `00:00–01:00` to
-   `23:00–02:00`: until the next 06:00 both periods apply. Check that it survives a
-   restart and "Cancel delayed changes".
-4. After deleting/raising a rule, the list shows the current restriction and,
-   separately, the change from 06:00; a deleted item stays visible while the block
-   applies.
+   `23:00–02:00`: only the new period applies, at once and after a restart.
+4. After deleting or raising a rule, the list shows the new state at once; a deleted
+   item disappears and its block ends.
 5. Leave the home screen open across 17:00, 22:00 and midnight: the code and date
    refresh without closing an open dialog.
 6. The number `2147483648`, a negative or an empty input must not save a new rule.
@@ -147,8 +145,7 @@ Check on an Android phone:
 The limit consumes only time in apps and on sites that have a rule; maps, calls,
 messages and everything else without a rule do not consume it.
 
-Automatic check of the rules (stricter limit immediately, looser or off only from
-tomorrow, used-up limit, warning 15 min earlier, time under rules without apps
+Automatic check of the rules (stricter limit immediately, one raise a day, used-up limit, warning 15 min earlier, time under rules without apps
 without rules):
 
 ```powershell
@@ -167,10 +164,9 @@ Check on a phone:
    code or emergency unlock. Apps without rules, calls and messages work.
 3. Raise the limit: at most 30 % (up to 1 h), 20 % (2 h) or 10 % (from 4 h) is
    added, and the second time on the same day the button is grey. Turning it off
-   says it applies from tomorrow.
+   applies at once, even when the limit is used up.
 4. Set the limit 15 min above the time in that line: a warning arrives (once a day).
-5. After midnight (by trusted time) the block disappears and the scheduled value
-   applies.
+5. After midnight (by trusted time) the block disappears.
 6. Upgrade from a version that counted all phone time, on a day when the limit was
    used up mostly by apps without rules: after installing, the line shows only the
    time of apps and sites with a rule, the block disappears and raising is possible
@@ -185,8 +181,8 @@ Check on a phone:
    same app does not use a new open.
 3. The block screen has a big orange "Close" button (goes to the home screen), and
    from the second attempt on the same day it says "This is your Nth attempt today."
-4. Raising the number of opens or deleting it applies only from tomorrow 06:00,
-   lowering immediately.
+4. Raising the number of opens or deleting it applies at once, even when the opens
+   are used up.
 
 # Gaps: split screen and Čuvar turned off
 
@@ -238,8 +234,7 @@ Check on a phone:
    session or the break.
 4. After the 15 min break the app opens again and the session starts from zero. The
    Now card shows how much of the break is left.
-5. Lowering or deleting this limit applies only from tomorrow 06:00 (the "From
-   tomorrow" card).
+5. Deleting this limit applies at once and ends a running break.
 
 ## In-app browsers and app copies
 

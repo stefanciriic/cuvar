@@ -31,7 +31,7 @@ the service reads `Store`.
 
 ```
 com.cuvar.app            Components from AndroidManifest (activities, services)
-├── data                 Store and its parts: settings, time, modes, unlocking, delayed loosening
+├── data                 Store and its parts: settings, time, modes, unlocking, rules
 ├── rules                Pure rules without Android: limits, modes, code, clock, block types
 ├── guard                Service parts: foreground app, block window, pause, diagnostics
 ├── web                  Browsers: address bar, domains, app ↔ site link
@@ -43,8 +43,8 @@ com.cuvar.app            Components from AndroidManifest (activities, services)
 | Package | Classes |
 |---|---|
 | `com.cuvar.app` | `CuvarApp` (process start, crash recording), `MainActivity`, `RulesActivity`, `ScheduleActivity`, `FocusActivity`, `StatsActivity`, `SubActivity`, `GuardService` |
-| `data` | `Store` (entry point: `Store.get(c)`, app and site rules, delayed loosening) and its parts: `Clock` (trusted time), `Unlocks` (code, unlocking, emergency), `Modes` (time modes), `DayLimits` (overall daily limit), `UsageLog` (measured time, opens), `Sessions` (continuous use), `Focus`, `GuardLog` (when Čuvar was not running), `AppLabels` (app name) |
-| `rules` | `AppRule` (an app's rule, "stricter of two" merge), `EnforcedRules` (all rules: tightening immediately, loosening from 06:00), `ModeHolds` (loosening only in the morning window, takes effect later), `BlockKind`, `BlockRules` (which block applies now), `CodeAttempts`, `DailyCode`, `DailySchedule`, `DayPlan` (an item's day for the "Today" line), `CodeRegimeMigration`, `DayLimit`, `DomainRules`, `ItemKey` ("app:" and "site:" keys), `LimitWarnings`, `RuleMerge`, `SessionLimit`, `TrustedClock`, `UnlockCost`, `UnlockStreak`, `UnlockTimer`, `UsageCalendar`, `UsageTracker`, `ForegroundTime` (time per app from Android's events) |
+| `data` | `Store` (entry point: `Store.get(c)`, app and site rules) and its parts: `Clock` (trusted time), `Unlocks` (code, unlocking, emergency), `Modes` (time modes), `DayLimits` (overall daily limit), `UsageLog` (measured time, opens), `Sessions` (continuous use), `Focus`, `GuardLog` (when Čuvar was not running), `AppLabels` (app name) |
+| `rules` | `AppRule` (an app's rule, "stricter of two" merge), `BlockKind`, `BlockRules` (which block applies now), `CodeAttempts`, `DailyCode`, `DailySchedule`, `DayPlan` (an item's day for the "Today" line), `CodeRegimeMigration`, `DayLimit`, `DomainRules`, `ItemKey` ("app:" and "site:" keys), `LimitWarnings`, `OpensLimit`, `RuleMerge`, `SessionLimit`, `TrustedClock`, `UnlockCost`, `UnlockStreak`, `UnlockTimer`, `UsageCalendar`, `UsageTracker`, `ForegroundTime` (time per app from Android's events) |
 | `guard` | service parts: `BlockScreen` (showing and hiding the block, "back"), `AppKinds` (kind of foreground app: no rule, copy, WebAPK, exempt, settings), `UsageAccounting` (recording time, warnings before a limit), `GuardFacts` (rules from `Store` for `BlockRules`); other: `BlockOverlayContent`, `Clones`, `ErrorLog` (error log, pure and tested), `AndroidUsage` (time for statistics from Android's records, like Digital Wellbeing), `ForegroundApp`, `GuardDiagnostics` (reports errors to logcat and the on-phone log), `GuardOverlayWindow`, `LoadMeter`, `MusicOwner`, `PauseOverlayContent`, `SystemScreens` |
 | `web` | `BrowserWindows` (windows on screen, the browser's main window), `BrowserAddressState`, `BrowserMonitor`, `Browsers` (known browsers, address from text; pure), `Hosts`, `Links`, `WebAddress` |
 | `unlock` | `Jokes`, `NumberGame`, `NumberGameView`, `PinPad`, `QuickGame` (arrows, colors, odd one out, memory, sequence; pure), `QuickGameView`, `Quiz`, `QuizBank` |
@@ -75,7 +75,7 @@ com.cuvar.app            Components from AndroidManifest (activities, services)
 | You are adding... | Package |
 |---|---|
 | a new rule, time calculation, detection | `rules` (+ test), called from `Store`/`GuardService` |
-| a new stored setting | `data.Store` (through `enforce()`/`pendingChanges()` if it loosens) |
+| a new stored setting | `data.Store` (rules through `change()`) |
 | a new screen | an activity in `com.cuvar.app` (and in the manifest) or a dialog (`Sheet`) in `ui` |
 | a new way to unlock | `unlock` |
 | support for a new browser | `web.BrowserMonitor` |
@@ -95,11 +95,8 @@ store.dayLimits.dayLimit();  // overall daily limit
 store.usageLog.usedToday(k); // measured time
 ```
 
-App and site rules and the loosening mechanism (`change()`, `enforce()`,
-`pendingChanges()`, `cancelPending()`) live in `Store` itself, because they touch
-all parts. Every change to rule settings goes through `change()`: loosening can
-only be requested in the morning window (06:00–10:00) and takes effect at 06:00
-the next day (`ModeHolds`).
+App and site rules live in `Store` itself, because they touch all parts. Every change to
+rule settings goes through `change()` and applies at once.
 
 ## How `GuardService` is split
 

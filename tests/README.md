@@ -24,10 +24,9 @@ treba dodatno proveriti na telefonu:
    blokada i dalje važi. Kada roditelj ima vremenski limit, korišćenje poddomena
    troši i roditeljski limit.
 3. Bez globalne noćne blokade, izmeni neaktivan ponedeljni režim `00:00–01:00`
-   u `23:00–02:00`: do sledećih 06:00 važe oba perioda. Proveri čuvanje posle
-   ponovnog pokretanja i „Otkaži odložene promene“.
-4. Posle brisanja/povećanja pravila lista pokazuje sadašnje ograničenje i
-   posebno promenu od 06:00; obrisana stavka ostaje vidljiva dok blokada važi.
+   u `23:00–02:00`: odmah važi samo novi period, i posle ponovnog pokretanja.
+4. Posle brisanja ili povećanja pravila lista odmah pokazuje novo stanje; obrisana
+   stavka nestaje i blokada prestaje.
 5. Ostavi početni ekran otvoren preko 17:00, 22:00 i ponoći: šifra i datum se
    osvežavaju bez zatvaranja otvorenog dijaloga.
 6. Broj `2147483648`, negativan ili prazan unos ne sme sačuvati novo pravilo.
@@ -104,7 +103,7 @@ Provera na Android telefonu:
 
 Limit troši samo vreme u aplikacijama i na sajtovima koji imaju pravilo; mape, pozivi, poruke i ostalo bez pravila ga ne troše.
 
-Automatska provera pravila (strožiji limit odmah, blaži ili isključen tek od sutra, potrošen limit, upozorenje 15 min ranije, vreme pod pravilima bez aplikacija bez pravila):
+Automatska provera pravila (strožiji limit odmah, povećanje jednom dnevno, potrošen limit, upozorenje 15 min ranije, vreme pod pravilima bez aplikacija bez pravila):
 
 ```powershell
 javac -encoding UTF-8 -d .review/daylimit app/src/main/java/com/cuvar/app/rules/DayLimit.java tests/com/cuvar/app/DayLimitTest.java
@@ -115,9 +114,9 @@ Provera na telefonu:
 
 1. Koristi aplikaciju bez pravila (npr. mape) nekoliko minuta: na kartici Danas ukupno vreme raste, a red „Dnevni limit: … od …“ ostaje isti. Zatim koristi aplikaciju sa pravilom, pa sajt sa pravilom u pregledaču bez pravila: red raste za to vreme. Vreme na ekranu blokade se ne računa.
 2. U „Ukupni dnevni limit“ izaberi vrednost manju od vremena iz tog reda: zaključane i ograničene aplikacije i sajtovi odmah prikazuju „Dnevni limit je potrošen“, bez PIN-a, šifre i hitnog otključavanja. Aplikacije bez pravila, pozivi i poruke rade.
-3. Povećaj limit: dodaje se najviše 30 % (do 1 h), 20 % (2 h) ili 10 % (od 4 h), i drugi put istog dana dugme je sivo. Isključivanje piše da važi od sutra.
+3. Povećaj limit: dodaje se najviše 30 % (do 1 h), 20 % (2 h) ili 10 % (od 4 h), i drugi put istog dana dugme je sivo. Isključivanje važi odmah, i kad je limit potrošen.
 4. Postavi limit 15 min iznad vremena iz tog reda: stiže upozorenje (jednom dnevno).
-5. Posle ponoći (po pouzdanom vremenu) blokada nestaje, a zakazana vrednost važi.
+5. Posle ponoći (po pouzdanom vremenu) blokada nestaje.
 6. Nadogradnja sa verzije koja je brojala sve vreme na telefonu, na dan kad je limit potrošen uglavnom aplikacijama bez pravila: posle instalacije red pokazuje samo vreme aplikacija i sajtova sa pravilom, blokada nestaje i povećanje je opet moguće. Ako je i to vreme preko limita, blokada ostaje.
 
 # Broj otvaranja i dugme „Zatvori“
@@ -125,7 +124,7 @@ Provera na telefonu:
 1. U Aplikacijama izaberi aplikaciju i upiši „Najviše otvaranja dnevno“, npr. 2. Otvori je, izađi na početni ekran, otvori ponovo: radi. Treći put posle izlaska prikazuje „Otvaranja za danas su potrošena“, bez otključavanja do ponoći.
 2. Izlazak na kratko (deljenje, izbor slike, manje od 15 s) i povratak u istu aplikaciju ne troši novo otvaranje.
 3. Ekran blokade ima veliko narandžasto dugme „Zatvori“ (vodi na početni ekran), a od drugog pokušaja istog dana piše „Ovo ti je danas N. pokušaj.“
-4. Povećanje broja otvaranja ili brisanje važi tek sutra od 06:00, smanjenje odmah.
+4. Povećanje broja otvaranja ili brisanje važi odmah, i kad su otvaranja potrošena.
 
 # Rupe: podeljen ekran i Čuvar ugašen
 
@@ -160,7 +159,7 @@ Provera na telefonu:
 2. Koristi je bez prekida: posle 1 min stiže poruka „još minut u komadu“, a posle 2 min ekran „Vreme je za pauzu“ koji se ne otključava ni šifrom.
 3. Izlazak na početni ekran i povratak pre isteka pauze ne prekida komad ni pauzu.
 4. Posle 15 min pauze aplikacija se opet otvara i komad kreće od nule. Kartica Sada pokazuje koliko je pauze ostalo.
-5. Smanjenje ili brisanje ovog ograničenja važi tek sutra od 06:00 (kartica „Od sutra“).
+5. Brisanje ovog ograničenja važi odmah i prekida pauzu koja traje.
 
 ## Pregledač unutar aplikacije i kopije aplikacija
 
