@@ -43,7 +43,10 @@ Rules → "Apps, sites and modes" is the only screen for this:
 
 - **Modes**: each mode is one block (time, days, what it blocks). An app or site
   is added to or removed from a mode only inside that block. This is also where
-  "+ New mode" and the ready-made "Night lock" and "Work hours" live.
+  "+ New mode" and the ready-made "Night lock" (22:00–08:00, every day) and "Work
+  hours" (09:00–17:00, weekdays) live. Those two have a fixed time, days and name,
+  are always on and cannot be deleted (`rules/FixedPeriods`); you only pick apps and
+  sites. Other modes can be edited, turned off and deleted.
 - **All day**: lock, daily limit, number of opens and "max continuous use",
   regardless of modes. An app's card only shows which modes it is in.
   In the list an item shows only its own rules, and the red line "Now: ..." only
@@ -87,7 +90,7 @@ became looser.
 ### 3. Phone-wide rules
 
 - **Night**: at night only what is in the **"Night lock"** mode is locked (a
-  ready-made mode, 22:00–06:00, added on the Rules screen). Like every mode, it
+  ready-made mode, fixed 22:00–08:00, added on the Rules screen). Like every mode, it
   cannot be unlocked by anything. The general "Night block" that locked everything
   under a rule was removed on 11 Nov 2026 (it last applied that night until 06:00).
 - **Overall daily limit**: sum of time in items with their own rule (not those that

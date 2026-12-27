@@ -27,12 +27,19 @@ public final class DayPlan {
         public final int end;
         public final int kind;
         public final String rule;
+        /** When a block really ends: a mode may run past 06:00, where the rule day ends. */
+        public final int until;
 
         Segment(int start, int end, int kind, String rule) {
+            this(start, end, kind, rule, end);
+        }
+
+        Segment(int start, int end, int kind, String rule, int until) {
             this.start = start;
             this.end = end;
             this.kind = kind;
             this.rule = rule;
+            this.until = until;
         }
     }
 
@@ -61,10 +68,13 @@ public final class DayPlan {
             Segment s = null;
             if (o < DAY) {
                 int minute = (START + o) % DAY;
-                s = at(rules, locked, minute, START + o < DAY ? rulesDay : (rulesDay + 1) % 7);
+                s = at(rules, locked, minute, weekday(rulesDay, o));
                 if (s.kind == kind && same(s.rule, name)) continue;
             }
-            if (kind >= 0) out.add(new Segment((START + from) % DAY, (START + o) % DAY, kind, name));
+            if (kind >= 0) {
+                int until = o == DAY && kind == BLOCKED ? blockedUntil(rules, locked, rulesDay, name) : o;
+                out.add(new Segment((START + from) % DAY, (START + o) % DAY, kind, name, (START + until) % DAY));
+            }
             if (s != null) {
                 kind = s.kind;
                 name = s.rule;
@@ -72,6 +82,22 @@ public final class DayPlan {
             }
         }
         return out;
+    }
+
+    /** Weekday of the minute o minutes after 06:00 of day rulesDay. */
+    private static int weekday(int rulesDay, int o) {
+        return (rulesDay + (START + o) / DAY) % 7;
+    }
+
+    /** Offset where the mode blocking at the end of the rule day stops, at most a day later. */
+    private static int blockedUntil(List<DailySchedule.Rule> rules, boolean locked, int rulesDay, String name) {
+        int o = DAY;
+        while (o < 2 * DAY) {
+            Segment s = at(rules, locked, (START + o) % DAY, weekday(rulesDay, o));
+            if (s.kind != BLOCKED || !same(s.rule, name)) break;
+            o++;
+        }
+        return o;
     }
 
     private static boolean same(String a, String b) {
@@ -105,7 +131,7 @@ public final class DayPlan {
         int at = index(plan, minute);
         if (at < 0) return limitSpent ? "Sada: limit potrošen, do ponoći" : "Sada: slobodno";
         Segment s = plan.get(at);
-        if (s.kind == BLOCKED) return "Sada: blokira " + s.rule + " do " + DailySchedule.label(s.end);
+        if (s.kind == BLOCKED) return "Sada: blokira " + s.rule + " do " + DailySchedule.label(s.until);
         if (limitSpent) return "Sada: limit potrošen, do ponoći";
         if (s.kind == CODE) return "Sada: otvara se šifrom do " + DailySchedule.label(s.end);
         // The next part is searched cyclically: after the plan's end, from the start (03:00 -> 17:00 same day).

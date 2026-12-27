@@ -84,6 +84,30 @@ public final class DayPlanTest {
         eq(DayPlan.today(DayPlan.plan(Collections.singletonList(early), false, 4)),
                 "Danas: 06–00 slobodno · 00–05 blokira Rano · 05–06 slobodno", "Subota rano je deo petka");
 
+        // A block past 06:00 shows its real end; the „Danas“ line still ends at 06.
+        DailySchedule.Rule late = new DailySchedule.Rule("l", "Noć", true, 22 * 60, 8 * 60);
+        List<DayPlan.Segment> l = DayPlan.plan(Arrays.asList(work, late), true, 0);
+        eq(DayPlan.now(l, 23 * 60, false), "Sada: blokira Noć do 08:00", "Pre ponoći do 08");
+        eq(DayPlan.now(l, 5 * 60, false), "Sada: blokira Noć do 08:00", "Pred 06:00 do 08");
+        eq(DayPlan.now(l, 7 * 60, false), "Sada: blokira Noć do 08:00", "Posle 06:00 do 08");
+        eq(DayPlan.now(l, 6 * 60, false), "Sada: blokira Noć do 08:00", "Tačno 06:00");
+        eq(DayPlan.now(l, 8 * 60, false), "Sada: zaključano, šifra od 17:00", "Tačno 08:00: noć je gotova");
+        check(DayPlan.kindAt(l, 6 * 60) == DayPlan.BLOCKED && DayPlan.kindAt(l, 8 * 60) == DayPlan.LOCKED, "Granice 06:00 i 08:00");
+        eq(DayPlan.today(l), "Danas: 06–08 blokira Noć · 08–09 zaključano · 09–17 blokira Radno vreme"
+                + " · 17–22 otvara se šifrom · 22–06 blokira Noć", "Danas sa režimom do 08");
+        late.days = 1 << 6; // Sunday only: the weekday wraps to Monday
+        List<DayPlan.Segment> sun = DayPlan.plan(Collections.singletonList(late), false, 6);
+        eq(DayPlan.now(sun, 23 * 60, false), "Sada: blokira Noć do 08:00", "Samo nedelja uveče");
+        eq(DayPlan.now(sun, 3 * 60, false), "Sada: blokira Noć do 08:00", "Samo nedelja, posle ponoći");
+        List<DayPlan.Segment> mon = DayPlan.plan(Collections.singletonList(late), false, 0);
+        eq(DayPlan.now(mon, 7 * 60, false), "Sada: blokira Noć do 08:00", "Ponedeljak ujutru");
+        check(DayPlan.kindAt(mon, 23 * 60) == DayPlan.FREE, "Ponedeljak uveče slobodno");
+        // Another mode takes over at 06:00: the first one ends there.
+        DailySchedule.Rule till6 = new DailySchedule.Rule("t", "Do šest", true, 22 * 60, 6 * 60);
+        DailySchedule.Rule from6 = new DailySchedule.Rule("s", "Od šest", true, 6 * 60, 9 * 60);
+        eq(DayPlan.now(DayPlan.plan(Arrays.asList(till6, from6), false, 0), 5 * 60, false),
+                "Sada: blokira Do šest do 06:00", "Drugi režim od 06");
+
         check(DayPlan.rulesDay(5 * 60, 2) == 1, "Pre 06:00 je prethodni dan");
         check(DayPlan.rulesDay(6 * 60, 2) == 2, "Od 06:00 tekući dan");
         check(DayPlan.rulesDay(1, 0) == 6, "Ponedeljak rano je nedelja");

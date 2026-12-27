@@ -124,7 +124,7 @@ public final class BlockRulesTest {
         check(f.warnings.isEmpty(), "Bez upozorenja");
     }
 
-    /** The phone is never blocked by the daily limit, at night or by focus. */
+    /** The phone is never blocked: daily limit, night, focus, opens, pause, mode, lock or its own limit. */
     private static void exemptNeverBlocked() {
         Fake f = new Fake();
         f.guarded.add("com.dialer");
@@ -135,6 +135,41 @@ public final class BlockRulesTest {
         check(BlockRules.appOnly(f, "com.dialer", k -> false) == null, "Telefon u drugom prozoru");
         check(BlockRules.windows(f, Collections.singletonList(new BlockRules.Window("com.dialer", null, false, false)), k -> false).isEmpty(),
                 "Telefon bez fokus blokade u drugom prozoru");
+
+        // Each of its own blocks separately, then all together.
+        BlockRules.Front opens = new BlockRules.Front("com.dialer", null, false, false, true, false);
+        check(BlockRules.front(new Fake(), opens).isEmpty(), "Telefon: potrošena otvaranja");
+        Fake pause = new Fake();
+        pause.onBreak.add("com.dialer");
+        check(BlockRules.front(pause, app("com.dialer")).isEmpty(), "Telefon: pauza");
+        Fake mode = new Fake();
+        mode.activeRules.add(rule("r", "com.dialer"));
+        check(BlockRules.front(mode, app("com.dialer")).isEmpty(), "Telefon: režim");
+        Fake lock = new Fake();
+        lock.locked.add("com.dialer");
+        check(BlockRules.front(lock, app("com.dialer")).isEmpty(), "Telefon: zaključavanje");
+        Fake limit = new Fake();
+        limit.appLimits.put("com.dialer", 30);
+        limit.usedApps.put("com.dialer", 10 * 60000L);
+        check(BlockRules.front(limit, app("com.dialer")).isEmpty() && limit.warnings.isEmpty(), "Telefon: bez upozorenja");
+        limit.usedApps.put("com.dialer", 30 * 60000L);
+        check(BlockRules.front(limit, app("com.dialer")).isEmpty(), "Telefon: potrošen limit");
+        f.onBreak.add("com.dialer");
+        f.locked.add("com.dialer");
+        f.appLimits.put("com.dialer", 30);
+        f.usedApps.put("com.dialer", 30 * 60000L);
+        f.activeRules.add(rule("r", "com.dialer"));
+        check(BlockRules.front(f, opens).isEmpty(), "Telefon: sve odjednom");
+        check(BlockRules.appOnly(f, "com.dialer", k -> false) == null, "Telefon u drugom prozoru: sve odjednom");
+
+        // A site open in an exempt app and an address that can't be seen still block.
+        Fake site = new Fake();
+        site.siteLimits.put("youtube.com", 0);
+        site.hasSiteRules = true;
+        check(only(BlockRules.front(site, browser("com.dialer", "youtube.com")), BlockKind.SITE, "site:youtube.com", true),
+                "Sajt u izuzetoj aplikaciji");
+        check(kinds(BlockRules.front(site, new BlockRules.Front("com.dialer", null, true, true, false, false)))
+                .equals(Collections.singletonList(BlockKind.INAPP)), "Nevidljiva adresa u izuzetoj aplikaciji");
     }
 
     /** Order: daily limit, night, focus, opens, pause, mode, then lock. */

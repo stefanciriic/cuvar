@@ -52,6 +52,9 @@ Accessibility service: tracks what is open, measures time, shows the block).
   06:00–10:00 window and the wait until the next day were removed on 27 Dec 2026 at
   Stefan's request; do not bring them back without agreement. Rule changes go through
   `Store.change()` (it clears the rule cache).
+- "Radno vreme" (work hours, 09–17, Mon–Fri) and "Noćno zaključavanje" (night lock, 22–08,
+  every day) have a fixed time, days and name, are always on and cannot be deleted
+  (`rules/FixedPeriods`, at Stefan's request, 27 Dec 2026).
 - Spent limit, night, mode, focus, open count and pause are "hard" blocks
   (`GuardService.hard`): not even the code unlocks them.
 - Time only from `store.now()` / `store.day()`, never `System.currentTimeMillis()`.

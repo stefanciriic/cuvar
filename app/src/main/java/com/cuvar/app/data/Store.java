@@ -80,9 +80,9 @@ public final class Store {
         usageLog.dropSiteHistory();
         modes.migrateSchedule();
         modes.loadSchedules();
-        modes.workEveryDay();
         usageLog.prune();
         migrateCodeRegimes();
+        modes.fixPeriods(); // after the code migration: it turns fixed modes on, and an enabled mode with a code would lock its items all day
         migrateRemovals();
         dropScheduled();
         dayLimits.countOnlyGuarded(c);

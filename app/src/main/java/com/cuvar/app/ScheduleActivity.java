@@ -2,6 +2,7 @@ package com.cuvar.app;
 
 import com.cuvar.app.data.AppLabels;
 import com.cuvar.app.rules.DailySchedule;
+import com.cuvar.app.rules.FixedPeriods;
 import com.cuvar.app.ui.Charts;
 import com.cuvar.app.ui.AppPicker;
 import com.cuvar.app.ui.CheckRow;
@@ -84,12 +85,13 @@ public class ScheduleActivity extends SubActivity {
         boolean work = !store.modes.hasWorkSchedule(), night = !store.modes.hasNightSchedule();
         if (work || night) {
             content.addView(Ui.section(this, "Gotovi režimi"), Ui.fill(this, 26));
+            empty("Gotov režim, kad se doda, ne može da se isključi ni obriše.");
             if (work) {
-                content.addView(presetCard("Radno vreme", "09:00–17:00 · svakog dana",
+                content.addView(presetCard("Radno vreme", "09:00–17:00 · radnim danima",
                         () -> open(store.modes.addWorkSchedule().id)), Ui.fill(this, 10));
             }
             if (night) {
-                content.addView(presetCard("Noćno zaključavanje", "22:00–06:00 · svakog dana",
+                content.addView(presetCard("Noćno zaključavanje", "22:00–08:00 · svakog dana",
                         () -> open(store.modes.addNightSchedule().id)), Ui.fill(this, 10));
             }
         }
@@ -150,24 +152,32 @@ public class ScheduleActivity extends SubActivity {
             finish();
             return;
         }
-        page(rule.name, "Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah.");
+        boolean fixed = FixedPeriods.fixed(rule.name);
+        page(rule.name, fixed ? "Dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah."
+                : "Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah.");
         boolean active = store.modes.scheduleActive(id);
         if (active) {
             content.addView(Ui.text(this, "Režim je sada aktivan.", 14, Ui.ACCENT, true), Ui.fill(this, 12));
         }
-        CheckRow enabled = new CheckRow(this, null, "Režim je uključen", "Blokira u izabranom periodu i danima");
-        enabled.setChecked(rule.enabled);
-        enabled.setListener(checked -> {
-            DailySchedule.Rule now = store.modes.schedule(id);
-            if (now != null) store.modes.setSchedule(id, now.name, checked, now.start, now.end);
-            render();
-        });
-        content.addView(enabled, Ui.fill(this, 12));
+        if (!fixed) {
+            CheckRow enabled = new CheckRow(this, null, "Režim je uključen", "Blokira u izabranom periodu i danima");
+            enabled.setChecked(rule.enabled);
+            enabled.setListener(checked -> {
+                DailySchedule.Rule now = store.modes.schedule(id);
+                if (now != null) store.modes.setSchedule(id, now.name, checked, now.start, now.end);
+                render();
+            });
+            content.addView(enabled, Ui.fill(this, 12));
+        }
         LinearLayout settings = Ui.group(this);
-        Ui.groupRow(this, settings, "Naziv", rule.name, Safe.click("scheduleName", v -> editName(rule)));
-        Ui.groupRow(this, settings, "Period", rule.label(), Safe.click("scheduleTime", v -> editTime(rule)));
-        Ui.groupRow(this, settings, "Dani", rule.daysLabel(), Safe.click("scheduleDays", v -> editDays(rule)));
+        Ui.groupRow(this, settings, "Naziv", rule.name, fixed ? null : Safe.click("scheduleName", v -> editName(rule)));
+        Ui.groupRow(this, settings, "Period", rule.label(), fixed ? null : Safe.click("scheduleTime", v -> editTime(rule)));
+        Ui.groupRow(this, settings, "Dani", rule.daysLabel(), fixed ? null : Safe.click("scheduleDays", v -> editDays(rule)));
         content.addView(settings, Ui.fill(this, 10));
+        if (fixed) {
+            content.addView(Ui.text(this, "Ovaj režim je uvek uključen i ne može da se obriše. Vreme i dani su fiksni.", 13, Ui.MUTED, false),
+                    Ui.fill(this, 10));
+        }
         content.addView(Ui.text(this, "Po vremenu telefona; pomeranje sata ne skraćuje režim. Period može da prelazi ponoć i tada pripada danu u kome počinje. Blokada traje do kraja perioda.", 13, Ui.MUTED, false), Ui.fill(this, 10));
         content.addView(Ui.text(this, "Režim blokira samo u svom periodu. Da aplikacija bude zaključana i ostatak dana, "
                 + "uključi joj „Zaključaj“ na ekranu Pravila.", 13, Ui.MUTED, false), Ui.fill(this, 8));
@@ -200,6 +210,7 @@ public class ScheduleActivity extends SubActivity {
         content.addView(siteBox, Ui.fill(this, 10));
         empty("Blokada sajta obuhvata i poddomene. Radi u podržanim pregledačima; za ostale dodaj ceo pregledač u režim.");
 
+        if (fixed) return; // a fixed mode can't be deleted
         TextView delete = Ui.text(this, "Obriši režim", 16, Ui.ACCENT, true);
         delete.setGravity(android.view.Gravity.CENTER);
         delete.setMinHeight(Ui.dp(this, 52));
@@ -346,6 +357,10 @@ public class ScheduleActivity extends SubActivity {
                         return false;
                     }
                     DailySchedule.Rule now = store.modes.schedule(id);
+                    if (now != null && FixedPeriods.refused(now.name, value)) {
+                        name.setError(Ui.cyr("Ovaj naziv je rezervisan za gotov režim"));
+                        return false;
+                    }
                     if (now != null) store.modes.setSchedule(id, value, now.enabled, now.start, now.end);
                     render();
                     return true;

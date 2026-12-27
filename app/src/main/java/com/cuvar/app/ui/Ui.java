@@ -476,6 +476,7 @@ public final class Ui {
         return box;
     }
 
+    /** One row of a group; without onClick it only shows the value (no arrow, not tappable). */
     public static void groupRow(android.content.Context c, LinearLayout group, String title, String sub, View.OnClickListener onClick) {
         if (group.getChildCount() > 0) {
             View line = new View(c);
@@ -485,15 +486,17 @@ public final class Ui {
             group.addView(line, lp);
         }
         LinearLayout row = Ui.row(c);
-        row.setBackground(Ui.pressable(Ui.CARD, Ui.SOFT, 0));
+        if (onClick != null) row.setBackground(Ui.pressable(Ui.CARD, Ui.SOFT, 0));
         int p = Ui.dp(c, 16);
         row.setPadding(Ui.dp(c, 18), p, p, p);
         LinearLayout texts = Ui.column(c);
         texts.addView(Ui.text(c, title, 16, Ui.INK, true));
         texts.addView(Ui.text(c, sub, 13, Ui.MUTED, false), Ui.fill(c, 2));
         row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(Ui.text(c, "›", 24, Ui.ACCENT, false), Ui.wrap(c, 12));
-        row.setOnClickListener(onClick);
+        if (onClick != null) {
+            row.addView(Ui.text(c, "›", 24, Ui.ACCENT, false), Ui.wrap(c, 12));
+            row.setOnClickListener(onClick);
+        }
         group.addView(row, Ui.fill(c, 0));
     }
 }

@@ -2,6 +2,7 @@ package com.cuvar.app.data;
 
 import com.cuvar.app.rules.ItemKey;
 import com.cuvar.app.rules.DailySchedule;
+import com.cuvar.app.rules.FixedPeriods;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -142,56 +143,53 @@ public final class Modes {
         }
     }
 
-    /** Ready-made night mode: enabled, no unlocking, the user picks the apps. */
-    public static final String NIGHT_NAME = "Noćno zaključavanje";
+    /** Ready-made modes with a fixed period and days (FixedPeriods); the user picks the apps and sites. */
+    public static final String NIGHT_NAME = FixedPeriods.NIGHT_NAME;
+    public static final String WORK_NAME = FixedPeriods.WORK_NAME;
 
     public DailySchedule.Rule addNightSchedule() {
-        synchronized (store) {
-            DailySchedule.Rule r = new DailySchedule.Rule(newScheduleId(), NIGHT_NAME, true, 22 * 60, 6 * 60);
-            schedules.add(r);
-            saveSchedules();
-            return copy(r);
-        }
+        return addFixed(NIGHT_NAME);
+    }
+
+    public DailySchedule.Rule addWorkSchedule() {
+        return addFixed(WORK_NAME);
     }
 
     public boolean hasNightSchedule() {
-        synchronized (store) {
-            for (DailySchedule.Rule r : schedules) if (r.name.equals(NIGHT_NAME)) return true;
-            return false;
-        }
+        return named(NIGHT_NAME) != null;
     }
 
-    /** Ready-made work hours: every day 09:00–17:00, no unlocking; doesn't block outside the period. */
-    public static final String WORK_NAME = "Radno vreme";
+    public boolean hasWorkSchedule() {
+        return named(WORK_NAME) != null;
+    }
 
-    public DailySchedule.Rule addWorkSchedule() {
+    /** The existing one if already there (e.g. a double tap), so there are no duplicates. */
+    private DailySchedule.Rule addFixed(String name) {
         synchronized (store) {
-            DailySchedule.Rule r = new DailySchedule.Rule(newScheduleId(), WORK_NAME, true, 9 * 60, 17 * 60);
-            schedules.add(r);
-            saveSchedules();
+            DailySchedule.Rule r = named(name);
+            if (r == null) {
+                r = FixedPeriods.create(newScheduleId(), name);
+                schedules.add(r);
+                saveSchedules();
+            }
             return copy(r);
         }
     }
 
-    /** Once: existing work hours with only weekdays apply on weekends too (adds days, no weakening). */
-    void workEveryDay() {
-        if (store.sp.getBoolean("workEveryDay", false)) return;
-        boolean changed = false;
-        for (DailySchedule.Rule r : schedules) {
-            if (r.name.equals(WORK_NAME) && r.days == DailySchedule.WORK_DAYS) {
-                r.days = DailySchedule.ALL_DAYS;
-                changed = true;
-            }
+    private DailySchedule.Rule named(String name) {
+        synchronized (store) {
+            for (DailySchedule.Rule r : schedules) if (r.name.equals(name)) return r;
+            return null;
         }
-        if (changed) saveSchedules();
-        store.sp.edit().putBoolean("workEveryDay", true).apply();
     }
 
-    public boolean hasWorkSchedule() {
-        synchronized (store) {
-            for (DailySchedule.Rule r : schedules) if (r.name.equals(WORK_NAME)) return true;
-            return false;
-        }
+    /** On load: once takes over existing modes under the reserved names, then always turns them on with the fixed periods. */
+    void fixPeriods() {
+        boolean first = !store.sp.getBoolean("fixedPeriods", false);
+        boolean changed = first && FixedPeriods.adopt(schedules);
+        changed |= FixedPeriods.apply(schedules);
+        if (changed) saveSchedules();
+        if (first) store.sp.edit().putBoolean("fixedPeriods", true).remove("workEveryDay").apply();
     }
 
     public DailySchedule.Rule addSchedule() {
@@ -226,11 +224,11 @@ public final class Modes {
         store.sp.edit().putString("schedules", schedulesJson()).apply();
     }
 
-    /** Deletes a mode, at once even while it is running. */
+    /** Deletes a mode, at once even while it is running; a fixed one (FixedPeriods) stays. */
     public void removeSchedule(String id) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return;
+            if (r == null || FixedPeriods.fixed(r.name)) return;
             store.change(() -> {
                 schedules.remove(r);
                 writeSchedules();
@@ -238,12 +236,13 @@ public final class Modes {
         }
     }
 
+    /** A fixed mode (FixedPeriods) does not change: always on, with its name and period. */
     public void setSchedule(String id, String name, boolean enabled, int start, int end) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return;
+            if (r == null || FixedPeriods.fixed(r.name)) return;
             store.change(() -> {
-                r.name = name;
+                r.name = FixedPeriods.rename(r.name, name);
                 r.enabled = enabled;
                 r.start = start;
                 r.end = end;
@@ -255,7 +254,7 @@ public final class Modes {
     public void setScheduleDays(String id, int days) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return;
+            if (r == null || FixedPeriods.fixed(r.name)) return;
             store.change(() -> {
                 r.days = days;
                 writeSchedules();

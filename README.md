@@ -38,7 +38,10 @@ Pravila → "Aplikacije, sajtovi i režimi" je jedini ekran za ovo:
 
 - **Režimi**: svaki režim je jedan blok (vreme, dani, šta blokira). Aplikacija ili
   sajt se u režim dodaje i iz njega skida samo u tom bloku. Tu su i "+ Novi
-  režim" i gotovi "Noćno zaključavanje" i "Radno vreme".
+  režim" i gotovi "Noćno zaključavanje" (22:00–08:00, svakog dana) i "Radno vreme"
+  (09:00–17:00, radnim danima). Ta dva imaju fiksno vreme, dane i naziv,
+  uvek su uključena i ne mogu da se obrišu (`rules/FixedPeriods`); biraš samo aplikacije
+  i sajtove. Ostale menjaš, isključuješ i brišeš kako hoćeš.
 - **Ceo dan**: zaključavanje, dnevni limit, broj otvaranja i "najduže u komadu",
   bez obzira na režime. Kartica aplikacije samo pokazuje u kojim je režimima.
   U listi stavka pokazuje samo svoja pravila, a crveni red "Sada: ..." samo kad je
@@ -80,7 +83,7 @@ pri prvom pokretanju nove verzije svaka stavka takvog uključenog režima dobija
 ### 3. Pravila za ceo telefon
 
 - **Noć**: noću je zaključano samo ono što je u režimu **"Noćno zaključavanje"**
-  (gotov režim, 22:00–06:00, dodaje se na ekranu Pravila). Kao svaki režim, ne
+  (gotov režim, fiksno 22:00–08:00, dodaje se na ekranu Pravila). Kao svaki režim, ne
   otključava se ničim. Opšta "Noćna blokada" koja je zaključavala sve iz pravila
   ukinuta je 11. 11. 2026 (poslednji put je važila te noći do 06:00).
 - **Ukupni dnevni limit**: zbir vremena u stavkama sa sopstvenim pravilom (ne

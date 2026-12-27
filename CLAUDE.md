@@ -46,6 +46,8 @@ sajtu, dnevni limiti, noćni blok, dnevna šifra 17–22, pitalice. Glavna logik
 - Svaka izmena pravila, i pooštravanje i popuštanje, važi odmah i u bilo koje doba. Prozor
   06:00–10:00 i čekanje do sutra su uklonjeni 27. 12. 2026 na Stefanov zahtev; ne vraćaj ih
   bez dogovora. Izmene pravila idu kroz `Store.change()` (čisti keš pravila).
+- "Radno vreme" (09–17, pon–pet) i "Noćno zaključavanje" (22–08, svi dani) imaju fiksno
+  vreme, dane i naziv, uvek su uključeni i ne mogu da se obrišu (`rules/FixedPeriods`, na Stefanov zahtev 27. 12. 2026).
 - Potrošen limit, noć, režim, fokus, broj otvaranja i pauza su "tvrde" blokade
   (`GuardService.hard`): ne otključavaju se ni šifrom.
 - Vreme samo iz `store.now()` / `store.day()`, nikad `System.currentTimeMillis()`.

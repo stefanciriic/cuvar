@@ -103,12 +103,14 @@ public class RulesActivity extends SubActivity {
         TextView newRule = Ui.button(this, "+ Novi režim", false);
         newRule.setOnClickListener(Safe.click("newRule", v -> openRule(store.modes.addSchedule().id)));
         content.addView(newRule, Ui.fill(this, 10));
-        if (!store.modes.hasNightSchedule()) {
-            TextView night = Ui.button(this, "+ Noćno zaključavanje (22:00–06:00)", false);
+        boolean addNight = !store.modes.hasNightSchedule(), addWork = !store.modes.hasWorkSchedule();
+        if (addNight || addWork) empty("Gotov režim, kad se doda, ne može da se isključi ni obriše.");
+        if (addNight) {
+            TextView night = Ui.button(this, "+ Noćno zaključavanje (22:00–08:00)", false);
             night.setOnClickListener(Safe.click("nightRule", v -> openRule(store.modes.addNightSchedule().id)));
             content.addView(night, Ui.fill(this, 8));
         }
-        if (!store.modes.hasWorkSchedule()) {
+        if (addWork) {
             TextView work = Ui.button(this, "+ Radno vreme (09:00–17:00)", false);
             work.setOnClickListener(Safe.click("workRule", v -> openRule(store.modes.addWorkSchedule().id)));
             content.addView(work, Ui.fill(this, 8));

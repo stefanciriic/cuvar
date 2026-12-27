@@ -114,15 +114,16 @@ public final class BlockRules {
         }
         Block focus = focus(f, pkg, web ? s.host : null);
         if (focus != null) out.add(focus);
-        if (s.opensBlocked) out.add(new Block(appKey, BlockKind.OPENS, null, false));
-        if (f.onBreak(pkg)) out.add(new Block(appKey, BlockKind.BREAK, null, false));
-        DailySchedule.Rule rule = f.scheduleApp(pkg);
+        // An exempt app gets none of its own blocks (as in appOnly); the site open in it still counts.
+        if (s.opensBlocked && !exempt) out.add(new Block(appKey, BlockKind.OPENS, null, false));
+        if (!exempt && f.onBreak(pkg)) out.add(new Block(appKey, BlockKind.BREAK, null, false));
+        DailySchedule.Rule rule = exempt ? null : f.scheduleApp(pkg);
         if (rule != null) out.add(new Block(appKey, BlockKind.SCHEDULE, rule, false));
         DailySchedule.Rule siteRule = web ? f.scheduleSite(s.host) : null;
         if (siteRule != null) {
             out.add(new Block(ItemKey.site(DailySchedule.matchDomain(s.host, siteRule.sites)), BlockKind.SCHEDULE, siteRule, false));
         }
-        if (rule == null) {
+        if (rule == null && !exempt) {
             int limit = f.appLimit(pkg);
             boolean timeUp = limit > 0 && f.usedApp(pkg) >= limit * 60000L;
             if (limit > 0 && !timeUp) f.warnApp(pkg, limit, f.usedApp(pkg));
