@@ -160,30 +160,35 @@ public class RulesActivity extends SubActivity {
             List<Line> day = alertOnly(dayLines(rules, has, store.siteLimitNow(dom) == 0, spent, clock));
             group = addRow(group, dom, null, siteChips(dom), day, v -> editSite(dom));
         }
-        empty("Tapni režim da mu menjaš vreme i stavke, a aplikaciju ili sajt da mu menjaš zaključavanje i limit.");
+        empty("Tapni režim, aplikaciju ili sajt da ih menjaš.");
     }
 
     private void openRule(String id) {
         startActivity(new Intent(this, ScheduleActivity.class).putExtra("id", id));
     }
 
-    /** Mode card: name and time, then what it blocks. */
+    /** Mode card: name and time, then what it blocks; small for a disabled mode with no items. */
     private View regimeCard(DailySchedule.Rule r, PackageManager pm) {
         LinearLayout card = Ui.column(this);
         card.setBackground(Ui.pressable(Ui.CARD, Ui.SOFT, Ui.dp(this, 18)));
-        int p = Ui.dp(this, 16);
-        card.setPadding(p, p, p, p);
+        boolean unused = !r.enabled && r.apps.isEmpty() && r.sites.isEmpty();
+        int p = Ui.dp(this, 16), pv = unused ? Ui.dp(this, 12) : p;
+        card.setPadding(p, pv, p, pv);
+        card.setOnClickListener(Safe.click("regimeCard", v -> openRule(r.id)));
         LinearLayout top = Ui.row(this);
-        TextView name = Ui.text(this, r.name, 17, Ui.INK, true);
+        TextView name = Ui.text(this, r.name, 17, unused ? Ui.MUTED : Ui.INK, true);
         top.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(Ui.text(this, shortTime(r), 15, Ui.ACCENT, true), Ui.wrap(this, 8));
         card.addView(top);
+        if (unused) {
+            card.addView(Ui.text(this, "Isključen · još ništa ne blokira", 13, Ui.MUTED, false), Ui.fill(this, 4));
+            return card;
+        }
         if (!r.enabled) card.addView(Ui.text(this, "Isključen", 13, Ui.MUTED, false), Ui.fill(this, 4));
         List<String> blocked = new ArrayList<>(items(r.enabled ? r : null, pm, null));
         blocked.sort(String::compareToIgnoreCase);
         String items = blocked.isEmpty() ? "Još ništa ne blokira" : android.text.TextUtils.join(", ", blocked);
         card.addView(Ui.text(this, items, 14, Ui.MUTED, false), Ui.fill(this, 6));
-        card.setOnClickListener(Safe.click("regimeCard", v -> openRule(r.id)));
         TextView add = Ui.text(this, "+ Dodaj aplikaciju ili sajt", 14, Ui.ACCENT, true);
         add.setPadding(0, Ui.dp(this, 10), 0, 0);
         add.setOnClickListener(Safe.click("regimeAdd", v -> openRule(r.id)));

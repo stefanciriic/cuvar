@@ -421,7 +421,6 @@ Režimi	Modes
 Nema uključenih režima. Napravi ih u Vremenskim režimima.	No modes are on. Create them in Time modes.
 Ostatak dana	Rest of the day
 Van režima ništa nije zaključano ni ograničeno.	Outside modes nothing is locked or limited.
-Tapni režim da mu menjaš vreme i stavke, a aplikaciju ili sajt da mu menjaš zaključavanje i limit.	Tap a mode to change its time and items, or an app or site to change its lock and limit.
 Još ništa ne blokira	Nothing blocked yet
 Posle perioda ostaje zaključano, otvara se šifrom	Stays locked after the period, opens with the code
 🔒 šifrom	🔒 code
@@ -458,7 +457,6 @@ Radno vreme	Work hours
 09:00–17:00 · svakog dana · posle toga dnevnom šifrom	09:00–17:00 · every day · after that with the daily code
 Noćno zaključavanje	Night lock
 22:30–06:00 · svakog dana	22:30–06:00 · every day
-Po vremenu telefona; pomeranje sata ne skraćuje režim. Period može da prelazi ponoć. Ako je aplikacija ili sajt u više uključenih režima, blokada važi kad god je bilo koji od njih aktivan.	By phone time; changing the clock doesn't shorten a mode. A period can cross midnight. If an app or site is in several active modes, the block applies whenever any of them is running.
 Traje sada	Running now
 Uključen	On
  · dnevna šifra	 · daily code
@@ -469,7 +467,6 @@ Blokira u izabranom periodu i danima	Blocks in the chosen period and days
 Naziv: 	Name: 
 Period: 	Period: 
 Dani: 	Days: 
-Po vremenu telefona; pomeranje sata ne skraćuje režim. Period može da prelazi ponoć i tada pripada danu u kome počinje. Blokada traje do kraja perioda.	By phone time; changing the clock doesn't shorten a mode. A period can cross midnight and then belongs to the day it starts. The block lasts until the end of the period.
 Van perioda traži dnevnu šifru	Needs the daily code outside the period
 Aplikacije i sajtovi ovog režima su i van perioda zaključani i otvaraju se samo dnevnom šifrom, od 17:00 do 22:00. Šifra se vidi na početnom ekranu Čuvara.	This mode's apps and sites stay locked outside the period too and open only with the daily code, from 17:00 to 22:00. The code is shown on Čuvar's main screen.
 Dodaj / izaberi aplikacije	Add / choose apps
@@ -478,7 +475,6 @@ Još nema aplikacija u režimu.	No apps in this mode yet.
 Web sajtovi	Websites
 Dodaj sajt	Add site
 Još nema sajtova u režimu.	No sites in this mode yet.
-Blokada sajta obuhvata i poddomene. Radi u podržanim pregledačima; za ostale dodaj ceo pregledač u režim.	Blocking a site covers its subdomains too. It works in supported browsers; for others add the whole browser to the mode.
 Brisanje	Delete
 Obriši režim	Delete mode
 Obriši režim „	Delete mode “
@@ -748,8 +744,6 @@ Sada: zaključano, šifra od 	Now: locked, code from
 Sada: zaključano do sutra	Now: locked until tomorrow
 Sada: slobodno do 	Now: free until 
 Režim blokira samo u svom vremenu. Ispod „Ceo dan“ je ono što važi i van režima.	A mode blocks only during its time. Under “All day” is what applies outside modes too.
-Režim blokira samo u svom periodu. Da aplikacija bude zaključana i ostatak dana, 	A mode blocks only during its period. To keep an app locked for the rest of the day too, 
-uključi joj „Zaključaj“ na ekranu Pravila.	turn on “Lock” for it on the Rules screen.
 09:00–17:00 · radnim danima	09:00–17:00 · on weekdays
 Naziv	Name
 Period	Period
@@ -773,10 +767,14 @@ ili dok ne skineš pravilo.	or until you remove the rule.
 4. Svaka izmena, stroža ili blaža, važi odmah.\n	4. Every change, stricter or looser, applies right away.\n
 Vreme u njoj ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Time in it doesn't use the total limit and it isn't locked when the limit runs out; other rules still apply
 Vreme na njemu ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Time on it doesn't use the total limit and it isn't locked when that runs out; other rules still apply
-Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah.	Choose the period and days and add the apps and sites to block then. Every change applies right away.
 Čuvar je zaštićen od isključivanja. Zaštita se gasi u Čuvaru.	Čuvar is protected from being turned off. The protection is turned off in Čuvar.
 tamo ne možeš da isključiš. Prvo isključi zaštitu u Čuvaru, 	you can't turn it off there. First turn off the protection in Čuvar, 
-Dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah.	Add the apps and sites to block then. Every change applies right away.
 Ovaj režim je uvek uključen i ne može da se obriše. Vreme i dani su fiksni.	This mode is always on and can't be deleted. Its time and days are fixed.
 Ovaj naziv je rezervisan za gotov režim	This name is reserved for a ready-made mode
 Gotov režim, kad se doda, ne može da se isključi ni obriše.	A ready-made mode, once added, can't be turned off or deleted.
+Isključen · još ništa ne blokira	Off · nothing blocked yet
+Period preko ponoći pripada danu u kome počinje.	A period that crosses midnight belongs to the day it starts.
+Za blokadu i van ovog perioda uključi „Zaključaj“ na ekranu Pravila.	To block outside this period too, turn on “Lock” on the Rules screen.
+Radi u podržanim pregledačima; za ostale dodaj ceo pregledač u režim.	It works in supported browsers; for others add the whole browser to the mode.
+Tapni režim, aplikaciju ili sajt da ih menjaš.	Tap a mode, app or site to change it.
+Ako je aplikacija ili sajt u više režima, blokada važi kad god je bilo koji od njih aktivan.	If an app or site is in several modes, the block applies whenever any of them is running.

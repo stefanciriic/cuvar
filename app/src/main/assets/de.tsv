@@ -421,7 +421,6 @@ Režimi	Modi
 Nema uključenih režima. Napravi ih u Vremenskim režimima.	Keine Modi sind an. Erstelle sie unter „Zeitmodi“.
 Ostatak dana	Rest des Tages
 Van režima ništa nije zaključano ni ograničeno.	Außerhalb von Modi ist nichts gesperrt oder limitiert.
-Tapni režim da mu menjaš vreme i stavke, a aplikaciju ili sajt da mu menjaš zaključavanje i limit.	Tippe auf einen Modus, um seine Zeit und Einträge zu ändern, oder auf eine App oder Website, um ihre Sperre und ihr Limit zu ändern.
 Još ništa ne blokira	Noch nichts gesperrt
 Posle perioda ostaje zaključano, otvara se šifrom	Bleibt nach dem Zeitraum gesperrt, öffnet sich mit dem Code
 🔒 šifrom	🔒 Code
@@ -458,7 +457,6 @@ Radno vreme	Arbeitszeit
 09:00–17:00 · svakog dana · posle toga dnevnom šifrom	09:00–17:00 · jeden Tag · danach mit dem Tagescode
 Noćno zaključavanje	Nachtsperre
 22:30–06:00 · svakog dana	22:30–06:00 · jeden Tag
-Po vremenu telefona; pomeranje sata ne skraćuje režim. Period može da prelazi ponoć. Ako je aplikacija ili sajt u više uključenih režima, blokada važi kad god je bilo koji od njih aktivan.	Nach der Uhrzeit des Handys; die Uhr zu verstellen verkürzt keinen Modus. Ein Zeitraum kann über Mitternacht gehen. Ist eine App oder Website in mehreren aktiven Modi, gilt die Sperre, wann immer einer davon läuft.
 Traje sada	Läuft gerade
 Uključen	An
  · dnevna šifra	 · Tagescode
@@ -469,7 +467,6 @@ Blokira u izabranom periodu i danima	Sperrt im gewählten Zeitraum und an den ge
 Naziv: 	Name: 
 Period: 	Zeitraum: 
 Dani: 	Tage: 
-Po vremenu telefona; pomeranje sata ne skraćuje režim. Period može da prelazi ponoć i tada pripada danu u kome počinje. Blokada traje do kraja perioda.	Nach der Uhrzeit des Handys; die Uhr zu verstellen verkürzt keinen Modus. Ein Zeitraum kann über Mitternacht gehen und gehört dann zu dem Tag, an dem er beginnt. Die Sperre dauert bis zum Ende des Zeitraums.
 Van perioda traži dnevnu šifru	Außerhalb des Zeitraums Tagescode nötig
 Aplikacije i sajtovi ovog režima su i van perioda zaključani i otvaraju se samo dnevnom šifrom, od 17:00 do 22:00. Šifra se vidi na početnom ekranu Čuvara.	Die Apps und Websites dieses Modus bleiben auch außerhalb des Zeitraums gesperrt und öffnen sich nur mit dem Tagescode, von 17:00 bis 22:00. Der Code wird auf dem Hauptbildschirm von Čuvar angezeigt.
 Dodaj / izaberi aplikacije	Apps hinzufügen / wählen
@@ -478,7 +475,6 @@ Još nema aplikacija u režimu.	Noch keine Apps in diesem Modus.
 Web sajtovi	Websites
 Dodaj sajt	Website hinzufügen
 Još nema sajtova u režimu.	Noch keine Websites in diesem Modus.
-Blokada sajta obuhvata i poddomene. Radi u podržanim pregledačima; za ostale dodaj ceo pregledač u režim.	Das Sperren einer Website umfasst auch ihre Subdomains. Es funktioniert in unterstützten Browsern; für andere füge den ganzen Browser zum Modus hinzu.
 Brisanje	Löschen
 Obriši režim	Modus löschen
 Obriši režim „	Modus „
@@ -747,8 +743,6 @@ Sada: zaključano, šifra od 	Jetzt: gesperrt, Code ab
 Sada: zaključano do sutra	Jetzt: gesperrt bis morgen
 Sada: slobodno do 	Jetzt: frei bis 
 Režim blokira samo u svom vremenu. Ispod „Ceo dan“ je ono što važi i van režima.	Ein Modus sperrt nur während seiner Zeit. Unter „Ganzer Tag“ steht, was auch außerhalb von Modi gilt.
-Režim blokira samo u svom periodu. Da aplikacija bude zaključana i ostatak dana, 	Ein Modus sperrt nur während seines Zeitraums. Damit eine App auch den Rest des Tages gesperrt bleibt, 
-uključi joj „Zaključaj“ na ekranu Pravila.	schalte auf dem Bildschirm „Regeln“ „Sperren“ für sie ein.
 09:00–17:00 · radnim danima	09:00–17:00 · an Werktagen
 Naziv	Name
 Period	Zeitraum
@@ -772,10 +766,14 @@ ili dok ne skineš pravilo.	oder bis du die Regel entfernst.
 4. Svaka izmena, stroža ili blaža, važi odmah.\n	4. Jede Änderung, strenger oder lockerer, gilt sofort.\n
 Vreme u njoj ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Zeit darin zählt nicht zum Gesamtlimit, und sie wird nicht gesperrt, wenn es aufgebraucht ist; andere Regeln gelten weiter
 Vreme na njemu ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Zeit darauf zählt nicht zum Gesamtlimit, und sie wird nicht gesperrt, wenn es aufgebraucht ist; andere Regeln gelten weiter
-Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah.	Wähle Zeitraum und Tage und füge die Apps und Websites hinzu, die dann gesperrt werden. Jede Änderung gilt sofort.
 Čuvar je zaštićen od isključivanja. Zaštita se gasi u Čuvaru.	Čuvar ist gegen Ausschalten geschützt. Der Schutz wird in Čuvar ausgeschaltet.
 tamo ne možeš da isključiš. Prvo isključi zaštitu u Čuvaru, 	kannst du sie dort nicht ausschalten. Schalte zuerst den Schutz in Čuvar aus, 
-Dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah.	Füge die Apps und Websites hinzu, die dann gesperrt werden. Jede Änderung gilt sofort.
 Ovaj režim je uvek uključen i ne može da se obriše. Vreme i dani su fiksni.	Dieser Modus ist immer an und kann nicht gelöscht werden. Zeit und Tage sind fest.
 Ovaj naziv je rezervisan za gotov režim	Dieser Name ist für einen fertigen Modus reserviert
 Gotov režim, kad se doda, ne može da se isključi ni obriše.	Ein fertiger Modus kann nach dem Hinzufügen weder ausgeschaltet noch gelöscht werden.
+Isključen · još ništa ne blokira	Aus · noch nichts gesperrt
+Period preko ponoći pripada danu u kome počinje.	Ein Zeitraum über Mitternacht gehört zu dem Tag, an dem er beginnt.
+Za blokadu i van ovog perioda uključi „Zaključaj“ na ekranu Pravila.	Für eine Sperre auch außerhalb dieses Zeitraums schalte auf dem Bildschirm „Regeln“ „Sperren“ ein.
+Radi u podržanim pregledačima; za ostale dodaj ceo pregledač u režim.	Es funktioniert in unterstützten Browsern; für andere füge den ganzen Browser zum Modus hinzu.
+Tapni režim, aplikaciju ili sajt da ih menjaš.	Tippe auf einen Modus, eine App oder eine Website, um Änderungen vorzunehmen.
+Ako je aplikacija ili sajt u više režima, blokada važi kad god je bilo koji od njih aktivan.	Ist eine App oder Website in mehreren Modi, gilt die Sperre, wann immer einer davon läuft.

@@ -95,7 +95,7 @@ public class ScheduleActivity extends SubActivity {
                         () -> open(store.modes.addNightSchedule().id)), Ui.fill(this, 10));
             }
         }
-        content.addView(Ui.text(this, "Po vremenu telefona; pomeranje sata ne skraćuje režim. Period može da prelazi ponoć. Ako je aplikacija ili sajt u više uključenih režima, blokada važi kad god je bilo koji od njih aktivan.",
+        content.addView(Ui.text(this, "Ako je aplikacija ili sajt u više režima, blokada važi kad god je bilo koji od njih aktivan.",
                 13, Ui.MUTED, false), Ui.fill(this, 24));
     }
 
@@ -153,8 +153,7 @@ public class ScheduleActivity extends SubActivity {
             return;
         }
         boolean fixed = FixedPeriods.fixed(rule.name);
-        page(rule.name, fixed ? "Dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah."
-                : "Izaberi period i dane i dodaj aplikacije i sajtove koji će tada biti blokirani. Svaka izmena važi odmah.");
+        page(rule.name, "Svaka izmena važi odmah.");
         boolean active = store.modes.scheduleActive(id);
         if (active) {
             content.addView(Ui.text(this, "Režim je sada aktivan.", 14, Ui.ACCENT, true), Ui.fill(this, 12));
@@ -177,10 +176,12 @@ public class ScheduleActivity extends SubActivity {
         if (fixed) {
             content.addView(Ui.text(this, "Ovaj režim je uvek uključen i ne može da se obriše. Vreme i dani su fiksni.", 13, Ui.MUTED, false),
                     Ui.fill(this, 10));
+        } else {
+            content.addView(Ui.text(this, "Period preko ponoći pripada danu u kome počinje.", 13, Ui.MUTED, false),
+                    Ui.fill(this, 10));
         }
-        content.addView(Ui.text(this, "Po vremenu telefona; pomeranje sata ne skraćuje režim. Period može da prelazi ponoć i tada pripada danu u kome počinje. Blokada traje do kraja perioda.", 13, Ui.MUTED, false), Ui.fill(this, 10));
-        content.addView(Ui.text(this, "Režim blokira samo u svom periodu. Da aplikacija bude zaključana i ostatak dana, "
-                + "uključi joj „Zaključaj“ na ekranu Pravila.", 13, Ui.MUTED, false), Ui.fill(this, 8));
+        content.addView(Ui.text(this, "Za blokadu i van ovog perioda uključi „Zaključaj“ na ekranu Pravila.", 13, Ui.MUTED, false),
+                Ui.fill(this, 8));
 
         android.content.pm.PackageManager pm = getPackageManager();
         List<String[]> apps = new ArrayList<>();
@@ -208,10 +209,10 @@ public class ScheduleActivity extends SubActivity {
         }
         addRow(siteBox, "+  Dodaj sajt", this::addSite);
         content.addView(siteBox, Ui.fill(this, 10));
-        empty("Blokada sajta obuhvata i poddomene. Radi u podržanim pregledačima; za ostale dodaj ceo pregledač u režim.");
+        empty("Radi u podržanim pregledačima; za ostale dodaj ceo pregledač u režim.");
 
         if (fixed) return; // a fixed mode can't be deleted
-        TextView delete = Ui.text(this, "Obriši režim", 16, Ui.ACCENT, true);
+        TextView delete = Ui.text(this, "Obriši režim", 16, Ui.DANGER, true);
         delete.setGravity(android.view.Gravity.CENTER);
         delete.setMinHeight(Ui.dp(this, 52));
         delete.setBackground(Ui.pressable(Ui.CARD, Ui.SOFT, Ui.dp(this, 18)));
@@ -264,7 +265,7 @@ public class ScheduleActivity extends SubActivity {
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tp.leftMargin = Ui.dp(this, 12);
         row.addView(texts, tp);
-        TextView action = Ui.text(this, "Ukloni", 13, Ui.MUTED, true);
+        TextView action = Ui.text(this, "Ukloni", 13, Ui.INK, true);
         action.setGravity(android.view.Gravity.CENTER);
         action.setMinHeight(Ui.dp(this, 36));
         int h = Ui.dp(this, 14);

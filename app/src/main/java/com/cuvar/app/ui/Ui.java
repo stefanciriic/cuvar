@@ -36,6 +36,7 @@ public final class Ui {
     public static int SOFT;
     public static int SOFT_DOWN;
     public static int LINE;
+    public static int DANGER; // text of a destructive action, on CARD
     public static boolean dark;
 
     static {
@@ -70,6 +71,7 @@ public final class Ui {
             SOFT = 0xFF2A303D;
             SOFT_DOWN = 0xFF3A4252;
             LINE = 0xFF2E3442;
+            DANGER = 0xFFFF6B6B;
         } else {
             BG = 0xFFF3EFE7;
             CARD = 0xFFFFFFFF;
@@ -80,6 +82,7 @@ public final class Ui {
             SOFT = 0xFFE9E3D6;
             SOFT_DOWN = 0xFFD9D1C0;
             LINE = 0xFFE5E0D5;
+            DANGER = 0xFFC62828;
         }
     }
 
