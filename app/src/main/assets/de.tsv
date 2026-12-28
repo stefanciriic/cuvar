@@ -763,7 +763,7 @@ Uključivanje i isključivanje važe odmah.	Ein- und Ausschalten gelten sofort.
 Svaka izmena važi odmah.	Jede Änderung gilt sofort.
  dobije pravilo, zaključava se dok blokada traje 	 eine Regel bekommt, bleibt es gesperrt, solange die Sperre dauert 
 ili dok ne skineš pravilo.	oder bis du die Regel entfernst.
-4. Svaka izmena, stroža ili blaža, važi odmah.\n	4. Jede Änderung, strenger oder lockerer, gilt sofort.\n
+4. Svaka izmena, stroža ili blaža, važi odmah, osim uklanjanja iz režima „Radno vreme“ i „Noćno zaključavanje“ dok traju.\n	4. Jede Änderung, strenger oder lockerer, gilt sofort, außer dem Entfernen aus den Modi „Arbeitszeit“ und „Nachtsperre“, solange sie laufen.\n
 Vreme u njoj ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Zeit darin zählt nicht zum Gesamtlimit, und sie wird nicht gesperrt, wenn es aufgebraucht ist; andere Regeln gelten weiter
 Vreme na njemu ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Zeit darauf zählt nicht zum Gesamtlimit, und sie wird nicht gesperrt, wenn es aufgebraucht ist; andere Regeln gelten weiter
 Čuvar je zaštićen od isključivanja. Zaštita se gasi u Čuvaru.	Čuvar ist gegen Ausschalten geschützt. Der Schutz wird in Čuvar ausgeschaltet.
@@ -777,3 +777,6 @@ Za blokadu i van ovog perioda uključi „Zaključaj“ na ekranu Pravila.	Für 
 Radi u podržanim pregledačima; za ostale dodaj ceo pregledač u režim.	Es funktioniert in unterstützten Browsern; für andere füge den ganzen Browser zum Modus hinzu.
 Tapni režim, aplikaciju ili sajt da ih menjaš.	Tippe auf einen Modus, eine App oder eine Website, um Änderungen vorzunehmen.
 Ako je aplikacija ili sajt u više režima, blokada važi kad god je bilo koji od njih aktivan.	Ist eine App oder Website in mehreren Modi, gilt die Sperre, wann immer einer davon läuft.
+Dok period traje, aplikacije i sajtovi ne mogu da se uklone.	Solange der Zeitraum läuft, können Apps und Websites nicht entfernt werden.
+Ostaje u režimu koji sada traje. Posle perioda ukloni iz režima.	Bleibt im Modus, der gerade läuft. Nach dem Zeitraum aus dem Modus entfernen.
+Sajt ne može da se menja dok traje režim koji ga blokira.	Die Website kann nicht geändert werden, solange ein Modus läuft, der sie sperrt.

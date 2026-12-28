@@ -3,6 +3,7 @@ package com.cuvar.app;
 import com.cuvar.app.rules.CodeRegimeMigration;
 import com.cuvar.app.rules.DailySchedule;
 import com.cuvar.app.rules.FixedPeriods;
+import com.cuvar.app.web.Links;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -132,7 +133,50 @@ public final class FixedPeriodsTest {
         check(FixedPeriods.refused("Posao", NIGHT) && !FixedPeriods.refused("Posao", "Noć"), "refused");
         check(!FixedPeriods.refused("radno vreme", "radno vreme"), "an unchanged name passes");
         check(FixedPeriods.fixed(WORK) && FixedPeriods.fixed(NIGHT) && !FixedPeriods.fixed("radno vreme"), "fixed");
+        locks();
         System.out.println("FixedPeriodsTest OK (" + checks + ")");
+    }
+
+    /** While a fixed period runs, nothing can be removed from the mode. */
+    private static void locks() {
+        final int mon = 0, fri = 4, sat = 5, noon = 12 * 60;
+        String app = "com.google.android.youtube", settings = "com.android.settings";
+        DailySchedule.Rule work = FixedPeriods.create("w", WORK), night = FixedPeriods.create("n", NIGHT);
+        check(FixedPeriods.locked(work, 9 * 60, mon) && FixedPeriods.locked(work, 17 * 60 - 1, fri), "work runs");
+        check(!FixedPeriods.locked(work, 9 * 60 - 1, mon) && !FixedPeriods.locked(work, 17 * 60, mon), "work edges");
+        check(!FixedPeriods.locked(work, noon, sat), "no weekend");
+        check(FixedPeriods.locked(night, 22 * 60, sat) && FixedPeriods.locked(night, 8 * 60 - 1, mon), "night runs");
+        check(!FixedPeriods.locked(night, 8 * 60, mon) && !FixedPeriods.locked(night, 22 * 60 - 1, mon), "night edges");
+        DailySchedule.Rule own = rule("Posao", true, 9, 17);
+        check(!FixedPeriods.locked(own, noon, mon) && FixedPeriods.removable(own, app, noon, mon), "an ordinary mode is not locked");
+        check(!FixedPeriods.removable(work, app, noon, mon) && FixedPeriods.removable(work, app, noon, sat), "app");
+        check(FixedPeriods.removable(work, settings, noon, mon), "settings can always be removed");
+
+        // Splitting or changing an app's site.
+        List<String> linked = pairs(Links.pair(app, "youtube.com")), none = pairs();
+        work.apps.add(app);
+        check(loosens(work, linked, none, noon, mon), "split: the site is lost");
+        check(!loosens(work, linked, none, noon, sat) && !loosens(work, linked, none, 17 * 60, mon), "not running");
+        check(loosens(work, linked, pairs(Links.pair(app, "x.com")), noon, mon), "another site");
+        check(loosens(work, linked, pairs(Links.pair(app, "m.youtube.com")), noon, mon), "narrower site");
+        check(!loosens(work, pairs(Links.pair(app, "m.youtube.com")), linked, noon, mon), "wider site");
+        check(!loosens(work, none, linked, noon, mon), "linking adds");
+        work.sites.add("youtube.com");
+        check(!loosens(work, linked, none, noon, mon), "both chosen: nothing lost");
+        work.apps.clear();
+        check(loosens(work, linked, none, noon, mon), "split: the app is lost");
+        check(!loosens(work, pairs(Links.pair(settings, "youtube.com")), none, noon, mon), "settings may be lost");
+        own.apps.add(app);
+        check(!loosens(own, linked, none, noon, mon), "an ordinary mode may lose items");
+        check(FixedPeriods.loosens(list(work), list(), noon, mon), "a missing mode");
+    }
+
+    private static boolean loosens(DailySchedule.Rule r, List<String> before, List<String> after, int minute, int day) {
+        return FixedPeriods.loosens(Links.expand(list(r), before), Links.expand(list(r), after), minute, day);
+    }
+
+    private static List<String> pairs(String... all) {
+        return Arrays.asList(all);
     }
 
     private static DailySchedule.Rule rule(String name, boolean enabled, int from, int to) {

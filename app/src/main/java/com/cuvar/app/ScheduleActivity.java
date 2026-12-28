@@ -31,6 +31,7 @@ import java.util.Set;
  */
 public class ScheduleActivity extends SubActivity {
     private static final String EXTRA_ID = "id";
+    private static final String LOCKED = "Dok period traje, aplikacije i sajtovi ne mogu da se uklone.";
 
     private LinearLayout content;
     private ScrollView scroll;
@@ -153,7 +154,9 @@ public class ScheduleActivity extends SubActivity {
             return;
         }
         boolean fixed = FixedPeriods.fixed(rule.name);
-        page(rule.name, "Svaka izmena važi odmah.");
+        int[] clock = store.modes.minuteAndDay();
+        boolean locked = FixedPeriods.locked(rule, clock[0], clock[1]);
+        page(rule.name, locked ? LOCKED : "Svaka izmena važi odmah.");
         boolean active = store.modes.scheduleActive(id);
         if (active) {
             content.addView(Ui.text(this, "Režim je sada aktivan.", 14, Ui.ACCENT, true), Ui.fill(this, 12));
@@ -192,8 +195,8 @@ public class ScheduleActivity extends SubActivity {
         if (apps.isEmpty()) note(appBox, "Još nema aplikacija u režimu.");
         for (String[] x : apps) {
             String pkg = x[0];
-            itemRow(appBox, appIcon(pm, pkg, x[1]), x[1],
-                    () -> { store.modes.setScheduleApp(id, pkg, false); render(); });
+            itemRow(appBox, appIcon(pm, pkg, x[1]), x[1], !FixedPeriods.removable(rule, pkg, clock[0], clock[1]) ? null
+                    : () -> removed(store.modes.setScheduleApp(id, pkg, false)));
         }
         addRow(appBox, "+  Dodaj aplikacije", () -> chooseApps(rule));
         content.addView(appBox, Ui.fill(this, 10));
@@ -204,8 +207,8 @@ public class ScheduleActivity extends SubActivity {
         LinearLayout siteBox = Ui.group(this);
         if (sites.isEmpty()) note(siteBox, "Još nema sajtova u režimu.");
         for (String domain : sites) {
-            itemRow(siteBox, letterIcon(domain), domain,
-                    () -> { store.modes.setScheduleSite(id, domain, false); render(); });
+            itemRow(siteBox, letterIcon(domain), domain, locked ? null
+                    : () -> removed(store.modes.setScheduleSite(id, domain, false)));
         }
         addRow(siteBox, "+  Dodaj sajt", this::addSite);
         content.addView(siteBox, Ui.fill(this, 10));
@@ -228,6 +231,12 @@ public class ScheduleActivity extends SubActivity {
         content.addView(delete, Ui.fill(this, 28));
     }
 
+    /** After removing: says why if it was refused (e.g. the period started while the screen was open). */
+    private void removed(boolean ok) {
+        if (!ok) Ui.toast(this, LOCKED);
+        render();
+    }
+
     /** List title with the number of items. */
     private void heading(String title, int n) {
         LinearLayout row = Ui.row(this);
@@ -247,7 +256,7 @@ public class ScheduleActivity extends SubActivity {
 
     /**
      * Item row: icon, name and a small button. The whole row is not tappable, so nothing is removed by
-     * accident.
+     * accident. Without the button when remove is null.
      */
     private void itemRow(LinearLayout group, View icon, String name, Runnable remove) {
         divider(group);
@@ -265,6 +274,8 @@ public class ScheduleActivity extends SubActivity {
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tp.leftMargin = Ui.dp(this, 12);
         row.addView(texts, tp);
+        group.addView(row, Ui.fill(this, 0));
+        if (remove == null) return;
         TextView action = Ui.text(this, "Ukloni", 13, Ui.INK, true);
         action.setGravity(android.view.Gravity.CENTER);
         action.setMinHeight(Ui.dp(this, 36));
@@ -273,7 +284,6 @@ public class ScheduleActivity extends SubActivity {
         action.setBackground(Ui.pressable(Ui.SOFT, Ui.SOFT_DOWN, Ui.dp(this, 18)));
         action.setOnClickListener(Safe.click("scheduleItem", v -> remove.run()));
         row.addView(action, Ui.wrap(this, 10));
-        group.addView(row, Ui.fill(this, 0));
     }
 
     /** The row for adding at the bottom of the list, in the accent color. */
@@ -428,27 +438,33 @@ public class ScheduleActivity extends SubActivity {
             });
         }
 
+        int[] now = store.modes.minuteAndDay();
+        String note = FixedPeriods.locked(rule, now[0], now[1]) ? " " + LOCKED : "";
         new Sheet(this, "Aplikacije u režimu „" + rule.name + "“")
-                .message("Izabrane aplikacije biće blokirane " + rule.daysLabel() + " u periodu " + rule.label() + ".")
+                .message("Izabrane aplikacije biće blokirane " + rule.daysLabel() + " u periodu " + rule.label() + "." + note)
                 .view(box)
                 .secondary("Otkaži", null)
                 .primary("Sačuvaj", () -> {
                     DailySchedule.Rule current = store.modes.schedule(id);
+                    boolean ok = true;
                     if (current != null) {
                         for (AppPicker.App it : items) {
                             boolean want = selected.contains(it.pkg);
-                            if (want != current.apps.contains(it.pkg)) store.modes.setScheduleApp(id, it.pkg, want);
+                            if (want != current.apps.contains(it.pkg)) ok &= store.modes.setScheduleApp(id, it.pkg, want);
                         }
                     }
-                    render();
+                    removed(ok);
                     return true;
                 }).show();
     }
 
     private void addSite() {
         EditText address = Sheet.input(this, "npr. youtube.com", false);
+        DailySchedule.Rule rule = store.modes.schedule(id);
+        int[] now = store.modes.minuteAndDay();
+        String note = rule != null && FixedPeriods.locked(rule, now[0], now[1]) ? " " + LOCKED : "";
         new Sheet(this, "Dodaj sajt u režim")
-                .message("Blokada obuhvata i poddomene, npr. m.youtube.com.")
+                .message("Blokada obuhvata i poddomene, npr. m.youtube.com." + note)
                 .view(address)
                 .secondary("Otkaži", null)
                 .primary("Dodaj", () -> {

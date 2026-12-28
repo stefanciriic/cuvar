@@ -7,11 +7,14 @@ import java.util.Locale;
 /**
  * The two ready-made modes with a fixed name, period and days: „Radno vreme“ (09:00–17:00, Monday to
  * Friday) and „Noćno zaključavanje“ (22:00–08:00, every day). They are always on and can't be deleted;
- * only apps and sites are chosen.
+ * only apps and sites are chosen. While the period runs, apps and sites can be added but not removed.
  */
 public final class FixedPeriods {
     public static final String WORK_NAME = "Radno vreme";
     public static final String NIGHT_NAME = "Noćno zaključavanje";
+
+    /** Can always be removed from a mode: the way out for network and other phone settings. */
+    private static final String SETTINGS = "com.android.settings";
 
     private static final Period[] ALL = {
             new Period(WORK_NAME, 9 * 60, 17 * 60, DailySchedule.WORK_DAYS),
@@ -41,6 +44,32 @@ public final class FixedPeriods {
     /** Whether the mode with this exact name has a fixed period. */
     public static boolean fixed(String name) {
         for (Period p : ALL) if (p.name.equals(name)) return true;
+        return false;
+    }
+
+    /** Whether this fixed mode is running, so its apps and sites can't be removed. */
+    public static boolean locked(DailySchedule.Rule r, int minute, int day) {
+        return fixed(r.name) && r.active(minute, day);
+    }
+
+    /** Whether the app may be removed from the mode now; phone settings always may. */
+    public static boolean removable(DailySchedule.Rule r, String pkg, int minute, int day) {
+        return SETTINGS.equals(pkg) || !locked(r, minute, day);
+    }
+
+    /**
+     * Whether a running fixed mode would lose an app or stop covering a site. Both lists are with linked
+     * items (Links.expand), because an app and its site are one item.
+     */
+    public static boolean loosens(List<DailySchedule.Rule> before, List<DailySchedule.Rule> after, int minute, int day) {
+        for (DailySchedule.Rule old : before) {
+            if (!locked(old, minute, day)) continue;
+            DailySchedule.Rule now = null;
+            for (DailySchedule.Rule r : after) if (r.id.equals(old.id)) now = r;
+            if (now == null) return true;
+            for (String pkg : old.apps) if (!SETTINGS.equals(pkg) && !now.apps.contains(pkg)) return true;
+            for (String site : old.sites) if (DailySchedule.matchDomain(site, now.sites) == null) return true;
+        }
         return false;
     }
 

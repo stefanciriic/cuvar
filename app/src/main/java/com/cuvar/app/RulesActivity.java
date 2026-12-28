@@ -66,7 +66,7 @@ public class RulesActivity extends SubActivity {
                 "1. Režim blokira samo u svom periodu i tada ne može da se otključa.\n"
                 + "2. Van režima važi samo ono što je podešeno pod „Ceo dan“: zaključano se otvara dnevnom šifrom (17:00 do 22:00), a potrošen limit se ne otvara do ponoći.\n"
                 + "3. Ukupni dnevni limit broji samo vreme u stavkama sa pravilom pod „Ceo dan“ (zaključaj, limit, otvaranja...), ne u onima koje su samo u režimu; kad se potroši, zaključava ih do ponoći.\n"
-                + "4. Svaka izmena, stroža ili blaža, važi odmah.\n"
+                + "4. Svaka izmena, stroža ili blaža, važi odmah, osim uklanjanja iz režima „Radno vreme“ i „Noćno zaključavanje“ dok traju.\n"
                 + "5. Noću je zaključano samo ono što je u režimu „Noćno zaključavanje“.\n"
                 + "6. Ručni Fokus je zaseban: dok traje, dozvoljene su samo izabrane aplikacije i sajtovi.\n"
                 + "7. Kod svake stavke pod „Ceo dan“ piše šta važi sada i ceo današnji dan, od 06:00 do 06:00.")
@@ -389,8 +389,9 @@ public class RulesActivity extends SubActivity {
         return rows;
     }
 
-    private void removedToast() {
-        Ui.toast(this, "Uklonjeno iz pravila.");
+    /** kept: a running fixed mode (FixedPeriods) still has the item. */
+    private void removedToast(boolean kept) {
+        Ui.toast(this, kept ? "Ostaje u režimu koji sada traje. Posle perioda ukloni iz režima." : "Uklonjeno iz pravila.");
     }
 
     private void saveRules(List<DailySchedule.Rule> rules, List<CheckRow> rows, String key, boolean site) {
@@ -481,10 +482,14 @@ public class RulesActivity extends SubActivity {
                         if (dayFree.isChecked()) Ui.toast(this, label + " je odmah van ukupnog limita");
                     }
                     saveGuarding(pkg, label, adding, ownRule, () -> {
-                        if (!java.util.Objects.equals(wantSite, dom)) store.setLink(pkg, wantSite);
+                        boolean sameSite = java.util.Objects.equals(wantSite, dom);
+                        if (!sameSite && !store.setLink(pkg, wantSite)) {
+                            Ui.toast(this, "Sajt ne može da se menja dok traje režim koji ga blokira.");
+                            sameSite = true; // the old site stays linked
+                        }
                         saveRules(rules, rows, pkg, false);
                         // An unchecked mode removes the site too, if it was in it.
-                        if (dom != null && dom.equals(wantSite)) {
+                        if (dom != null && sameSite) {
                             for (int i = 0; i < rules.size(); i++) {
                                 if (rows.get(i).isChecked()) continue;
                                 for (String x : rules.get(i).sites) {
@@ -497,7 +502,7 @@ public class RulesActivity extends SubActivity {
                             store.setApp(pkg, wantLock, wantLimit, wantOpens, wantSession);
                         }
                         // The site's own rule follows the app, so the Sites screen shows the same.
-                        if (dom != null && dom.equals(wantSite)) {
+                        if (dom != null && sameSite) {
                             for (String x : siteRules) {
                                 if (wantLock) store.setSite(x, 0);
                                 else if (wantLimit > 0) store.setSite(x, wantLimit);
@@ -512,8 +517,7 @@ public class RulesActivity extends SubActivity {
             sheet.danger("Ukloni iz pravila", () -> {
                 Set<String> doms = new HashSet<>(siteRules);
                 for (DailySchedule.Rule r : rules) for (String x : r.sites) if (dom != null && Links.covers(dom, x)) doms.add(x);
-                store.removeFromRules(pkg, doms);
-                removedToast();
+                removedToast(store.removeFromRules(pkg, doms));
                 render();
                 return true;
             });
@@ -600,8 +604,7 @@ public class RulesActivity extends SubActivity {
                 });
         if (current >= 0 || !in.isEmpty()) {
             sheet.danger("Ukloni iz pravila", () -> {
-                store.removeFromRules(null, java.util.Collections.singleton(domain));
-                removedToast();
+                removedToast(store.removeFromRules(null, java.util.Collections.singleton(domain)));
                 render();
                 return true;
             });

@@ -46,7 +46,8 @@ Rules → "Apps, sites and modes" is the only screen for this:
   "+ New mode" and the ready-made "Night lock" (22:00–08:00, every day) and "Work
   hours" (09:00–17:00, weekdays) live. Those two have a fixed time, days and name,
   are always on and cannot be deleted (`rules/FixedPeriods`); you only pick apps and
-  sites. Other modes can be edited, turned off and deleted.
+  sites. While their period runs you can add items but not remove them (except the phone's
+  settings). Other modes can be edited, turned off and deleted.
 - **All day**: lock, daily limit, number of opens and "max continuous use",
   regardless of modes. An app's card only shows which modes it is in.
   In the list an item shows only its own rules, and the red line "Now: ..." only
@@ -137,8 +138,9 @@ block that applies is shown; unlocking one item does not unlock others.
 
 A stricter and a looser rule apply as soon as you save them, at any hour: a larger limit,
 a removed lock, a site removed from the list, a mode turned off, deleted or shortened, an
-item removed from a mode (even while it is running), protection or the overall daily limit
-turned off, an exemption from the overall limit, an app–site pair split. The earlier rule
+item removed from a mode (even while it is running, except "Work hours" and "Night lock"), protection or the overall daily limit
+turned off, an exemption from the overall limit, an app–site pair split (unless one of those two
+modes would lose an item that way while running). The earlier rule
 (loosening only 06:00–10:00, effective at 06:00 the next day) was removed on 27 Dec 2026;
 requests that were waiting then apply on the first start of the new version.
 
@@ -148,7 +150,9 @@ limit off and on again with a higher value.
 
 ### 7. "Remove from rules"
 
-Removes an app or site from all rules and modes at once.
+Removes an app or site from all rules and modes at once. "Work hours" and "Night lock"
+keep it while their period runs; the message then says so, and you remove it from that mode
+once the period ends.
 
 ### 8. Days and clocks
 

@@ -54,7 +54,9 @@ Accessibility service: tracks what is open, measures time, shows the block).
   `Store.change()` (it clears the rule cache).
 - "Radno vreme" (work hours, 09–17, Mon–Fri) and "Noćno zaključavanje" (night lock, 22–08,
   every day) have a fixed time, days and name, are always on and cannot be deleted
-  (`rules/FixedPeriods`, at Stefan's request, 27 Dec 2026).
+  (`rules/FixedPeriods`, at Stefan's request, 27 Dec 2026). While their period runs, apps and
+  sites can't be removed from them, not even by splitting a pair (except
+  `com.android.settings`, the way out); adding always works (same request and date).
 - Spent limit, night, mode, focus, open count and pause are "hard" blocks
   (`GuardService.hard`): not even the code unlocks them.
 - Time only from `store.now()` / `store.day()`, never `System.currentTimeMillis()`.

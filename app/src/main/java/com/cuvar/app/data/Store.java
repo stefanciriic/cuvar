@@ -6,6 +6,7 @@ import com.cuvar.app.rules.ItemKey;
 import com.cuvar.app.rules.DailyCode;
 import com.cuvar.app.rules.DayLimit;
 import com.cuvar.app.rules.DailySchedule;
+import com.cuvar.app.rules.FixedPeriods;
 import com.cuvar.app.rules.DomainRules;
 import com.cuvar.app.rules.RuleMerge;
 import com.cuvar.app.rules.UsageCalendar;
@@ -350,16 +351,34 @@ public final class Store {
     }
 
     /**
-     * „Ukloni iz pravila“: removes the app and sites from all rules and modes, at once.
+     * „Ukloni iz pravila“: removes the app and sites from all rules and modes, at once. A running fixed
+     * mode (FixedPeriods) keeps them; returns whether anything was kept.
      */
-    public synchronized void removeFromRules(String pkg, java.util.Collection<String> domains) {
-        change(() -> removeItems(pkg, domains));
+    public synchronized boolean removeFromRules(String pkg, java.util.Collection<String> domains) {
+        int[] now = modes.minuteAndDay();
+        Set<String> lockedIds = new HashSet<>();
+        boolean kept = false;
+        for (DailySchedule.Rule r : modes.schedules) {
+            if (!FixedPeriods.locked(r, now[0], now[1])) continue;
+            lockedIds.add(r.id);
+            kept |= pkg != null && r.apps.contains(pkg) && !FixedPeriods.removable(r, pkg, now[0], now[1]);
+            kept |= !Collections.disjoint(r.sites, domains);
+        }
+        change(() -> {
+            for (DailySchedule.Rule r : modes.schedules) {
+                if (pkg != null && FixedPeriods.removable(r, pkg, now[0], now[1])) r.apps.remove(pkg);
+            }
+            removeItems(pkg, domains, lockedIds);
+        });
+        return kept;
     }
 
-    private void removeItems(String pkg, Collection<String> domains) {
+    /** Modes in keepIds stay as they are. */
+    private void removeItems(String pkg, Collection<String> domains, Set<String> keepIds) {
         if (pkg != null) apps.remove(pkg);
         for (String d : domains) sites.remove(d);
         for (DailySchedule.Rule r : modes.schedules) {
+            if (keepIds.contains(r.id)) continue;
             if (pkg != null) r.apps.remove(pkg);
             r.sites.removeAll(domains);
         }
@@ -381,7 +400,7 @@ public final class Store {
             }
             String pkg = o.optString("pkg", "");
             if (!pkg.isEmpty() || !doms.isEmpty()) {
-                change(() -> removeItems(pkg.isEmpty() ? null : pkg, doms));
+                change(() -> removeItems(pkg.isEmpty() ? null : pkg, doms, Collections.emptySet()));
             }
         }
         if (sp.contains("removals")) sp.edit().remove("removals").apply();
@@ -705,8 +724,16 @@ public final class Store {
         return DayLimit.budget(dayLimits.baseDayLimit());
     }
 
-    /** Linking (or splitting, domain == null) applies at once. */
-    public synchronized void setLink(String pkg, String domain) {
+    /**
+     * Linking (or splitting, domain == null) applies at once. Refused (false) if a running fixed mode
+     * (FixedPeriods) would lose an app or site that way.
+     */
+    public synchronized boolean setLink(String pkg, String domain) {
+        List<String> pairs = linkPairs();
+        pairs.removeIf(p -> Links.pkgOf(p).equals(pkg));
+        if (domain != null && !domain.isEmpty()) pairs.add(Links.pair(pkg, domain));
+        int[] now = modes.minuteAndDay();
+        if (FixedPeriods.loosens(enforced(), Links.expand(modes.schedules, pairs), now[0], now[1])) return false;
         change(() -> {
             try {
                 links.put(pkg, domain == null ? "" : domain);
@@ -715,6 +742,7 @@ public final class Store {
             }
             sp.edit().putString("links", links.toString()).apply();
         });
+        return true;
     }
 
     // ---------- Saving ----------

@@ -262,25 +262,33 @@ public final class Modes {
         }
     }
 
-    public void setScheduleApp(String id, String pkg, boolean selected) {
+    /** Adding always works; removing from a running fixed mode (FixedPeriods) is refused: returns false. */
+    public boolean setScheduleApp(String id, String pkg, boolean selected) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return;
+            if (r == null) return true;
+            int[] now = minuteAndDay();
+            if (!selected && r.apps.contains(pkg) && !FixedPeriods.removable(r, pkg, now[0], now[1])) return false;
             store.change(() -> {
                 if (selected) r.apps.add(pkg); else r.apps.remove(pkg);
                 writeSchedules();
             });
+            return true;
         }
     }
 
-    public void setScheduleSite(String id, String domain, boolean selected) {
+    /** Like setScheduleApp. */
+    public boolean setScheduleSite(String id, String domain, boolean selected) {
         synchronized (store) {
             DailySchedule.Rule r = rule(id);
-            if (r == null) return;
+            if (r == null) return true;
+            int[] now = minuteAndDay();
+            if (!selected && r.sites.contains(domain) && FixedPeriods.locked(r, now[0], now[1])) return false;
             store.change(() -> {
                 if (selected) r.sites.add(domain); else r.sites.remove(domain);
                 writeSchedules();
             });
+            return true;
         }
     }
 

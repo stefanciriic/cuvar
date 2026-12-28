@@ -48,6 +48,8 @@ sajtu, dnevni limiti, noćni blok, dnevna šifra 17–22, pitalice. Glavna logik
   bez dogovora. Izmene pravila idu kroz `Store.change()` (čisti keš pravila).
 - "Radno vreme" (09–17, pon–pet) i "Noćno zaključavanje" (22–08, svi dani) imaju fiksno
   vreme, dane i naziv, uvek su uključeni i ne mogu da se obrišu (`rules/FixedPeriods`, na Stefanov zahtev 27. 12. 2026).
+  Dok im period traje, aplikacije i sajtovi ne mogu da se uklone iz njih, ni razdvajanjem
+  para (osim `com.android.settings`, izlaz); dodavanje uvek radi (isti zahtev i datum).
 - Potrošen limit, noć, režim, fokus, broj otvaranja i pauza su "tvrde" blokade
   (`GuardService.hard`): ne otključavaju se ni šifrom.
 - Vreme samo iz `store.now()` / `store.day()`, nikad `System.currentTimeMillis()`.

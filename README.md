@@ -41,7 +41,8 @@ Pravila → "Aplikacije, sajtovi i režimi" je jedini ekran za ovo:
   režim" i gotovi "Noćno zaključavanje" (22:00–08:00, svakog dana) i "Radno vreme"
   (09:00–17:00, radnim danima). Ta dva imaju fiksno vreme, dane i naziv,
   uvek su uključena i ne mogu da se obrišu (`rules/FixedPeriods`); biraš samo aplikacije
-  i sajtove. Ostale menjaš, isključuješ i brišeš kako hoćeš.
+  i sajtove. Dok im period traje, dodavanje radi, ali se ništa ne može ukloniti (osim
+  podešavanja telefona). Ostale menjaš, isključuješ i brišeš kako hoćeš.
 - **Ceo dan**: zaključavanje, dnevni limit, broj otvaranja i "najduže u komadu",
   bez obzira na režime. Kartica aplikacije samo pokazuje u kojim je režimima.
   U listi stavka pokazuje samo svoja pravila, a crveni red "Sada: ..." samo kad je
@@ -127,8 +128,9 @@ otključavanje jedne stavke ne otvara druge.
 
 Strožije i blaže pravilo važi čim ga sačuvaš, u bilo koje doba: veći limit, skinuto
 zaključavanje, sajt skinut sa liste, isključen, obrisan ili skraćen režim, stavka izbačena
-iz režima (i dok režim traje), isključena zaštita ili ukupni dnevni limit, izuzetak od
-ukupnog limita, razdvojen par aplikacija–sajt. Ranije pravilo (popuštanje samo 06:00–10:00,
+iz režima (i dok režim traje, osim iz "Radno vreme" i "Noćno zaključavanje"), isključena zaštita ili ukupni dnevni limit, izuzetak od
+ukupnog limita, razdvojen par aplikacija–sajt (osim ako bi time ta dva režima, dok traju,
+izgubila stavku). Ranije pravilo (popuštanje samo 06:00–10:00,
 važi sutra u 06:00) uklonjeno je 27. 12. 2026; zahtevi koji su tada čekali primenjuju se
 pri prvom pokretanju nove verzije.
 
@@ -138,7 +140,9 @@ limit isključi pa uključi sa većom vrednošću.
 
 ### 7. "Ukloni iz pravila"
 
-Odmah skida aplikaciju ili sajt iz svih pravila i režima.
+Odmah skida aplikaciju ili sajt iz svih pravila i režima. "Radno vreme" i "Noćno
+zaključavanje" ih zadržavaju dok im period traje; tada to piše u poruci, a iz tog režima
+ih ukloni kad se period završi.
 
 ### 8. Dani i satovi
 

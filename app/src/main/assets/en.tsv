@@ -764,7 +764,7 @@ Uključivanje i isključivanje važe odmah.	Turning on and off both apply right 
 Svaka izmena važi odmah.	Every change applies right away.
  dobije pravilo, zaključava se dok blokada traje 	 gets a rule, it stays locked for as long as the block lasts 
 ili dok ne skineš pravilo.	or until you remove the rule.
-4. Svaka izmena, stroža ili blaža, važi odmah.\n	4. Every change, stricter or looser, applies right away.\n
+4. Svaka izmena, stroža ili blaža, važi odmah, osim uklanjanja iz režima „Radno vreme“ i „Noćno zaključavanje“ dok traju.\n	4. Every change, stricter or looser, applies right away, except removing items from the "Work hours" and "Night lock" modes while they are running.\n
 Vreme u njoj ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Time in it doesn't use the total limit and it isn't locked when the limit runs out; other rules still apply
 Vreme na njemu ne troši ukupni limit i ne zaključava se kad on istekne; ostala pravila važe	Time on it doesn't use the total limit and it isn't locked when that runs out; other rules still apply
 Čuvar je zaštićen od isključivanja. Zaštita se gasi u Čuvaru.	Čuvar is protected from being turned off. The protection is turned off in Čuvar.
@@ -778,3 +778,6 @@ Za blokadu i van ovog perioda uključi „Zaključaj“ na ekranu Pravila.	To bl
 Radi u podržanim pregledačima; za ostale dodaj ceo pregledač u režim.	It works in supported browsers; for others add the whole browser to the mode.
 Tapni režim, aplikaciju ili sajt da ih menjaš.	Tap a mode, app or site to change it.
 Ako je aplikacija ili sajt u više režima, blokada važi kad god je bilo koji od njih aktivan.	If an app or site is in several modes, the block applies whenever any of them is running.
+Dok period traje, aplikacije i sajtovi ne mogu da se uklone.	While the period is running, apps and sites can't be removed.
+Ostaje u režimu koji sada traje. Posle perioda ukloni iz režima.	Stays in the mode that is running now. Remove it from the mode after the period.
+Sajt ne može da se menja dok traje režim koji ga blokira.	The site can't be changed while a mode that blocks it is running.
